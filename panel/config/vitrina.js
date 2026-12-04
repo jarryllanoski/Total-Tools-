@@ -7,7 +7,7 @@
   var _cargando = false;
 
   function _vacia(){
-    return {activa: true, promos: [], sorteo: {activo: false, titulo: '', texto: '', link: '', hasta: ''}, resenas: {link: ''}, libro: {link: ''}};
+    return {activa: true, promos: [], sorteo: {activo: false, titulo: '', texto: '', link: '', hasta: ''}, resenas: {link: ''}, libro: {link: ''}, avisos: {activos: true}};
   }
 
   function _box(){ return document.getElementById('vitrinaBox'); }
@@ -48,6 +48,9 @@
       + '<div class="cfg-ttl" style="margin-top:14px">⭐ Reseñas de Google</div>'
       + '<div class="tgl-s" style="margin:-4px 0 8px">Cuando un pedido se finaliza, el cliente califica su compra en el seguimiento y Toby lo invita a publicarla en Google. Pega aquí el link «Pedir reseñas» de tu Perfil de Empresa de Google (si lo dejas vacío, se abre tu ficha en Google Maps).</div>'
       + '<div class="fg"><input class="fi" maxlength="500" placeholder="https://g.page/r/…/review" value="' + escH((_v.resenas && _v.resenas.link) || '') + '" oninput="Vitrina.resenas(this.value)"></div>'
+      + '<div class="cfg-ttl" style="margin-top:14px">🔔 Avisos al celular de tus clientes</div>'
+      + '<div class="tgl-row"><div><div class="tgl-n">Enviar avisos</div><div class="tgl-s">A quien los activó en su seguimiento: cuando su pedido avanza y cuando respondes su garantía (revisa cada 2 minutos)</div></div>'
+      + '<div class="tgl' + (!_v.avisos || _v.avisos.activos !== false ? ' on' : '') + '" onclick="Vitrina.alternarAvisos()"></div></div>'
       + '<div class="cfg-ttl" style="margin-top:14px">📕 Libro de Reclamaciones</div>'
       + '<div class="tgl-s" style="margin:-4px 0 8px">Pega el link del Libro de Reclamaciones de tu web. Aparece como botón en el seguimiento de cada cliente.</div>'
       + '<div class="fg"><input class="fi" maxlength="500" placeholder="https://www.totaltoolspe.com/…" value="' + escH((_v.libro && _v.libro.link) || '') + '" oninput="Vitrina.libro(this.value)"></div>'
@@ -64,6 +67,7 @@
       _v.sorteo = Object.assign(_vacia().sorteo, (d && d.sorteo) || {});
       _v.resenas = Object.assign(_vacia().resenas, (d && d.resenas) || {});
       _v.libro = Object.assign(_vacia().libro, (d && d.libro) || {});
+      _v.avisos = {activos: !(d && d.avisos && d.avisos.activos === false)};
       _v.promos = Array.isArray(_v.promos) ? _v.promos.slice(0, MAX) : [];
     }catch(e){
       _v = _vacia();
@@ -78,6 +82,7 @@
   function sorteo(k, val){ if(_v) _v.sorteo[k] = String(val || '').trim(); }
   function resenas(val){ if(_v) _v.resenas = {link: String(val || '').trim()}; }
   function libro(val){ if(_v) _v.libro = {link: String(val || '').trim()}; }
+  function alternarAvisos(){ if(!_v) return; _v.avisos = {activos: !(_v.avisos && _v.avisos.activos !== false)}; _pintar(); }
 
   function _linkGoogleOk(u){
     if(!u) return true;
@@ -139,7 +144,7 @@
     if(ll && !/^https:\/\/[^\s"'<>]{4,500}$/i.test(ll)){ toast('⚠️ El link del Libro de Reclamaciones debe empezar con https://'); return; }
     if(btn) btn.disabled = true;
     try{
-      await global._fbGuardarVitrina({activa: _v.activa !== false, promos: _v.promos, sorteo: s, resenas: {link: rl}, libro: {link: ll}, actualizado: new Date().toISOString()});
+      await global._fbGuardarVitrina({activa: _v.activa !== false, promos: _v.promos, sorteo: s, resenas: {link: rl}, libro: {link: ll}, avisos: {activos: !(_v.avisos && _v.avisos.activos === false)}, actualizado: new Date().toISOString()});
       toast('✅ Guardado. Tus clientes lo verán en 1 minuto');
     }catch(e){
       toast('⚠️ No se guardó: ' + e.message);
@@ -149,5 +154,5 @@
   }
 
   global.Vitrina = {abrir: abrir, cambiar: cambiar, sorteo: sorteo, alternar: alternar, alternarSorteo: alternarSorteo,
-    resenas: resenas, libro: libro, quitar: quitar, subir: subir, guardar: guardar, MAX: MAX};
+    resenas: resenas, libro: libro, alternarAvisos: alternarAvisos, quitar: quitar, subir: subir, guardar: guardar, MAX: MAX};
 })(window);

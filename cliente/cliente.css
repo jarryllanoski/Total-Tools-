@@ -465,5 +465,8 @@ button.seg-estrella:active{transform:scale(1.25)}
 .seg-rec-linea li:before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--marca)}
 .seg-rec-linea small{font-size:11.5px;color:var(--text2)}
 .seg-rec-linea span{color:var(--text2);overflow-wrap:anywhere}
+.seg-avisos.on{background:#e8f6ee;border-color:#bfe5cc}
+.seg-avisos .seg-sec-btn{background:none;color:var(--text2);border:1px solid var(--bd)}
+.seg-avisos-msg{color:#9a5b00!important}
 @keyframes segJala{0%{transform:translateX(-30px) rotate(-12deg);opacity:0}55%{transform:translateX(4px) rotate(6deg);opacity:1}75%{transform:rotate(-4deg)}100%{transform:none}}
 @keyframes segTira{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}

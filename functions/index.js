@@ -10,6 +10,7 @@ const {getFirestore, FieldValue, Timestamp} =
 const {getAuth} = require("firebase-admin/auth");
 const {getAppCheck} = require("firebase-admin/app-check");
 const {getStorage} = require("firebase-admin/storage");
+const {getMessaging} = require("firebase-admin/messaging");
 const crypto = require("crypto");
 
 const comprobante = require("./comprobante");
@@ -39,6 +40,7 @@ const resenas = require("./resenas");
 const garantia = require("./garantia");
 const actividad = require("./actividad");
 const opiniones = require("./opiniones");
+const avisosCliente = require("./avisosCliente");
 
 setGlobalOptions({maxInstances: 10});
 initializeApp();
@@ -265,6 +267,7 @@ exports.formApi = onRequest(
         else if (action === "review") await handleReview(req, res);
         else if (action === "claim") await handleClaim(req, res);
         else if (action === "evento") await handleEvento(req, res);
+        else if (action === "avisos") await handleAvisos(req, res);
         else if (action === "client") await handleClient(req, res);
         else if (action === "reniec") await handleReniec(req, res);
         else {
@@ -893,6 +896,7 @@ const RATE_LIMITS = {
   formApi_review: {windowMs: 60000, max: 5, memoria: true},
   formApi_claim: {windowMs: 60000, max: 3, memoria: true},
   formApi_evento: {windowMs: 60000, max: 20, memoria: true},
+  formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
   formApi_reniec: {windowMs: 60000, max: 10},
@@ -1073,6 +1077,120 @@ async function handleEvento(req, res) {
   }
   await _anotar(tipo, order, {x: titulo});
   res.status(204).send("");
+}
+
+const AVISOS_COL = "panel/avisos/items";
+const AVISOS_ESTADO_DOC = "panel/avisosEstado";
+
+async function handleAvisos(req, res) {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    res.status(405).json({status: "error"});
+    return;
+  }
+  const body = req.body || {};
+  const token = _texto(body.token);
+  const tipo = enlace.tipoDe(token);
+  const push = avisosCliente.tokenValido(body.push);
+  if (tipo !== "nuevo" || !push) {
+    res.status(400).json({status: "error"});
+    return;
+  }
+  if (!(await checkRateLimit("formApi_avisos", req))) {
+    res.status(429).json({status: "rate_limited"});
+    return;
+  }
+  const snap = await _snapDelEnlace(token, tipo);
+  if (!snap) {
+    res.status(404).json({status: "not_found"});
+    return;
+  }
+  const on = body.on === true;
+  const pid = String(snap.data().id || snap.ref.id);
+  const ahora = Date.now();
+  const refAviso = db.doc(AVISOS_COL + "/" + pid);
+  const estadoRef = db.doc(AVISOS_ESTADO_DOC);
+  await db.runTransaction(async (tx) => {
+    const [d, o] = await Promise.all([tx.get(refAviso), tx.get(snap.ref)]);
+    const previos = d.exists ? d.data().tokens : [];
+    const tokens = on ? avisosCliente.agregar(previos, push, ahora) :
+      avisosCliente.quitar(previos, push);
+    tx.set(refAviso, {tokens, actualizado: ahora,
+      ultimo: avisosCliente.foto(o.exists ? o.data() : {})});
+    tx.set(estadoRef, {suscritos: {[pid]: tokens.length ?
+      ahora : FieldValue.delete()}}, {merge: true});
+  });
+  res.json({status: "ok", on});
+}
+
+async function _avisarPedido(id, pedido, ahora) {
+  const refAviso = db.doc(AVISOS_COL + "/" + id);
+  const snap = await refAviso.get();
+  if (!snap.exists) return 0;
+  const item = snap.data();
+  const msg = avisosCliente.mensaje(item.ultimo, pedido);
+  const link = avisosCliente.url(pedido.trackToken);
+  const tokens = (Array.isArray(item.tokens) ? item.tokens : [])
+      .map((x) => x && avisosCliente.tokenValido(x.t)).filter(Boolean);
+  let enviados = 0;
+  const malos = [];
+  if (msg && link && tokens.length) {
+    const r = await getMessaging().sendEachForMulticast({tokens,
+      data: {titulo: msg.titulo, cuerpo: msg.cuerpo, url: link, tag: msg.tag},
+      webpush: {headers: {Urgency: "high", TTL: "86400"}}});
+    r.responses.forEach((x, i) => {
+      if (x.success) enviados++;
+      else if (avisosCliente.tokenMuerto(x.error)) malos.push(tokens[i]);
+    });
+  }
+  const cambios = {ultimo: avisosCliente.foto(pedido), revisado: ahora};
+  if (malos.length) {
+    cambios.tokens = item.tokens.filter((x) => malos.indexOf(x && x.t) < 0);
+  }
+  await refAviso.set(cambios, {merge: true});
+  if (cambios.tokens && !cambios.tokens.length) {
+    await db.doc(AVISOS_ESTADO_DOC).set({suscritos: {[id]:
+      FieldValue.delete()}}, {merge: true});
+  }
+  return enviados;
+}
+
+async function revisarAvisos(ahora) {
+  const estadoRef = db.doc(AVISOS_ESTADO_DOC);
+  const est = await estadoRef.get();
+  const datos = est.exists ? est.data() : {};
+  const suscritos = avisosCliente.vigentes(datos.suscritos, ahora);
+  const desde = Number(datos.hasta) || ahora - 600000;
+  const informe = {suscritos: suscritos.length, revisados: 0, enviados: 0};
+  if (suscritos.length) {
+    await _vitrinaPublica();
+    if (avisosCliente.activos(_vitrina.doc)) {
+      const q = await db.collection(SHIP_COL)
+          .where("_mts", ">", Timestamp.fromMillis(desde - 60000))
+          .orderBy("_mts").limit(500).get();
+      const set = new Set(suscritos);
+      for (const d of q.docs) {
+        if (!set.has(d.id)) continue;
+        informe.revisados++;
+        try {
+          informe.enviados += await _avisarPedido(d.id, d.data(), ahora);
+        } catch (e) {
+          console.error("avisos:", d.id, e && e.message);
+        }
+      }
+    }
+  }
+  const viejos = Object.keys(datos.suscritos || {})
+      .filter((k) => suscritos.indexOf(k) < 0);
+  const cambios = {hasta: ahora};
+  if (viejos.length) {
+    cambios.suscritos = {};
+    viejos.forEach((k) => {
+      cambios.suscritos[k] = FieldValue.delete();
+    });
+  }
+  await estadoRef.set(cambios, {merge: true});
+  return informe;
 }
 
 const RECLAMOS_COL = "panel/reclamos/items";
@@ -1697,6 +1815,17 @@ exports.limpiezaLapidas = onSchedule({
   console.log("limpiezaLapidas:", JSON.stringify(r));
   const p = await limpieza.limpiarPapelera(db, Date.now());
   console.log("limpiezaPapelera:", JSON.stringify(p));
+});
+
+exports.avisosClientes = onSchedule({
+  schedule: "*/2 * * * *",
+  timeZone: barrido.ZONA,
+  region: "us-central1",
+  timeoutSeconds: 120,
+  retryCount: 0,
+}, async () => {
+  const r = await revisarAvisos(Date.now());
+  if (r.revisados) console.log("avisosClientes:", JSON.stringify(r));
 });
 
 exports.barridoShalom = onSchedule({

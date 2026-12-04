@@ -532,6 +532,123 @@ function segEvento(tipo, i){
   }catch(e){}
 }
 
+var FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+var AVISO_CLAVE = 'tt_avisos_';
+
+function _cargarScript(src){
+  return new Promise(function(ok, mal){
+    if(document.querySelector('script[data-src="' + src + '"]')){ ok(); return; }
+    var sc = document.createElement('script');
+    sc.src = src;
+    sc.async = true;
+    sc.setAttribute('data-src', src);
+    sc.onload = function(){ ok(); };
+    sc.onerror = function(){ mal(new Error('no cargó')); };
+    document.head.appendChild(sc);
+  });
+}
+
+function _avisoGuardado(){
+  try{ return localStorage.getItem(AVISO_CLAVE + window._segTok) || ''; }catch(e){ return ''; }
+}
+
+function _enAppInterna(){
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|; wv\)/i.test(navigator.userAgent || '');
+}
+
+function _esIOS(){
+  return /iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function avisosEstado(){
+  if(!/^t1_/.test(String(window._segTok || ''))) return 'no';
+  if(_enAppInterna()) return 'interna';
+  if(_esIOS() && !_esApp()) return 'ios';
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'no';
+  if(Notification.permission === 'denied') return 'bloqueado';
+  if(Notification.permission === 'granted' && _avisoGuardado()) return 'activo';
+  return 'apagado';
+}
+
+function _avisosHtml(){
+  var e = avisosEstado();
+  if(e === 'no') return '';
+  var txt = {
+    interna: ['Avisos de tu pedido', 'Para activarlos, abre este link en Chrome o Safari (menú ⋮ o «Abrir en el navegador»).', ''],
+    ios: ['Recibe avisos en tu iPhone', 'Primero guarda tu pedido en tu pantalla de inicio y ábrelo desde ahí.', '<button type="button" onclick="instalarSeg()">Cómo</button>'],
+    bloqueado: ['Avisos bloqueados', 'Los bloqueaste en este navegador. Puedes permitirlos en los ajustes del sitio.', ''],
+    activo: ['Avisos activados', 'Te avisaremos en cada avance de tu pedido y de tu garantía.', '<button type="button" class="seg-sec-btn" onclick="desactivarAvisos(this)">Desactivar</button>'],
+    apagado: ['Recibe un aviso en cada avance', 'Te avisamos cuando tu pedido salga, llegue y cuando respondamos tu garantía.', '<button type="button" onclick="activarAvisos(this)">Activar</button>']
+  }[e];
+  return '<div class="seg-instalar seg-avisos' + (e === 'activo' ? ' on' : '') + '" id="segAvisosBox">'
+    + '<span class="seg-instalar-ic" aria-hidden="true">🔔</span>'
+    + '<span class="seg-instalar-t"><b>' + esc(txt[0]) + '</b><small>' + esc(txt[1]) + '</small><small class="seg-avisos-msg" id="segAvisosMsg" role="status"></small></span>'
+    + txt[2] + '</div>';
+}
+
+function _avisosPintar(){
+  var b = $('segAvisosBox');
+  if(!b) return;
+  var tmp = document.createElement('div');
+  tmp.innerHTML = _avisosHtml();
+  if(tmp.firstChild) b.replaceWith(tmp.firstChild); else b.remove();
+}
+
+function _avisosMsg(t){ var m = $('segAvisosMsg'); if(m) m.textContent = t || ''; }
+
+async function _avisosApi(push, on){
+  var r = await fetch(FORM_API + '?action=avisos', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({token: window._segTok, push: push, on: on})});
+  var d = await r.json().catch(function(){ return {}; });
+  if(d.status !== 'ok') throw new Error(d.status === 'rate_limited' ? 'Espera un momento y vuelve a intentar.' : 'No se pudo. Intenta de nuevo.');
+}
+
+async function _avisosMensajeria(){
+  if(!window.FBConfig) await _cargarScript('firebase-config.js?v=5');
+  var C = window.FBConfig || {};
+  await _cargarScript(FB_SDK + 'firebase-app-compat.js');
+  await _cargarScript(FB_SDK + 'firebase-messaging-compat.js');
+  var fb = window.firebase;
+  if(!fb.apps.length){
+    fb.initializeApp({apiKey: C.KEY, projectId: C.PRJ, appId: C.APP_ID, messagingSenderId: String(C.APP_ID || '').split(':')[1]});
+  }
+  return fb.messaging();
+}
+
+async function activarAvisos(btn){
+  if(avisosEstado() !== 'apagado') return;
+  if(btn) btn.disabled = true;
+  _avisosMsg('Activando…');
+  try{
+    var permiso = await Notification.requestPermission();
+    if(permiso !== 'granted'){ _avisosPintar(); return; }
+    var reg = await navigator.serviceWorker.register('cliente/seg-sw.js');
+    var m = await _avisosMensajeria();
+    var push = await m.getToken({serviceWorkerRegistration: reg});
+    if(!push) throw new Error('sin token');
+    await _avisosApi(push, true);
+    try{ localStorage.setItem(AVISO_CLAVE + window._segTok, push); }catch(e){}
+    _avisosPintar();
+  }catch(e){
+    _avisosMsg(e && /momento|No se pudo/.test(e.message) ? e.message : 'No se pudieron activar. Intenta de nuevo.');
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function desactivarAvisos(btn){
+  var push = _avisoGuardado();
+  if(btn) btn.disabled = true;
+  try{
+    if(push) await _avisosApi(push, false);
+    try{ localStorage.removeItem(AVISO_CLAVE + window._segTok); }catch(e){}
+    try{ (await _avisosMensajeria()).deleteToken(); }catch(e){}
+    _avisosPintar();
+  }catch(e){
+    _avisosMsg(e.message);
+    if(btn) btn.disabled = false;
+  }
+}
+
 function _esApp(){
   try{ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }catch(e){ return false; }
 }
@@ -1088,6 +1205,7 @@ function renderTrackResult(ship, code){
       </div>
     </section>
     <section class="seg-vista" data-vista="garantia" id="segGarantia" hidden>${_garantiaHtml(ship)}</section>
+    ${_avisosHtml()}
     ${_instalarHtml()}
     ${_libroHtml()}
     <div class="refresh-row" id="refreshRow"><span class="refresh-lbl">🔄 Se actualiza automáticamente</span></div>
@@ -1137,6 +1255,8 @@ window.garCompFoto     = garCompFoto;
 window.garQuitarComp   = garQuitarComp;
 window.garDesdeResena  = garDesdeResena;
 window.segEvento       = segEvento;
+window.activarAvisos   = activarAvisos;
+window.desactivarAvisos = desactivarAvisos;
 window.cerrarDocSeg    = cerrarDocSeg;
 window.cerrarAyudaForm = cerrarAyudaForm;
 
