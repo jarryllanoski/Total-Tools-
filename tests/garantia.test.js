@@ -119,7 +119,7 @@ module.exports = async ({bloque, ok}) => {
        c.d.fotos.every((u) => u.startsWith('https://firebasestorage.googleapis.com/v0/b/tt.firebasestorage.app/o/reclamos%2F')) &&
        c.d.telefono === '900000001' && c.d.cliente === 'CLIENTE PRUEBA', 'la solicitud queda en el panel con fotos, cliente y teléfono');
     const w = s.escrituras[0];
-    ok(Object.keys(w.campos).sort().join() === '_mts,reclamo' && Object.keys(w.campos.reclamo).sort().join() === 'estado,fecha,tipo',
+    ok(Object.keys(w.campos).sort().join() === '_mts,reclamo' && Object.keys(w.campos.reclamo).sort().join() === 'estado,fecha,motivo,producto,tipo',
        '⚠️ en el pedido solo escribe el estado del reclamo (sin fotos ni teléfono), y no toca su estado');
     ok(s.pedidos.a.status === 'FINALIZADO', 'el pedido sigue FINALIZADO');
     const r2 = await s.enviar(Object.assign({token: TOK('A')}, valido()));

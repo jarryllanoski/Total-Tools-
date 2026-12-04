@@ -102,8 +102,8 @@
     if(btn) btn.disabled = true;
     try{
       var ahora = new Date().toISOString();
-      var nuevo = {estado: f.estado, tipo: s.reclamo.tipo, fecha: s.reclamo.fecha};
-      if(f.respuesta) nuevo.respuesta = f.respuesta;
+      var nuevo = Object.assign({}, s.reclamo, {estado: f.estado});
+      if(f.respuesta) nuevo.respuesta = f.respuesta; else delete nuevo.respuesta;
       await global._fbGuardarReclamo(_actual.id, {estado: f.estado, respuesta: f.respuesta, actualizado: ahora});
       await global._fbPatchShipment(_actual.id, {reclamo: nuevo});
       s.reclamo = nuevo;

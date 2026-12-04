@@ -1155,7 +1155,7 @@ async function handleClaim(req, res) {
       telefono: _texto(o.phone).replace(/\D/g, "").slice(0, 15),
       codigo: _texto(o.nroComprobante) || pid.slice(-4).toUpperCase()});
     tx.update(snap.ref, _conMts({reclamo: {estado: "RECIBIDO", tipo: r.tipo,
-      fecha}}));
+      motivo: r.motivo, producto: r.producto.slice(0, 60), fecha}}));
     return "ok";
   }).catch((e) => {
     console.error("handleClaim tx:", e && e.message);

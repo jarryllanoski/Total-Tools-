@@ -78,6 +78,30 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .rec-lbl{display:block;font-size:11px;opacity:.7;margin:10px 0 4px;text-transform:uppercase}
 .rec-btns{display:flex;gap:8px;margin-top:12px}.rec-btns .cfg-save{flex:1}
 .rec-wa{background:#1f883d}
+#garBtn{position:relative;background:none;border:none;cursor:pointer;font-size:18px;padding:2px 4px;flex-shrink:0;line-height:1;display:flex;align-items:center;color:#e6edf3}
+#garBadge{display:none;position:absolute;top:-3px;right:-3px;background:#d29922;color:#0d1117;font-size:9px;font-weight:900;min-width:16px;height:16px;border-radius:8px;align-items:center;justify-content:center;padding:0 3px;line-height:1}
+#garBadge.rojo{background:#f85149;color:#fff}
+#garBtn.gar-late{animation:garLate .5s ease 3}
+@keyframes garLate{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){#garBtn.gar-late{animation:none}}
+#garPanel{position:fixed;top:60px;right:8px;width:340px;max-width:calc(100vw - 16px);max-height:80vh;background:#161b22;border:1px solid #30363d;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.5);z-index:9998;display:none;flex-direction:column;overflow:hidden}
+#garPanel.open{display:flex}
+.gar-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1c2333;border-bottom:1px solid #30363d;font-size:13px;font-weight:700;color:#e6edf3}
+.gar-hdr small{font-size:11px;font-weight:400;color:#8b949e}
+.gar-filtros{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;flex-shrink:0}
+.gar-chip{background:none;border:1px solid #30363d;color:#8b949e;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+.gar-chip.on{background:rgba(210,153,34,.15);border-color:rgba(210,153,34,.5);color:#d29922}
+.gar-buscar{padding:0 12px 8px;flex-shrink:0}.gar-buscar .fi{width:100%;box-sizing:border-box}
+.gar-lista{overflow-y:auto;flex:1}
+.gar-item{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:none;border:none;border-top:1px solid rgba(48,54,61,.6);padding:10px 14px;cursor:pointer;color:#e6edf3;font-family:inherit}
+.gar-item:hover{background:rgba(56,139,253,.06)}
+.gar-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.gar-top small{color:#8b949e}
+.gar-det{font-size:11.5px;color:#8b949e;overflow-wrap:anywhere}
+.gar-pie{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gar-estado{font-size:10.5px;font-weight:700;color:#8b949e}
+.gar-sem{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+.gar-verde{background:rgba(46,160,67,.15);color:#3fb950}.gar-ambar{background:rgba(210,153,34,.15);color:#d29922}.gar-rojo{background:rgba(248,81,73,.15);color:#f85149}
+.gar-vacio{text-align:center;padding:24px;color:#8b949e;font-size:12px}
 .rec-comp{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border,#30363d)}
 .op-prom{font-size:13px;margin-bottom:6px}
 .op-fila{border:1px solid var(--border,#30363d);border-radius:10px;padding:10px;margin-bottom:8px}
