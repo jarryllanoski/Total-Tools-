@@ -457,5 +457,13 @@ button.seg-estrella:active{transform:scale(1.25)}
 .seg-gar-comp-link{flex:1;min-width:0}
 .seg-gar-comp-link small{display:block;font-size:12px;color:var(--text2);margin-bottom:4px}
 .seg-gar-comp-link input:disabled{opacity:.5}
+.seg-rec-datos{margin-top:10px}
+.seg-rec-linea{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
+.seg-rec-linea summary{font-size:13px;font-weight:700;color:var(--marca);cursor:pointer}
+.seg-rec-linea ol{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid var(--bd)}
+.seg-rec-linea li{position:relative;margin:0 0 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.seg-rec-linea li:before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--marca)}
+.seg-rec-linea small{font-size:11.5px;color:var(--text2)}
+.seg-rec-linea span{color:var(--text2);overflow-wrap:anywhere}
 @keyframes segJala{0%{transform:translateX(-30px) rotate(-12deg);opacity:0}55%{transform:translateX(4px) rotate(6deg);opacity:1}75%{transform:rotate(-4deg)}100%{transform:none}}
 @keyframes segTira{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}

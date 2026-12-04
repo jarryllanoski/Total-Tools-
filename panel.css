@@ -88,6 +88,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 #garPanel.open{display:flex}
 .gar-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1c2333;border-bottom:1px solid #30363d;font-size:13px;font-weight:700;color:#e6edf3}
 .gar-hdr small{font-size:11px;font-weight:400;color:#8b949e}
+.gar-excel{background:rgba(46,160,67,.12);border:1px solid rgba(46,160,67,.35);color:#3fb950;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
 .gar-filtros{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;flex-shrink:0}
 .gar-chip{background:none;border:1px solid #30363d;color:#8b949e;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .gar-chip.on{background:rgba(210,153,34,.15);border-color:rgba(210,153,34,.5);color:#d29922}
@@ -102,6 +103,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .gar-sem{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px}
 .gar-verde{background:rgba(46,160,67,.15);color:#3fb950}.gar-ambar{background:rgba(210,153,34,.15);color:#d29922}.gar-rojo{background:rgba(248,81,73,.15);color:#f85149}
 .gar-vacio{text-align:center;padding:24px;color:#8b949e;font-size:12px}
+.rec-sec{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#d29922;margin:16px 0 6px;padding-top:10px;border-top:1px solid var(--border,#30363d)}
+.rec-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rec-hist{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--border,#30363d)}
+.rec-hist li{position:relative;margin:0 0 10px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.rec-hist li:before{content:"";position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;background:#d29922}
+.rec-hist small,.rec-nota small{opacity:.6;font-size:10.5px}
+.rec-nota{font-size:12px;background:rgba(210,153,34,.06);border:1px solid rgba(210,153,34,.25);border-radius:8px;padding:7px 9px;margin-bottom:6px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.rec-nota-btn{width:100%;margin-top:6px}
 .rec-comp{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border,#30363d)}
 .op-prom{font-size:13px;margin-bottom:6px}
 .op-fila{border:1px solid var(--border,#30363d);border-radius:10px;padding:10px;margin-bottom:8px}

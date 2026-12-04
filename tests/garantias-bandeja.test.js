@@ -92,7 +92,11 @@ module.exports = async ({bloque, ok}) => {
     const src = E.leerReal('panel/pedidos/garantias-bandeja.js');
     ok(/id="garantiasSlot"/.test(idx) && /panel\/pedidos\/garantias-bandeja\.js/.test(idx), 'escudo en la cabecera, aparte de las dos campanas');
     ok(!/_fb|fsGet|fsList|fetch\(/.test(src), 'no lee la base de datos: usa el resumen que ya viaja con cada pedido');
-    ok(/motivo: r\.motivo, producto: r\.producto\.slice\(0, 60\), fecha\}/.test(E.leer('functions/index.js')), 'el servidor deja el resumen (motivo y producto) en el pedido');
-    ok(/var nuevo = Object\.assign\(\{\}, s\.reclamo, \{estado: f\.estado\}\);/.test(E.leerReal('panel/pedidos/reclamos.js')), 'al gestionar un caso no se pierden motivo ni producto');
+    ok(/motivo: r\.motivo, producto: r\.producto\.slice\(0, 60\), fecha,\s+historial: \[\{estado: "RECIBIDO", fecha\}\]\}/.test(E.leer('functions/index.js')), 'el servidor deja el resumen (motivo y producto) en el pedido');
+    const w = {Garantia: G};
+    vm.runInNewContext(E.leerReal('panel/pedidos/reclamos.js'), {window: w, document: {}});
+    const g = w.Reclamos.armar({estado: 'RECIBIDO', tipo: 'falla', motivo: 'no_enciende', producto: 'Taladro', fecha: '2026-12-01T10:00:00Z'},
+        {estado: 'EN REVISIÓN', respuesta: '', solucion: {}}, '2026-12-02T10:00:00Z');
+    ok(g.motivo === 'no_enciende' && g.producto === 'Taladro' && g.tipo === 'falla', 'al gestionar un caso no se pierden motivo ni producto');
   }
 };

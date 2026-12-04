@@ -739,8 +739,41 @@ function _reclamoHtml(rc){
           + '<span class="seg-punto">' + (hecho ? '✓' : (i + 1)) + '</span><span class="seg-paso-t">' + esc(t) + '</span></li>';
       }).join('') + '</ol>'
     + (rc.respuesta ? '<div class="seg-reclamo-resp"><b>Respuesta de Total Tools</b>' + esc(rc.respuesta) + '</div>' : '')
+    + _reclamoDatosHtml(rc)
+    + _reclamoLineaHtml(rc.historial)
     + (rc.fecha ? '<div class="seg-ultimo">🕐 Solicitud enviada el ' + esc(new Date(rc.fecha).toLocaleDateString('es-PE', {day: 'numeric', month: 'long'})) + '.</div>' : '')
     + '</div>';
+}
+
+function _diaLargo(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return '';
+  return new Date(d + 'T12:00:00').toLocaleDateString('es-PE', {day: 'numeric', month: 'long'});
+}
+
+function _reclamoDatosHtml(rc){
+  var G = window.Garantia;
+  var filas = [];
+  var sol = rc.solucion && G.SOLUCIONES && Object.prototype.hasOwnProperty.call(G.SOLUCIONES, rc.solucion.tipo) ? G.SOLUCIONES[rc.solucion.tipo] : '';
+  if(sol) filas.push(['Solución', sol]);
+  if(rc.solucion && Number(rc.solucion.costo) > 0) filas.push([rc.solucion.tipo === 'no_procede' ? 'Costo de reparación' : 'Costo', _soles(rc.solucion.costo)]);
+  if(_diaLargo(rc.recibido)) filas.push(['Recibimos tu producto', _diaLargo(rc.recibido)]);
+  if(_diaLargo(rc.entregado)) filas.push(['Te lo entregamos', _diaLargo(rc.entregado)]);
+  if(!filas.length) return '';
+  return '<div class="seg-rec-datos">' + filas.map(function(f){
+    return '<div class="tk-row"><span class="tk-row-lbl">' + esc(f[0]) + '</span><span class="tk-row-val">' + esc(f[1]) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+function _reclamoLineaHtml(h){
+  var G = window.Garantia;
+  var l = (Array.isArray(h) ? h : []).filter(function(x){ return x && G.ESTADOS[x.estado]; });
+  if(l.length < 2) return '';
+  return '<details class="seg-rec-linea"><summary>Ver todo el avance (' + l.length + ')</summary><ol>' + l.slice().reverse().map(function(x){
+    var t = Date.parse(x.fecha);
+    return '<li><b>' + esc(G.ESTADOS[x.estado][0]) + '</b>'
+      + (isFinite(t) ? '<small>' + esc(new Date(t).toLocaleDateString('es-PE', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) + '</small>' : '')
+      + (x.texto ? '<span>' + esc(x.texto) + '</span>' : '') + '</li>';
+  }).join('') + '</ol></details>';
 }
 
 function _garComprobante(ship){

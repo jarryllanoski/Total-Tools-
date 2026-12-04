@@ -119,7 +119,7 @@ module.exports = async ({bloque, ok}) => {
        c.d.fotos.every((u) => u.startsWith('https://firebasestorage.googleapis.com/v0/b/tt.firebasestorage.app/o/reclamos%2F')) &&
        c.d.telefono === '900000001' && c.d.cliente === 'CLIENTE PRUEBA', 'la solicitud queda en el panel con fotos, cliente y teléfono');
     const w = s.escrituras[0];
-    ok(Object.keys(w.campos).sort().join() === '_mts,reclamo' && Object.keys(w.campos.reclamo).sort().join() === 'estado,fecha,motivo,producto,tipo',
+    ok(Object.keys(w.campos).sort().join() === '_mts,reclamo' && Object.keys(w.campos.reclamo).sort().join() === 'estado,fecha,historial,motivo,producto,tipo',
        '⚠️ en el pedido solo escribe el estado del reclamo (sin fotos ni teléfono), y no toca su estado');
     ok(s.pedidos.a.status === 'FINALIZADO', 'el pedido sigue FINALIZADO');
     const r2 = await s.enviar(Object.assign({token: TOK('A')}, valido()));
@@ -230,12 +230,13 @@ module.exports = async ({bloque, ok}) => {
     ok(!/<img/.test(ctx._reclamoCard({id: 'a', reclamo: {estado: '<img src=x>'}})), 'estado escapado');
     const rec = E.leerReal('panel/pedidos/reclamos.js');
     ok(/escU\(u\)/.test(rec) && /escH\(r\.doc\.texto/.test(rec) && /escH\(r\.doc\.producto/.test(rec), 'el modal escapa texto y links de las fotos');
-    ok(/f\.estado === 'RECHAZADO' && !f\.respuesta/.test(rec), 'para rechazar hay que explicar el motivo');
     const w = {Garantia: G};
     vm.runInNewContext(rec, {window: w, document: {}});
+    ok(/no procede/.test(w.Reclamos.validar({estado: 'RECHAZADO', respuesta: ''})) && w.Reclamos.validar({estado: 'RECHAZADO', respuesta: 'Mal uso'}) === '',
+       'para rechazar hay que explicar el motivo');
     const m = w.Reclamos.mensaje({doc: {cliente: 'ANA PEREZ', tipo: 'falla', producto: 'Taladro', codigo: 'B001-9'}}, {estado: 'APROBADO', respuesta: 'Trae tu boleta'});
     ok(m === 'Hola ANA, te escribimos de Total Tools por tu solicitud de falla de fabricación (Taladro, pedido #B001-9). ¡Tu solicitud fue aprobada! Trae tu boleta' &&
-       /Caso resuelto\. $/.test(w.Reclamos.mensaje({doc: {tipo: 'cambio'}}, {estado: 'RESUELTO'}) + ' '), 'mensaje de WhatsApp listo para el cliente');
+       /Tu caso está resuelto\.$/.test(w.Reclamos.mensaje({doc: {tipo: 'cambio'}}, {estado: 'RESUELTO'})), 'mensaje de WhatsApp listo para el cliente');
     ok(/_fbLeerReclamo/.test(E.leerReal('panel/datos/nube.js')) && /functions\/garantia\.js/.test(E.leerReal('index.html')) &&
        /functions\/garantia\.js/.test(E.leerReal('seguimiento.html')), 'panel y seguimiento usan la misma pieza de garantía');
   }

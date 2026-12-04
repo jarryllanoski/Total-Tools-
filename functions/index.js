@@ -1150,12 +1150,13 @@ async function handleClaim(req, res) {
     tx.create(refRec, {pedidoId: pid, tipo: r.tipo, motivo: r.motivo,
       producto: r.producto, texto: r.texto, fotos: subidas.map((x) => x.url),
       comprobante: comprobante, rutas: rutasSubidas, estado: "RECIBIDO",
-      creado: fecha,
+      creado: fecha, historial: [{estado: "RECIBIDO", fecha}], notas: [],
       cliente: _texto(o.name).slice(0, 80),
       telefono: _texto(o.phone).replace(/\D/g, "").slice(0, 15),
       codigo: _texto(o.nroComprobante) || pid.slice(-4).toUpperCase()});
     tx.update(snap.ref, _conMts({reclamo: {estado: "RECIBIDO", tipo: r.tipo,
-      motivo: r.motivo, producto: r.producto.slice(0, 60), fecha}}));
+      motivo: r.motivo, producto: r.producto.slice(0, 60), fecha,
+      historial: [{estado: "RECIBIDO", fecha}]}}));
     return "ok";
   }).catch((e) => {
     console.error("handleClaim tx:", e && e.message);

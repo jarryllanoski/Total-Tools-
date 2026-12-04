@@ -25,6 +25,14 @@
     llego_danado: "Llegó dañado",
     otro: "Otro",
   };
+  const SOLUCIONES = {
+    reparacion: "Reparación",
+    cambio_pieza: "Cambio de pieza",
+    producto_nuevo: "Producto nuevo",
+    reembolso: "Reembolso",
+    no_procede: "No procede (mal uso)",
+  };
+  const MAX_HISTORIAL = 20;
   const ESTADOS = {
     "RECIBIDO": ["Recibimos tu solicitud",
       "La revisaremos y te escribiremos por WhatsApp."],
@@ -164,20 +172,56 @@
     return out;
   }
 
+  function dia(v) {
+    return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+  }
+
+  function costo(v) {
+    const n = Number(v);
+    return isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : 0;
+  }
+
+  function solucion(v) {
+    const x = v && typeof v === "object" ? v : {};
+    if (!_propio(SOLUCIONES, x.tipo)) return null;
+    const out = {tipo: x.tipo};
+    const c = costo(x.costo);
+    if (c) out.costo = c;
+    return out;
+  }
+
+  function historial(lista) {
+    return (Array.isArray(lista) ? lista : [])
+        .filter((h) => h && _propio(ESTADOS, h.estado))
+        .map((h) => {
+          const e = {estado: h.estado, fecha: _txt(h.fecha, 30)};
+          const t = _txt(h.texto, 300);
+          if (t) e.texto = t;
+          return e;
+        })
+        .slice(-MAX_HISTORIAL);
+  }
+
   function publico(reclamo) {
     const r = reclamo && typeof reclamo === "object" ? reclamo : null;
-    if (!r || !Object.prototype.hasOwnProperty.call(ESTADOS, r.estado) ||
-        !Object.prototype.hasOwnProperty.call(TIPOS, r.tipo)) {
+    if (!r || !_propio(ESTADOS, r.estado) || !_propio(TIPOS, r.tipo)) {
       return null;
     }
     const out = {estado: r.estado, tipo: r.tipo,
       fecha: _txt(r.fecha, 30)};
     const resp = _txt(r.respuesta, 300);
     if (resp) out.respuesta = resp;
+    const sol = solucion(r.solucion);
+    if (sol) out.solucion = sol;
+    if (dia(r.recibido)) out.recibido = r.recibido;
+    if (dia(r.entregado)) out.entregado = r.entregado;
+    const h = historial(r.historial);
+    if (h.length) out.historial = h;
     return out;
   }
 
   return {FINALES, DIAS_CAMBIO, DIAS_GARANTIA, MAX_FOTOS, MAX_FOTO_BYTES,
-    TIPOS, MOTIVOS, ESTADOS, POLITICA, dias, tipos, fotoJpeg,
-    linkComprobante, comprobanteDe, limpiar, publico};
+    TIPOS, MOTIVOS, SOLUCIONES, ESTADOS, POLITICA, MAX_HISTORIAL, dias, tipos,
+    fotoJpeg, linkComprobante, comprobanteDe, limpiar, dia, costo, solucion,
+    historial, publico};
 });
