@@ -85,7 +85,7 @@ function _confirmarGuardarYRegistrar(){
   confirmar({
     html: '<div style="text-align:left;line-height:1.65;font-size:13px">'+
       (sim ? '<b style="color:var(--blue)">🧪 Simulacro.</b> Se guarda y se prueba el registro: no se crea nada y no cuesta.'
-           : '<b style="color:#f59e0b">⚠️ Se guarda y se crea un envío real en Shalom, que se cobra.</b>'+
+           : '<b style="color:var(--amber)">⚠️ Se guarda y se crea un envío real en Shalom, que se cobra.</b>'+
              '<br><span style="font-size:12px;color:var(--text2)">Shalom no anula envíos: una vez creado, no se deshace.</span>')+
       '<div style="margin-top:9px;font-size:12.5px;color:var(--text2)">'+
       '<b style="color:var(--text)">'+escH(bor.name||'')+'</b><br>'+
@@ -93,7 +93,7 @@ function _confirmarGuardarYRegistrar(){
       ' a '+escH(bor.agenciaNombre||'destino')+'<br>Clave de recojo: <b style="color:var(--text)">'+
       escH(bor.shalomClave||'—')+'</b><br>Al registrarse pasa a <b style="color:var(--text)">ALISTADO</b>.</div></div>',
     textoSi: sim ? 'Guardar y probar' : 'Sí, guardar y registrar',
-    colorSi: sim ? 'var(--blue)' : '#f59e0b',
+    colorSi: sim ? 'var(--blue)' : 'var(--amber)',
     trabajando: 'Guardando…',
     alConfirmar: () => {
       const id = _editId;
@@ -120,7 +120,7 @@ async function _registrarTrasGuardar(id){
   const ped = (S.shipments||[]).find(x=>x.id===id);
   if(!ped || !window.Shalom) return;
   if(!subio){
-    _regReabrir(id, '<span style="color:#f59e0b">⚠️ Los cambios no terminaron de subir: '+
+    _regReabrir(id, '<span style="color:var(--amber)">⚠️ Los cambios no terminaron de subir: '+
       '<b>no se registró nada</b>. Revisa tu conexión y vuelve a intentarlo.</span>');
     return;
   }
@@ -151,7 +151,7 @@ function renovarEnvioPanel(){
   const sim = _regEsSimulacro();
   confirmar({
     html: '<div style="text-align:left;line-height:1.65;font-size:13px">'+
-      '<b style="color:#f59e0b">🔁 Registrar de nuevo</b><br>'+
+      '<b style="color:var(--amber)">🔁 Registrar de nuevo</b><br>'+
       'La guía <b>'+escH(ped.shalomGuia||'')+'</b> venció sin dejarse en la agencia. '+
       (sim ? 'Simulacro: no se crea nada.' : 'Se crea un envío <b>nuevo</b> y <b>se cobra otra vez</b>. '+
         'Después se borra la guía vencida de tu Shalom Pro (1 operación).')+
@@ -159,7 +159,7 @@ function renovarEnvioPanel(){
       'si el paquete ya entró a una agencia, no se hace nada. La clave sigue siendo <b>'+
       escH(ped.shalomClave||'—')+'</b>: el cliente no tiene que cambiar nada.</div></div>',
     textoSi: sim ? 'Probar' : 'Sí, registrar de nuevo',
-    colorSi: sim ? 'var(--blue)' : '#f59e0b',
+    colorSi: sim ? 'var(--blue)' : 'var(--amber)',
     trabajando: 'Comprobando con Shalom…',
     alConfirmar: async () => {
       const b = $('btnRenovarShalom');
@@ -189,7 +189,7 @@ function _regFila(ico, txt, accion){
     '<span>'+ico+'</span><span style="flex:1">'+txt+'</span>'+(accion||'')+'</div>';
 }
 function _regLink(txt, fn){
-  return '<span onclick="'+fn+'" style="font-size:11px;color:#388bfd;'+
+  return '<span onclick="'+fn+'" style="font-size:11px;color:var(--blue);'+
     'cursor:pointer;font-weight:700;white-space:nowrap">'+txt+'</span>';
 }
 
@@ -209,15 +209,15 @@ function _pintarResumenPaquete(ped, faltan, registrado){
 
   let color = '';
   if(registrado){
-    if(!aMano) trozos.push('<span style="color:#3fb950">registrado</span>');
+    if(!aMano) trozos.push('<span style="color:var(--green)">registrado</span>');
   } else if(faltan && faltan.length){
-    trozos.push('<span style="color:#d29922">faltan '+faltan.length+
+    trozos.push('<span style="color:var(--amber)">faltan '+faltan.length+
       (faltan.length === 1 ? ' dato' : ' datos')+'</span>');
     if(['POR ALISTAR','ALISTADO'].indexOf(String(p.status||'').trim().toUpperCase()) >= 0){
-      color = 'color:#d29922';
+      color = 'color:var(--amber)';
     }
   } else if(faltan){
-    trozos.push('<span style="color:#3fb950">listo para registrar</span>');
+    trozos.push('<span style="color:var(--green)">listo para registrar</span>');
   }
   h.innerHTML = '📦 Paquete y envío' +
     (trozos.length ? '<span style="font-weight:400;opacity:.85"> · '+
@@ -234,7 +234,7 @@ function _pintarRegistroShalom(reintento){
     ico+' '+txt+'</div>';
 
   if(!R){ box.innerHTML = tit + aviso('⚠️',
-    'El módulo de registro no cargó. Recarga con Ctrl+Shift+R.', '#f59e0b');
+    'El módulo de registro no cargó. Recarga con Ctrl+Shift+R.', 'var(--amber)');
     return; }
 
   const ped = _editId ? (S.shipments||[]).find(x=>x.id===_editId) : null;
@@ -251,9 +251,9 @@ function _pintarRegistroShalom(reintento){
     if(R.registradoPorPro && !R.registradoPorPro(ped)){ box.innerHTML = ''; return; }
     const m = parseFloat(ped.shalomMonto);
     box.innerHTML = tit +
-      '<div style="background:rgba(63,185,80,.09);border:1px solid rgba(63,185,80,.25);'+
+      '<div style="background:color-mix(in srgb,var(--green) 9%,transparent);border:1px solid color-mix(in srgb,var(--green) 25%,transparent);'+
       'border-radius:9px;padding:10px 12px">'+
-      '<div style="font-size:12.5px;font-weight:700;color:#3fb950">✅ Registrado en Shalom</div>'+
+      '<div style="font-size:12.5px;font-weight:700;color:var(--green)">✅ Registrado en Shalom</div>'+
       '<div style="font-size:11.5px;color:var(--text2);margin-top:5px;line-height:1.6">'+
       'Guía <b style="color:var(--text)">'+escH(ped.shalomGuia||'—')+'</b> · '+
       'Código <b style="color:var(--text)">'+escH(ped.shalomCodigo||'—')+'</b>'+
@@ -283,7 +283,7 @@ function _pintarRegistroShalom(reintento){
     orgOk ?
       'Despachas desde <b style="color:var(--text)">'+
         escH(org.agenciaNombre||org.agenciaId)+'</b>' :
-      '<span style="color:#f59e0b">Sin agencia de origen</span>',
+      '<span style="color:var(--amber)">Sin agencia de origen</span>',
     _regLink('cambiar', 'regOrigenAbrir()'));
   html += '<div id="regOrigenCaja" style="display:none;position:relative;margin:2px 0 8px">'+
     '<input class="fi" id="regOrigenInput" autocomplete="off" placeholder="Busca por ciudad, distrito o nombre…" '+
@@ -296,9 +296,9 @@ function _pintarRegistroShalom(reintento){
   _pintarResumenPaquete(bor, faltan, false);
   if(faltan.length){
     _regAlGuardar = false; _regBotonGuardar();
-    html += '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);'+
+    html += '<div style="background:color-mix(in srgb,var(--amber) 8%,transparent);border:1px solid color-mix(in srgb,var(--amber) 25%,transparent);'+
       'border-radius:9px;padding:9px 11px;margin-top:4px">'+
-      '<div style="font-size:11.5px;font-weight:700;color:#f59e0b;margin-bottom:5px">'+
+      '<div style="font-size:11.5px;font-weight:700;color:var(--amber);margin-bottom:5px">'+
       'Falta esto para poder registrar:</div><ul style="margin:0;padding-left:16px;'+
       'font-size:11.5px;color:var(--text2);line-height:1.6">'+
       faltan.map(f=>'<li>'+escH(f)+'</li>').join('')+'</ul>'+
@@ -313,7 +313,7 @@ function _pintarRegistroShalom(reintento){
 
   if(_regFormListo && _regDifiere(bor, ped)){
     const sim2 = _regEsSimulacro();
-    html += '<div style="background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.3);'+
+    html += '<div style="background:color-mix(in srgb,var(--green) 8%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);'+
       'border-radius:9px;padding:9px 11px;margin-top:4px;font-size:11.5px;color:var(--text2);line-height:1.6">'+
       '✅ <b style="color:var(--text)">Todo listo.</b> Se registrará como <b style="color:var(--text)">'+
       escH(R.contenidoDe(bor)||'—')+'</b>, a <b style="color:var(--text)">'+
@@ -322,8 +322,8 @@ function _pintarRegistroShalom(reintento){
       '<button type="button" id="btnRegAlGuardar" onclick="regAlGuardarToggle()" '+
       'style="width:100%;margin-top:9px;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;'+
       'font-size:13px;font-weight:700;'+(_regAlGuardar ?
-        'background:rgba(63,185,80,.18);border:2px solid #3fb950;color:#3fb950">☑ Se registrará al guardar' :
-        'background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);color:#f59e0b">☐ Registrar en Shalom al guardar')+
+        'background:color-mix(in srgb,var(--green) 18%,transparent);border:2px solid var(--green);color:var(--green)">☑ Se registrará al guardar' :
+        'background:color-mix(in srgb,var(--amber) 12%,transparent);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--amber)">☐ Registrar en Shalom al guardar')+
       '</button><div style="font-size:10.5px;color:var(--text2);margin-top:5px;text-align:center">'+
       (_regAlGuardar ? 'Pulsa <b>Guardar y registrar</b> abajo. ' : '')+
       (sim2 ? '🧪 Simulacro: no cuesta.' : 'Crea un envío real y se cobra.')+'</div>';
@@ -343,7 +343,7 @@ function _pintarRegistroShalom(reintento){
   const sinSubir = _regSinSubir(ped.id);
   const sim = _regEsSimulacro();
 
-  html += '<div style="background:rgba(56,139,253,.07);border:1px solid rgba(56,139,253,.2);'+
+  html += '<div style="background:color-mix(in srgb,var(--blue) 7%,transparent);border:1px solid color-mix(in srgb,var(--blue) 20%,transparent);'+
     'border-radius:9px;padding:9px 11px;margin-top:4px;font-size:11.5px;'+
     'color:var(--text2);line-height:1.6">Se registrará como <b style="color:var(--text)">'+
     escH(queEs)+'</b>, de <b style="color:var(--text)">'+
@@ -352,9 +352,9 @@ function _pintarRegistroShalom(reintento){
     escH(ped.shalomClave||'—')+'</b>.</div>';
 
   if(sinSubir){
-    html += '<div style="margin-top:9px;background:rgba(245,158,11,.08);'+
-      'border:1px solid rgba(245,158,11,.3);border-radius:9px;padding:10px 12px;'+
-      'font-size:11.5px;color:#f59e0b;line-height:1.5;font-weight:700">'+
+    html += '<div style="margin-top:9px;background:color-mix(in srgb,var(--amber) 8%,transparent);'+
+      'border:1px solid color-mix(in srgb,var(--amber) 30%,transparent);border-radius:9px;padding:10px 12px;'+
+      'font-size:11.5px;color:var(--amber);line-height:1.5;font-weight:700">'+
       '💾 Subiendo cambios…'+
       '<div style="font-weight:400;color:var(--text2);margin-top:4px">Shalom se registra '+
       'con lo que hay en la nube, no con lo que ves en pantalla. El botón aparece '+
@@ -368,16 +368,16 @@ function _pintarRegistroShalom(reintento){
     } else {
       html = html.replace('El botón aparece en cuanto termine de subir.',
         'Los cambios llevan rato sin subir — comprueba tu conexión. ' +
-        '<span onclick="_pintarRegistroShalom()" style="color:#388bfd;' +
+        '<span onclick="_pintarRegistroShalom()" style="color:var(--blue);' +
         'cursor:pointer;font-weight:700">Comprobar de nuevo</span>');
     }
   } else {
     html += '<button type="button" id="btnRegistrarShalom" onclick="registrarEnvioPanel()" '+
       'style="width:100%;margin-top:9px;padding:11px;border-radius:9px;cursor:pointer;'+
       'font-family:inherit;font-size:13px;font-weight:700;'+
-      (sim ? 'background:rgba(56,139,253,.15);border:1px solid rgba(56,139,253,.35);color:#388bfd">'+
+      (sim ? 'background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent);color:var(--blue)">'+
              '🧪 Probar registro (simulacro — no cuesta)'
-           : 'background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#f59e0b">'+
+           : 'background:color-mix(in srgb,var(--amber) 15%,transparent);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--amber)">'+
              '🚚 Registrar en Shalom — crea un envío real')+
       '</button>';
   }
@@ -398,15 +398,15 @@ function _regPlazoHtml(ped, R){
   const resta = t + R.PLAZO_MS - Date.now();
   if(resta > 0){
     const h = Math.floor(resta/3600000), mi = Math.floor((resta%3600000)/60000);
-    return '<div style="margin-top:8px;font-size:11.5px;color:'+(h < 4 ? '#f59e0b' : 'var(--text2)')+
+    return '<div style="margin-top:8px;font-size:11.5px;color:'+(h < 4 ? 'var(--amber)' : 'var(--text2)')+
       ';line-height:1.5">⏳ Déjalo en la agencia: quedan <b>'+h+' h '+mi+' min</b> de las 24 h.</div>';
   }
-  return '<div style="margin-top:9px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);'+
+  return '<div style="margin-top:9px;background:color-mix(in srgb,var(--amber) 8%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);'+
     'border-radius:9px;padding:10px 12px;font-size:11.5px;line-height:1.55;color:var(--text2)">'+
-    '<b style="color:#f59e0b">⏰ Esta guía venció</b>: pasaron más de 24 h y Shalom no la ha recibido en la agencia.'+
+    '<b style="color:var(--amber)">⏰ Esta guía venció</b>: pasaron más de 24 h y Shalom no la ha recibido en la agencia.'+
     '<button type="button" id="btnRenovarShalom" onclick="renovarEnvioPanel()" style="width:100%;margin-top:9px;'+
     'padding:10px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;'+
-    'background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#f59e0b">🔁 Registrar de nuevo</button>'+
+    'background:color-mix(in srgb,var(--amber) 15%,transparent);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);color:var(--amber)">🔁 Registrar de nuevo</button>'+
     '<div style="font-size:10.5px;margin-top:6px">Antes de cobrar se pregunta a Shalom: si el paquete ya entró, no se hace nada.</div>'+
     '</div><div id="regShalomSalida" style="display:none;margin-top:9px;font-size:11.5px;line-height:1.55"></div>';
 }
@@ -454,7 +454,7 @@ async function registrarEnvioPanel(){
   confirmar({
     html: '<div style="text-align:left;line-height:1.65;font-size:13px">'+
       (sim ? '<b style="color:var(--blue)">🧪 Simulacro.</b> No se crea nada y no cuesta nada.'
-           : '<b style="color:#f59e0b">⚠️ Esto crea un envío real en Shalom y se cobra.</b>'+
+           : '<b style="color:var(--amber)">⚠️ Esto crea un envío real en Shalom y se cobra.</b>'+
              '<br><span style="font-size:12px;color:var(--text2)">Shalom no anula envíos: '+
              'una vez creado, no se deshace.</span>')+
       '<div style="margin-top:9px;font-size:12.5px;color:var(--text2)">'+
@@ -463,7 +463,7 @@ async function registrarEnvioPanel(){
       ' a '+escH(ped.agenciaNombre||'destino')+'<br>Clave de recojo: <b style="color:var(--text)">'+
       escH(ped.shalomClave||'—')+'</b></div></div>',
     textoSi: sim ? 'Probar' : 'Sí, registrar',
-    colorSi: sim ? 'var(--blue)' : '#f59e0b',
+    colorSi: sim ? 'var(--blue)' : 'var(--amber)',
     trabajando: 'Registrando…',
     alConfirmar: async () => {
       if(btn){
@@ -487,7 +487,7 @@ function _aplicarRegistroShalom(ped, r){
   }catch(e){}
 
   if(r && r.ok && r.simulacro){
-    _regSalida('<span style="color:#388bfd">🧪 Simulacro correcto.</span> '+
+    _regSalida('<span style="color:var(--blue)">🧪 Simulacro correcto.</span> '+
       '<span style="color:var(--text2)">No se creó nada. Apaga el simulacro '+
       'para registrar de verdad.</span>');
     toast('🧪 Simulacro correcto — no se creó nada');
@@ -511,13 +511,13 @@ function _aplicarRegistroShalom(ped, r){
   const txt = (window.Shalom && window.Shalom.textoMotivo) ? window.Shalom.textoMotivo(mot) : mot;
 
   if(r && r.estado === 'duda'){
-    _regSalida('<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);'+
-      'border-radius:9px;padding:10px 12px"><b style="color:#f59e0b">⚠️ No sabemos si se creó.</b>'+
+    _regSalida('<div style="background:color-mix(in srgb,var(--amber) 10%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);'+
+      'border-radius:9px;padding:10px 12px"><b style="color:var(--amber)">⚠️ No sabemos si se creó.</b>'+
       '<div style="color:var(--text2);margin-top:4px">'+escH(r.detalle||txt)+'</div>'+
       '<button type="button" onclick="recuperarEnvioPanel()" style="width:100%;margin-top:9px;'+
       'padding:9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12.5px;'+
-      'font-weight:700;background:rgba(56,139,253,.15);border:1px solid rgba(56,139,253,.35);'+
-      'color:#388bfd">🔍 Buscar en Shalom y rellenar la guía</button>'+
+      'font-weight:700;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent);'+
+      'color:var(--blue)">🔍 Buscar en Shalom y rellenar la guía</button>'+
       '<div style="font-size:10.5px;color:var(--text2);margin-top:6px">Solo lee. No registra '+
       'nada y no puede cobrarte otra vez.</div></div>');
     toast('⚠️ Registro en duda — no se reintenta');
@@ -547,8 +547,8 @@ function _regServidorViejo(ped, r){
   if(!f) return '';
   const viejo = (ped && ped.pkgCaja && /medidas|peso/i.test(f)) ||
     /Solo se registra lo que está en POR ALISTAR \(/.test(f);
-  return viejo ? '<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);'+
-    'border-radius:9px;padding:9px 11px;margin-bottom:8px;color:#f59e0b;font-weight:700">'+
+  return viejo ? '<div style="background:color-mix(in srgb,var(--amber) 10%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);'+
+    'border-radius:9px;padding:9px 11px;margin-bottom:8px;color:var(--amber);font-weight:700">'+
     '⚠️ El servidor todavía no tiene la versión nueva. Corre <code>firebase deploy --only functions</code> '+
     'y vuelve a intentarlo: no se registró nada.</div>' : '';
 }

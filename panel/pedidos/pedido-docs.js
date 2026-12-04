@@ -32,7 +32,7 @@ function openWA(id){
 function waDT(doc,chk,slot,color){
   const meta={guia:{lbl:'GUÍA',icon:'🚚'},embalado:{lbl:'EMBALADO',icon:'📦'},ticket:{lbl:'BOLETA',icon:'🧾'}};
   const m=meta[slot]||{lbl:slot.toUpperCase(),icon:'📄'};
-  return`<div onclick="event.stopPropagation();togWADoc('${slot}')" style="position:relative;cursor:pointer;border-radius:9px;overflow:hidden;border:2px solid ${chk?color:'var(--bd)'};${chk?'box-shadow:0 0 0 2px rgba(46,160,67,.25)':''}">
+  return`<div onclick="event.stopPropagation();togWADoc('${slot}')" style="position:relative;cursor:pointer;border-radius:9px;overflow:hidden;border:2px solid ${chk?color:'var(--bd)'};${chk?'box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)':''}">
     ${doc.t&&doc.t.startsWith('image/')?`<img src="${escU(doc.d)}" style="width:80px;height:100px;object-fit:cover;display:block">`:`<div class="wa-doc-pdf"><span style="font-size:28px">${m.icon}</span></div>`}
     <div class="wa-doc-lbl">${m.lbl}</div>
     <div id="waChk_${slot}" class="wa-doc-chk" style="background:${chk?color:'rgba(0,0,0,.3)'};">${chk?'✓':''}</div>
@@ -70,24 +70,24 @@ async function doWASend(){
     }catch(e){if(e.name==='AbortError')return}
   }
   const div=document.createElement('div');
-  div.style.cssText='position:fixed;inset:0;background:#0d1117;z-index:600;overflow-y:auto;padding:16px';
+  div.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:600;overflow-y:auto;padding:16px';
   div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
     <div style="font-family:Syne,sans-serif;font-weight:700;font-size:16px">📤 Compartir documentos</div>
-    <button onclick="this.closest('div[style]').remove()" style="background:rgba(247,129,102,.15);border:1px solid rgba(247,129,102,.3);color:#f78166;border-radius:7px;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button>
+    <button onclick="this.closest('div[style]').remove()" style="background:color-mix(in srgb,var(--red) 15%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);color:var(--red);border-radius:7px;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button>
   </div>
-  <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:#8b949e;line-height:1.7">
-    1️⃣ Toca <b style="color:#388bfd">Descargar</b> cada documento<br>
+  <div style="background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--text2);line-height:1.7">
+    1️⃣ Toca <b style="color:var(--blue)">Descargar</b> cada documento<br>
     2️⃣ Ve a tu galería y compártelo a WhatsApp<br>
-    3️⃣ Toca <b style="color:#25d366">Abrir WhatsApp</b> abajo
+    3️⃣ Toca <b style="color:var(--accion)">Abrir WhatsApp</b> abajo
   </div>
-  ${docs.map(({doc,label})=>`<div style="background:#1c2333;border:1px solid #30363d;border-radius:10px;overflow:hidden;margin-bottom:10px">
-    <div style="padding:10px 12px;border-bottom:1px solid #30363d;display:flex;justify-content:space-between;align-items:center">
+  ${docs.map(({doc,label})=>`<div style="background:var(--bg3);border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-bottom:10px">
+    <div style="padding:10px 12px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center">
       <span style="font-size:12px;font-weight:700">${label}</span>
-      <a href="${escU(doc.d)}" download="${label}.${String(doc.t||'').includes('pdf')?'pdf':'jpg'}" style="background:#388bfd;color:#fff;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;text-decoration:none">⬇ Descargar</a>
+      <a href="${escU(doc.d)}" download="${label}.${String(doc.t||'').includes('pdf')?'pdf':'jpg'}" style="background:var(--blue-fill);color:#fff;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;text-decoration:none">⬇ Descargar</a>
     </div>
-    ${doc.t&&doc.t.startsWith('image/')?`<img src="${escU(doc.d)}" style="width:100%;max-height:200px;object-fit:contain;background:#0d1117;display:block">`:`<div style="padding:20px;text-align:center;font-size:32px">📄</div>`}
+    ${doc.t&&doc.t.startsWith('image/')?`<img src="${escU(doc.d)}" style="width:100%;max-height:200px;object-fit:contain;background:var(--bg);display:block">`:`<div style="padding:20px;text-align:center;font-size:32px">📄</div>`}
   </div>`).join('')}
-  <a href="https://wa.me/${phone}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" style="display:block;width:100%;padding:13px;background:#25d366;border-radius:10px;color:#fff;font-weight:700;font-size:14px;text-align:center;text-decoration:none;margin-top:4px">💬 Abrir WhatsApp</a>
+  <a href="https://wa.me/${phone}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" style="display:block;width:100%;padding:13px;background:var(--accion);border-radius:10px;color:#fff;font-weight:700;font-size:14px;text-align:center;text-decoration:none;margin-top:4px">💬 Abrir WhatsApp</a>
   <div style="height:30px"></div>`;
   document.body.appendChild(div);
 }
@@ -176,7 +176,7 @@ function refreshSlot(slot){
     if(btn)btn.style.display='block';act.style.display='none';lbl.className='doc-tap';return;
   }
   lbl.className='doc-tap '+m.cls;if(btn)btn.style.display='none';act.style.display='flex';
-  const _marca = doc.pendiente ? '<div class="doc-ok" style="background:#d29922">⏳ por subir</div>' : '<div class="doc-ok">✓</div>';
+  const _marca = doc.pendiente ? '<div class="doc-ok" style="background:var(--accion)">⏳ por subir</div>' : '<div class="doc-ok">✓</div>';
   if(doc.t&&doc.t.startsWith('image/')){
     prev.innerHTML=`<div class="doc-full"><img src="${escU(doc.m||doc.d)}" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">${_marca}</div>`;
   } else {
@@ -253,11 +253,11 @@ function _pintarShalomEstado(estado){
   if(!st || st==='—'){ el.style.display='none'; el.textContent=''; return; }
   const u=st.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let bg,fg,ico;
-  if(u.includes('ENTREGADO'))                       { bg='rgba(46,160,67,.15)';  fg='#3fb950'; ico='✅'; }
-  else if(u.includes('AGENCIA')||u.includes('DESTINO')){ bg='rgba(56,139,253,.15)'; fg='#58a6ff'; ico='🏢'; }
-  else if(u.includes('TRANSITO')||u.includes('CAMINO')){ bg='rgba(210,153,34,.15)'; fg='#d29922'; ico='🚌'; }
-  else if(u.includes('ERROR')||u.includes('NO SE'))  { bg='rgba(248,81,73,.15)';  fg='#f85149'; ico='⚠'; }
-  else                                                { bg='rgba(139,148,158,.15)';fg='#8b949e'; ico='📦'; }
+  if(u.includes('ENTREGADO'))                       { bg='color-mix(in srgb,var(--green) 15%,transparent)';  fg='var(--green)'; ico='✅'; }
+  else if(u.includes('AGENCIA')||u.includes('DESTINO')){ bg='color-mix(in srgb,var(--blue) 15%,transparent)'; fg='var(--blue)'; ico='🏢'; }
+  else if(u.includes('TRANSITO')||u.includes('CAMINO')){ bg='color-mix(in srgb,var(--amber) 15%,transparent)'; fg='var(--amber)'; ico='🚌'; }
+  else if(u.includes('ERROR')||u.includes('NO SE'))  { bg='color-mix(in srgb,var(--red) 15%,transparent)';  fg='var(--red)'; ico='⚠'; }
+  else                                                { bg='rgba(139,148,158,.15)';fg='var(--text2)'; ico='📦'; }
   el.style.background=bg; el.style.color=fg;
   el.textContent=ico+' '+st;
   el.style.display='inline-block';

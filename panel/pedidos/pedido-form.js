@@ -202,7 +202,7 @@ function _clienteHintUpdate(){
     box.innerHTML='';
     if(r.estado==='varios'){
       const t=document.createElement('div');
-      t.style.cssText='font-size:11.5px;color:#d29922;font-weight:700;margin-bottom:6px;line-height:1.45';
+      t.style.cssText='font-size:11.5px;color:var(--amber);font-weight:700;margin-bottom:6px;line-height:1.45';
       t.textContent='⚠️ Ese teléfono tiene '+_clienteOpciones.length+
         ' clientes distintos — elige cuál:';
       box.appendChild(t);
@@ -210,7 +210,7 @@ function _clienteHintUpdate(){
     _clienteOpciones.forEach(function(m,i){
       const btn=document.createElement('button');
       btn.type='button';
-      btn.style.cssText='width:100%;text-align:left;background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.35);border-radius:9px;padding:9px 11px;color:#22c55e;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit;margin-bottom:5px';
+      btn.style.cssText='width:100%;text-align:left;background:color-mix(in srgb,var(--green) 10%,transparent);border:1px solid color-mix(in srgb,var(--green) 35%,transparent);border-radius:9px;padding:9px 11px;color:var(--green);font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit;margin-bottom:5px';
       const _cd=_dniDe(m).replace(/\D/g,''), _cp=_norm9(m.phone);
       btn.textContent=(_clienteOpciones.length>1?'👤 ':'🌟 Cliente conocido: ')+
         (m.name||'—')+(_cd?' · DNI '+_cd:'')+

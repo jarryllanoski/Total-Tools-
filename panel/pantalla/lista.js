@@ -42,7 +42,7 @@ function renderStatsAsSuppliers(){
           <div class="supp-card-phone">
             <span style="font-size:11px;color:var(--blue)">📞 ${sup.phone}</span>
             <button onclick="event.stopPropagation();sendSuppList('${sup.id}')"
-              style="background:rgba(46,160,67,.15);border:1px solid rgba(46,160,67,.3);color:var(--green);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
+              style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
               💬 Enviar
             </button>
           </div>
@@ -60,7 +60,7 @@ function renderStatsAsSuppliers(){
       ${!S.suppliers.length?`<div style="font-size:12px;color:var(--text2);padding:20px;text-align:center;width:100%">Toca 🏭 Proveedores ⚙️ para agregar tu primer proveedor</div>`:''}
     </div>
     ${allReady&&enProceso.length>0?`
-    <button onclick="moveAllToPorAlistar()" style="width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,var(--green),#1a7f37);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:14px;font-family:'Syne',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+    <button onclick="moveAllToPorAlistar()" style="width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,var(--green),var(--accion));border:none;border-radius:10px;color:#fff;font-weight:700;font-size:14px;font-family:'Syne',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
       ✅ Todo en stock — Pasar ${enProceso.length} pedido${enProceso.length>1?'s':''} a POR ALISTAR
     </button>`:`
     <div style="margin-top:10px;padding:9px 12px;background:var(--bg2);border-radius:8px;font-size:11px;color:var(--text2);text-align:center">
@@ -78,7 +78,7 @@ function openAllLabels(){
   });
   const _fmtSoles=n=>'S/ '+(Math.round((n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   $('allLabelsList').innerHTML=[
-    `<button class="sopt" style="background:rgba(56,139,253,.1);border-color:rgba(56,139,253,.4);color:var(--blue)" onclick="setFilt('');closeOverlay('allLabelsOverlay')">📋 TODOS</button>`,
+    `<button class="sopt" style="background:color-mix(in srgb,var(--blue) 10%,transparent);border-color:color-mix(in srgb,var(--blue) 40%,transparent);color:var(--blue)" onclick="setFilt('');closeOverlay('allLabelsOverlay')">📋 TODOS</button>`,
     ...all.map((st,i)=>{
       const g=porEtiqueta[st]||{cnt:0,deuda:0};
       const cnt=g.cnt;
@@ -86,7 +86,7 @@ function openAllLabels(){
       const activo=(finIdx<0)||(i<finIdx);
       const deuda=g.deuda;
       const monto = activo
-        ? `<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:${deuda>0?'#f59e0b':'var(--text2)'}">${_fmtSoles(deuda)}</span>`
+        ? `<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:${deuda>0?'var(--amber)':'var(--text2)'}">${_fmtSoles(deuda)}</span>`
         : '';
       return `<button class="sopt ${stSoptClass(st)}" style="position:relative" onclick="setFilt('${st}');closeOverlay('allLabelsOverlay')">${stIcon(st)} ${st}<span style="float:right;font-size:11px;opacity:.6">${cnt}</span>${monto}</button>`;
     }),
@@ -178,7 +178,7 @@ function updateAdvBar(){
   if(_adv.sort!=='newest') tags.push({oldest:'📅 Más antiguo',name:'🔤 A-Z',cost:'💰 Mayor costo'}[_adv.sort]||'');
   bar.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center';
   bar.innerHTML=tags.map(t=>`<div class="active-filter-tag">${t}</div>`).join('')+
-    `<div class="active-filter-tag" style="cursor:pointer;background:rgba(247,129,102,.12);border-color:rgba(247,129,102,.3);color:var(--red)" onclick="clearAdvSearch()">✕ Limpiar</div>`;
+    `<div class="active-filter-tag" style="cursor:pointer;background:color-mix(in srgb,var(--red) 12%,transparent);border-color:color-mix(in srgb,var(--red) 30%,transparent);color:var(--red)" onclick="clearAdvSearch()">✕ Limpiar</div>`;
 }
 
 function bulkChangeStatus(){
@@ -373,7 +373,7 @@ function _renderAhora(){
     area.innerHTML = fin
       ? `<div class="empty-st"><div style="font-size:36px">🎉</div>
          <p style="margin-top:10px">Nada pendiente — todo al día.</p>
-         <p style="margin-top:6px;font-size:12px;color:#8b949e;cursor:pointer"
+         <p style="margin-top:6px;font-size:12px;color:var(--text2);cursor:pointer"
             onclick="setFilt('FINALIZADO')">🏁 Ver los <b>${fin}</b> finalizados →</p></div>`
       : '<div class="empty-st"><div style="font-size:36px">📭</div><p style="margin-top:10px">Sin envíos. Presiona ➕</p></div>';
     return;
@@ -383,9 +383,9 @@ function _renderAhora(){
   const _pieOcultos = _ocultos
     ? `<div onclick="setFilt('FINALIZADO')" style="margin:14px auto 4px;padding:11px;
         max-width:420px;text-align:center;cursor:pointer;border-radius:10px;
-        background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.18);
-        font-size:12px;color:#8b949e">
-        🏁 <b style="color:#22c55e">${_ocultos}</b> finalizado${_ocultos===1?'':'s'} oculto${_ocultos===1?'':'s'}
+        background:color-mix(in srgb,var(--green) 6%,transparent);border:1px solid color-mix(in srgb,var(--green) 18%,transparent);
+        font-size:12px;color:var(--text2)">
+        🏁 <b style="color:var(--green)">${_ocultos}</b> finalizado${_ocultos===1?'':'s'} oculto${_ocultos===1?'':'s'}
         <span style="color:var(--blue);font-weight:700;margin-left:6px">ver →</span></div>`
     : '';
   area.innerHTML=Object.entries(groups).map(([courier,items])=>`
@@ -499,10 +499,10 @@ function cardHTML(s){
     ${pvtNote?`<div class="pvt-note" id="pvt_${s.id}" style="display:none" ondblclick="openPrivateNote('${s.id}')">🔒 ${escH(pvtNote)}</div>`:''}
     <div class="card-meta">
       <span class="meta">${esUsuarioWA(s.phone)?'':`<a href="tel:+51${escH(s.phone)}" class="ph-call" onclick="event.stopPropagation()" title="Llamar">📞</a>`}${escH(s.phone)}<button class="ph-copy" onclick="event.stopPropagation();copyPhone('${escJs(s.phone)}')" title="Copiar número"><svg viewBox="0 0 448 512" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"/></svg></button></span>
-      <span class="meta">📅 ${escH(s.date||'—')} <button onclick="copyCardLink('${s.id}')" title="Copiar link" style="background:none;border:none;color:#388bfd;font-size:11px;cursor:pointer;padding:0 0 0 2px;vertical-align:middle">🔗</button></span>
+      <span class="meta">📅 ${escH(s.date||'—')} <button onclick="copyCardLink('${s.id}')" title="Copiar link" style="background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0 0 0 2px;vertical-align:middle">🔗</button></span>
       ${_montoCard(s)}
       ${(window.NroComprobante&&NroComprobante.de(s))?`<span class="meta" title="Factura / Boleta" style="opacity:.75">🧾 ${escH(NroComprobante.de(s))}</span>`:''}
-      ${(Array.isArray(s.alertas)&&s.alertas.length)?`<span class="meta" title="${escH('Revisar: '+s.alertas.join(' · '))}" style="color:var(--amber,#d29922);font-weight:700">⚠️ revisar</span>`:''}
+      ${(Array.isArray(s.alertas)&&s.alertas.length)?`<span class="meta" title="${escH('Revisar: '+s.alertas.join(' · '))}" style="color:var(--amber);font-weight:700">⚠️ revisar</span>`:''}
     </div>
     ${(s.courier||'').toUpperCase().includes('ENCOMIENDA')?((s.ciudadDestino||s.address)?`<div class="card-addr">📦 ${escH(s.ciudadDestino||s.address)}${s.encAgencia?' · 🏪 '+escH(s.encAgencia):''}</div>`:''): (s.address?`<div class="card-addr">🏠 ${escH(s.address)}</div>`:'' )}
     ${s.notes?`<div class="card-note">📝 ${escH(s.notes)}</div>`:''}
@@ -522,7 +522,7 @@ function cardHTML(s){
       <button class="btn-edit" onclick="openForm('${s.id}')">✏️</button>
       <button class="btn-del" onclick="openDel('${s.id}')">🗑️</button>
     </div>
-    ${(_qrMove.on && _qrMove.last && _qrMove.last.id===s.id)?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;background:rgba(163,113,247,.10);border:1px solid rgba(163,113,247,.30);border-radius:9px;font-size:12px;color:var(--text)"><span>🔄 ${escH(_qrMove.last.prev)} → <b>${escH(s.status)}</b></span><button onclick="qrMoveRevertAsk('${s.id}')" style="background:rgba(247,129,102,.15);border:1px solid rgba(247,129,102,.3);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">↩ Revertir</button></div>`:''}
+    ${(_qrMove.on && _qrMove.last && _qrMove.last.id===s.id)?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;background:color-mix(in srgb,var(--purple) 10%,transparent);border:1px solid color-mix(in srgb,var(--purple) 30%,transparent);border-radius:9px;font-size:12px;color:var(--text)"><span>🔄 ${escH(_qrMove.last.prev)} → <b>${escH(s.status)}</b></span><button onclick="qrMoveRevertAsk('${s.id}')" style="background:color-mix(in srgb,var(--red) 15%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">↩ Revertir</button></div>`:''}
   </div>`;
 }
 
@@ -530,13 +530,13 @@ function dlvDriverBlock(s){
   if(!(s.courier||'').toUpperCase().includes('DELIVERY')) return '';
   const drv=s._dlvDriver||'', tel=s._dlvDriverPhone||'', link=s._dlvRutaLink||'';
   if(!drv && !link) return '';
-  return `<div class="trk-block" style="background:rgba(163,113,247,.05);border-color:rgba(163,113,247,.18)">
-    <div class="trk-title" style="color:#a371f7"><span>🛵 Motorizado</span></div>
+  return `<div class="trk-block" style="background:color-mix(in srgb,var(--purple) 5%,transparent);border-color:color-mix(in srgb,var(--purple) 18%,transparent)">
+    <div class="trk-title" style="color:var(--purple)"><span>🛵 Motorizado</span></div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <div style="flex:1;min-width:0;font-size:11px;color:#8b949e">
-        ${drv?`<b style="color:#e6edf3;font-size:12.5px">${escH(drv)}</b>`:'<i>Sin asignar</i>'}
+      <div style="flex:1;min-width:0;font-size:11px;color:var(--text2)">
+        ${drv?`<b style="color:var(--text);font-size:12.5px">${escH(drv)}</b>`:'<i>Sin asignar</i>'}
         ${tel?` · <a href="tel:+51${escH(tel)}" style="color:var(--blue);font-weight:700;text-decoration:none">${escH(tel)}</a>
-          <a href="https://wa.me/51${escH(tel)}" target="_blank" rel="noopener" style="color:#25d366;text-decoration:none;margin-left:4px">💬</a>`:''}
+          <a href="https://wa.me/51${escH(tel)}" target="_blank" rel="noopener" style="color:var(--accion);text-decoration:none;margin-left:4px">💬</a>`:''}
       </div>
       ${link?`<a href="${escH(link)}" target="_blank" rel="noopener" class="link-chip" style="text-decoration:none;flex-shrink:0">🔗 inDriver</a>`:''}
     </div>

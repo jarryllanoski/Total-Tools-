@@ -53,7 +53,7 @@ function renderSuppliersPanel(){
       <div class="supp-panel-ttl">🏭 Proveedores</div>
       <span style="display:flex;align-items:center;gap:10px">
         <span style="font-size:11px;color:var(--text2)">${S.suppliers.length} fuente${S.suppliers.length!==1?'s':''}</span>
-        <span onclick="event.stopPropagation();if(window.Ayuda)Ayuda.abrir('proveedores')" style="font-size:12px;color:#a78bfa;cursor:pointer;font-weight:600" title="Ayuda">📖</span>
+        <span onclick="event.stopPropagation();if(window.Ayuda)Ayuda.abrir('proveedores')" style="font-size:12px;color:var(--purple);cursor:pointer;font-weight:600" title="Ayuda">📖</span>
       </span>
     </div>
     <div class="supp-cards">
@@ -62,10 +62,10 @@ function renderSuppliersPanel(){
         const total=sup.items?sup.items.length:0;
         const esTienda=sup.tipo==='tienda';
         return`<div class="supp-card ${pending>0?'has-pending':''}" onclick="openSupplier('${sup.id}')">
-          <div class="supp-card-name">${esTienda?'🏬 ':''}${sup.name}${esTienda?' <span style="font-size:9px;color:var(--green);font-weight:700;background:rgba(46,160,67,.15);border-radius:4px;padding:1px 5px;vertical-align:middle">TIENDA</span>':''}</div>
+          <div class="supp-card-name">${esTienda?'🏬 ':''}${sup.name}${esTienda?' <span style="font-size:9px;color:var(--green);font-weight:700;background:color-mix(in srgb,var(--green) 15%,transparent);border-radius:4px;padding:1px 5px;vertical-align:middle">TIENDA</span>':''}</div>
           <div class="supp-card-phone">
             <span>📞 ${sup.phone}</span>
-            <button onclick="event.stopPropagation();window.open('https://wa.me/51${sup.phone}','_blank')" style="background:rgba(46,160,67,.15);border:1px solid rgba(46,160,67,.3);color:var(--green);border-radius:6px;width:24px;height:24px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">💬</button>
+            <button onclick="event.stopPropagation();window.open('https://wa.me/51${sup.phone}','_blank')" style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:6px;width:24px;height:24px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">💬</button>
           </div>
           ${total>0?`<div class="supp-card-items">
             ${sup.items.slice(0,4).map(it=>`<div class="supp-item-row">
@@ -103,13 +103,13 @@ function renderSuppManage(){
     const esTienda=sup.tipo==='tienda';
     return `<div style="display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--bd)">
       <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esTienda?'🏬 ':'🏭 '}${escH(sup.name)}${esTienda?' <span style="font-size:9px;color:var(--green);font-weight:700;background:rgba(46,160,67,.15);border-radius:4px;padding:1px 5px;vertical-align:middle">TIENDA</span>':''}</div>
+        <div style="font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esTienda?'🏬 ':'🏭 '}${escH(sup.name)}${esTienda?' <span style="font-size:9px;color:var(--green);font-weight:700;background:color-mix(in srgb,var(--green) 15%,transparent);border-radius:4px;padding:1px 5px;vertical-align:middle">TIENDA</span>':''}</div>
         <div style="font-size:11px;color:var(--text2)">📞 ${escH(sup.phone||'—')}</div>
       </div>
       <button onclick="_manageMove('${sup.id}',-1)" ${i===0?'disabled':''} style="background:var(--bg2);border:1px solid var(--bd);border-radius:6px;color:var(--text);width:28px;height:28px;font-size:13px;cursor:pointer;flex-shrink:0;opacity:${i===0?'.3':'1'}">↑</button>
       <button onclick="_manageMove('${sup.id}',1)" ${i===sups.length-1?'disabled':''} style="background:var(--bg2);border:1px solid var(--bd);border-radius:6px;color:var(--text);width:28px;height:28px;font-size:13px;cursor:pointer;flex-shrink:0;opacity:${i===sups.length-1?'.3':'1'}">↓</button>
-      <button onclick="_manageEdit('${sup.id}')" style="background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.3);border-radius:6px;color:var(--blue);width:28px;height:28px;font-size:12px;cursor:pointer;flex-shrink:0">✏️</button>
-      ${esTienda?'<div style="width:28px;flex-shrink:0"></div>':`<button onclick="delSupplier('${sup.id}')" style="background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);border-radius:6px;color:var(--red);width:28px;height:28px;font-size:12px;cursor:pointer;flex-shrink:0">🗑️</button>`}
+      <button onclick="_manageEdit('${sup.id}')" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);border-radius:6px;color:var(--blue);width:28px;height:28px;font-size:12px;cursor:pointer;flex-shrink:0">✏️</button>
+      ${esTienda?'<div style="width:28px;flex-shrink:0"></div>':`<button onclick="delSupplier('${sup.id}')" style="background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:6px;color:var(--red);width:28px;height:28px;font-size:12px;cursor:pointer;flex-shrink:0">🗑️</button>`}
     </div>`;
   }).join('');
 }
@@ -133,7 +133,7 @@ function openSupplier(id){
   const sup=S.suppliers.find(x=>x.id===id); if(!sup) return;
   const esTienda=sup.tipo==='tienda';
   $('suppName').textContent=(esTienda?'🏬 ':'🏭 ')+sup.name;
-  $('suppPhone').innerHTML=`📞 ${sup.phone} <button onclick="window.open('https://wa.me/51${sup.phone}','_blank')" style="background:rgba(46,160,67,.15);border:1px solid rgba(46,160,67,.3);color:var(--green);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">💬 WhatsApp</button>`;
+  $('suppPhone').innerHTML=`📞 ${sup.phone} <button onclick="window.open('https://wa.me/51${sup.phone}','_blank')" style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">💬 WhatsApp</button>`;
   renderCotizArea(sup);
   renderSuppStock(sup);
   renderSuppCotiz(sup);
@@ -153,14 +153,14 @@ function renderSuppStock(sup){
     area.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:8px 12px">
       <span style="font-size:11px;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📊 ${etiqueta}: <b style="color:var(--text)">${st.meta.count}</b> productos${st.fileName?` · ${escH(st.fileName)}`:''}</span>
       <span style="display:flex;gap:6px;flex-shrink:0">
-        <button onclick="$('suppStockFile').click()" style="background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.25);color:var(--blue);border-radius:6px;padding:4px 9px;font-size:10px;font-weight:700;cursor:pointer">🔄</button>
-        <button onclick="delSuppStock('${sup.id}')" style="background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);color:var(--red);border-radius:6px;padding:4px 9px;font-size:10px;font-weight:700;cursor:pointer">🗑️</button>
+        <button onclick="$('suppStockFile').click()" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:4px 9px;font-size:10px;font-weight:700;cursor:pointer">🔄</button>
+        <button onclick="delSuppStock('${sup.id}')" style="background:color-mix(in srgb,var(--red) 10%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);color:var(--red);border-radius:6px;padding:4px 9px;font-size:10px;font-weight:700;cursor:pointer">🗑️</button>
       </span>
     </div>`;
   } else {
     area.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px dashed var(--bd);border-radius:8px;padding:8px 12px">
       <span style="font-size:11px;color:var(--text2)">📊 Sin ${etiqueta.toLowerCase()}</span>
-      <button onclick="$('suppStockFile').click()" style="background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.25);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">＋ Subir Excel</button>
+      <button onclick="$('suppStockFile').click()" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">＋ Subir Excel</button>
     </div>`;
   }
 }
@@ -422,7 +422,7 @@ function renderCotizArea(sup){
       </div>
       <div id="cotizImgArea_${sup.id}" style="display:none">
         ${isPdf
-          ?`<div class="cotiz-pdf-box" style="padding:12px"><span style="font-size:28px">📄</span><button onclick="window.open(S.suppliers.find(x=>x.id==='${sup.id}').cotiz.d)" style="margin-top:6px;background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.25);color:var(--blue);border-radius:6px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer">Abrir PDF</button></div>`
+          ?`<div class="cotiz-pdf-box" style="padding:12px"><span style="font-size:28px">📄</span><button onclick="window.open(S.suppliers.find(x=>x.id==='${sup.id}').cotiz.d)" style="margin-top:6px;background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer">Abrir PDF</button></div>`
           :`<img class="cotiz-img" style="max-height:180px" src="${sup.cotiz.d}" onclick="openViewer(S.suppliers.find(x=>x.id==='${sup.id}').cotiz,'📄 Cotización ${sup.name}')">`
         }
       </div>
@@ -430,7 +430,7 @@ function renderCotizArea(sup){
   } else {
     area.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px dashed var(--bd);border-radius:8px;padding:8px 12px">
       <span style="font-size:11px;color:var(--text2)">📎 Sin cotización</span>
-      <button onclick="openCotizMenu()" style="background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.25);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">＋ Subir</button>
+      <button onclick="openCotizMenu()" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">＋ Subir</button>
     </div>`;
   }
 }
@@ -499,7 +499,7 @@ function saveEditSupplier(){
   sup.name=name; sup.phone=phone;
   save('supp:'+sup.id); render();
   $('suppName').textContent='🏭 '+name;
-  $('suppPhone').innerHTML=`📞 ${phone} <button onclick="window.open('https://wa.me/51${phone}','_blank')" style="background:rgba(46,160,67,.15);border:1px solid rgba(46,160,67,.3);color:var(--green);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">💬 WhatsApp</button>`;
+  $('suppPhone').innerHTML=`📞 ${phone} <button onclick="window.open('https://wa.me/51${phone}','_blank')" style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">💬 WhatsApp</button>`;
   closeOverlay('suppEditOverlay');
   toast('✅ Proveedor actualizado');
 }

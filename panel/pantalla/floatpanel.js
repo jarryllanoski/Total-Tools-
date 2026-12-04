@@ -15,8 +15,8 @@
       max-width:600px;
       min-height:120px;
       max-height:85vh;
-      background:#161b22;
-      border:1px solid #30363d;
+      background:var(--bg2);
+      border:1px solid var(--bd);
       border-radius:14px;
       box-shadow:0 8px 40px rgba(0,0,0,.6);
       display:flex;
@@ -31,8 +31,8 @@
       align-items:center;
       justify-content:space-between;
       padding:10px 14px;
-      background:#1c2333;
-      border-bottom:1px solid #30363d;
+      background:var(--bg3);
+      border-bottom:1px solid var(--bd);
       user-select:none;
       flex-shrink:0;
     }
@@ -49,21 +49,21 @@
       content:'';
       display:block;
       width:10px; height:10px;
-      border-right:2px solid #30363d;
-      border-bottom:2px solid #30363d;
+      border-right:2px solid var(--bd);
+      border-bottom:2px solid var(--bd);
       border-radius:0 0 3px 0;
     }
     .fp-title {
       font-size:13px;
       font-weight:700;
-      color:#e6edf3;
+      color:var(--text);
       display:flex;
       align-items:center;
       gap:6px;
     }
     .fp-count {
-      background:#30363d;
-      color:#8b949e;
+      background:var(--bd);
+      color:var(--text2);
       font-size:10px;
       font-weight:700;
       padding:2px 7px;
@@ -72,7 +72,7 @@
     .fp-close {
       background:none;
       border:none;
-      color:#8b949e;
+      color:var(--text2);
       font-size:16px;
       cursor:pointer;
       width:26px;
@@ -83,15 +83,15 @@
       justify-content:center;
       flex-shrink:0;
     }
-    .fp-close:hover { background:#30363d; color:#e6edf3; }
+    .fp-close:hover { background:var(--bd); color:var(--text); }
     .fp-body {
       overflow-y:auto;
       flex:1;
       padding:8px;
     }
     .fp-card {
-      background:#0d1117;
-      border:1px solid #30363d;
+      background:var(--bg);
+      border:1px solid var(--bd);
       border-radius:10px;
       padding:10px 12px;
       margin-bottom:6px;
@@ -100,14 +100,14 @@
     .fp-card-name {
       font-weight:700;
       font-size:13px;
-      color:#e6edf3;
+      color:var(--text);
       margin-bottom:4px;
       white-space:nowrap;
       overflow:hidden;
       text-overflow:ellipsis;
     }
     .fp-card-row {
-      color:#8b949e;
+      color:var(--text2);
       font-size:11px;
       margin-bottom:2px;
       white-space:nowrap;
@@ -121,12 +121,12 @@
       font-weight:700;
       padding:2px 8px;
       border-radius:20px;
-      background:#30363d;
-      color:#8b949e;
+      background:var(--bd);
+      color:var(--text2);
     }
     .fp-empty {
       text-align:center;
-      color:#8b949e;
+      color:var(--text2);
       font-size:12px;
       padding:20px 0;
     }
@@ -135,7 +135,7 @@
       bottom:16px;
       left:50%;
       transform:translateX(-50%);
-      background:rgba(56,139,253,.95);
+      background:color-mix(in srgb,var(--blue) 95%,transparent);
       color:#fff;
       padding:8px 18px;
       border-radius:20px;
@@ -152,7 +152,7 @@
     .chip[data-fp-ready]::after {
       content:'⠿';
       font-size:8px;
-      color:#8b949e;
+      color:var(--text2);
       margin-left:3px;
       opacity:.5;
     }
@@ -484,9 +484,9 @@
     carrusel.style.margin = '0';
 
     var btnL = _flecha('chipScrollL', '&#8249;', 'left',
-      'Etiqueta anterior', 'to right', '#8b949e');
+      'Etiqueta anterior', 'to right', 'var(--text2)');
     var btnR = _flecha('chipScrollR', '&#8250;', 'right',
-      'Etiqueta siguiente', 'to left', '#e6edf3');
+      'Etiqueta siguiente', 'to left', 'var(--text)');
     nav.appendChild(btnL);
     nav.appendChild(btnR);
 
@@ -554,7 +554,7 @@
     b.title = etiqueta;
     b.style.cssText = 'position:absolute;' + lado + ':0;top:0;bottom:0;' +
       'z-index:10;background:linear-gradient(' + degradado +
-      ',var(--bg,#0d1117) 60%,transparent);border:none;color:' + color + ';' +
+      ',var(--bg) 60%,transparent);border:none;color:' + color + ';' +
       'font-size:22px;font-weight:900;cursor:pointer;' +
       'padding:0 ' + (lado === 'left' ? '8px 0 2px' : '2px 0 8px') + ';' +
       'display:none;align-items:center;line-height:1;font-family:inherit';

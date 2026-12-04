@@ -207,7 +207,7 @@
       el.id = 'ttFotosPend';
       el.type = 'button';
       el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9500;padding:8px 12px;' +
-        'border-radius:20px;border:1px solid rgba(210,153,34,.45);background:#2a2110;color:#e3b341;' +
+        'border-radius:20px;border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:var(--accion-suave);color:var(--amber);' +
         'font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)';
       el.onclick = function () { if (global.FotosModule) global.FotosModule.procesar(); };
       document.body.appendChild(el);

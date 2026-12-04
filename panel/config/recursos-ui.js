@@ -200,7 +200,7 @@ function recEditar(id){
 function _recAviso(txt, color){
   const e = $('recEditAviso'); if(!e) return;
   if(!txt){ e.style.display='none'; return; }
-  e.style.display='block'; e.style.color = color||'#f59e0b'; e.textContent = txt;
+  e.style.display='block'; e.style.color = color||'var(--amber)'; e.textContent = txt;
 }
 
 function recPrevia(){
@@ -220,14 +220,14 @@ async function recSubirPortada(input){
   if(!f) return;
   if(f.size > 3*1024*1024){ _recAviso('⚠️ Máximo 3MB para una portada.'); return; }
   if(!window.StorageModule || !StorageModule.uploadFile){ _recAviso('No se puede subir ahora. Pega la URL de una imagen.'); return; }
-  _recAviso('⏳ Subiendo portada…', '#8b949e');
+  _recAviso('⏳ Subiendo portada…', 'var(--text2)');
   try{
     const id = _recEditId || ('r_'+Date.now()+'_'+Math.random().toString(36).slice(2,7));
     _recEditId = _recEditId || id;
     const doc = await StorageModule.uploadFile(f, 'portadas', id, 'recursos');
     $('recFImg').value = doc.d;
     recPrevia();
-    _recAviso('✅ Portada subida.', 'var(--green,#2ea043)');
+    _recAviso('✅ Portada subida.', 'var(--green)');
   }catch(e){
     const t = window._authTextoMotivo && window._authTextoMotivo(e);
     _recAviso(t || ('No se pudo subir: '+((e&&e.message)||'error')));
@@ -275,7 +275,7 @@ async function _pintarPuertaShalom(){
   tgl.classList.toggle('on', estado.encendida !== false);
   const v = (window.Shalom && Shalom.textoPuerta) ?
     Shalom.textoPuerta(estado, Date.now()) :
-    {icono:'', color:'#8b949e', texto:''};
+    {icono:'', color:'var(--text2)', texto:''};
   fila.textContent = v.icono + ' ' + v.texto;
   fila.style.color = v.color;
 }

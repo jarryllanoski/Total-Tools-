@@ -9,41 +9,41 @@ function _injectCSS(){
     '#dashOv{display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:850;overflow-y:auto;-webkit-overflow-scrolling:touch}',
     '#dashOv.open{display:block}',
     '#dashSheet{max-width:480px;margin:0 auto;padding:16px 16px 48px}',
-    '.dash-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #21262d}',
-    '.dash-ttl{font-family:Syne,sans-serif;font-size:20px;font-weight:900;color:#e6edf3;letter-spacing:-.3px}',
-    '.dash-sub{font-size:10px;color:#8b949e;margin-top:3px}',
-    '.dash-close{background:none;border:1px solid #30363d;border-radius:8px;color:#8b949e;font-size:12px;padding:6px 14px;cursor:pointer;font-family:inherit;flex-shrink:0;margin-top:2px}',
-    '.dash-sec{margin-bottom:14px;background:#161b22;border:1px solid #21262d;border-radius:14px;padding:14px}',
-    '.dash-sec-ttl{font-size:9px;font-weight:700;color:#8b949e;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:12px}',
+    '.dash-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--bg3)}',
+    '.dash-ttl{font-family:Syne,sans-serif;font-size:20px;font-weight:900;color:var(--text);letter-spacing:-.3px}',
+    '.dash-sub{font-size:10px;color:var(--text2);margin-top:3px}',
+    '.dash-close{background:none;border:1px solid var(--bd);border-radius:8px;color:var(--text2);font-size:12px;padding:6px 14px;cursor:pointer;font-family:inherit;flex-shrink:0;margin-top:2px}',
+    '.dash-sec{margin-bottom:14px;background:var(--bg2);border:1px solid var(--bg3);border-radius:14px;padding:14px}',
+    '.dash-sec-ttl{font-size:9px;font-weight:700;color:var(--text2);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:12px}',
     '.dash-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
-    '.dash-kpi{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:11px 12px}',
+    '.dash-kpi{background:var(--bg);border:1px solid var(--bg3);border-radius:10px;padding:11px 12px}',
     '.dash-kpi-n{font-size:21px;font-weight:900;line-height:1;margin-bottom:3px}',
-    '.dash-kpi-l{font-size:10px;color:#8b949e;line-height:1.4}',
-    '.c-green{color:#3fb950}.c-blue{color:#388bfd}.c-orange{color:#d29922}.c-red{color:#f85149}.c-purple{color:#a371f7}',
+    '.dash-kpi-l{font-size:10px;color:var(--text2);line-height:1.4}',
+    '.c-green{color:var(--green)}.c-blue{color:var(--blue)}.c-orange{color:var(--amber)}.c-red{color:var(--red)}.c-purple{color:var(--purple)}',
     '.dash-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}',
     '.dash-bar-row:last-child{margin-bottom:0}',
-    '.dash-bar-lbl{font-size:11px;color:#e6edf3;width:110px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.dash-bar-wrap{flex:1;background:#0d1117;border-radius:4px;height:12px;overflow:hidden}',
+    '.dash-bar-lbl{font-size:11px;color:var(--text);width:110px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.dash-bar-wrap{flex:1;background:var(--bg);border-radius:4px;height:12px;overflow:hidden}',
     '.dash-bar-fill{height:100%;border-radius:4px}',
-    '.dash-bar-val{font-size:11px;color:#8b949e;min-width:24px;text-align:right;flex-shrink:0}',
-    '.dash-rank{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #21262d}',
+    '.dash-bar-val{font-size:11px;color:var(--text2);min-width:24px;text-align:right;flex-shrink:0}',
+    '.dash-rank{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bg3)}',
     '.dash-rank:last-child{border-bottom:none;padding-bottom:0}',
-    '.dash-rank-pos{font-size:10px;font-weight:700;color:#8b949e;min-width:18px;text-align:center}',
+    '.dash-rank-pos{font-size:10px;font-weight:700;color:var(--text2);min-width:18px;text-align:center}',
     '.dash-rank-info{flex:1;min-width:0}',
-    '.dash-rank-name{font-size:12px;font-weight:700;color:#e6edf3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.dash-rank-sub{font-size:10px;color:#8b949e;margin-top:1px}',
-    '.dash-rank-cnt{font-size:14px;font-weight:900;color:#388bfd;flex-shrink:0}',
-    '.dash-rank-cnt span{font-size:9px;color:#8b949e;font-weight:400}',
+    '.dash-rank-name{font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.dash-rank-sub{font-size:10px;color:var(--text2);margin-top:1px}',
+    '.dash-rank-cnt{font-size:14px;font-weight:900;color:var(--blue);flex-shrink:0}',
+    '.dash-rank-cnt span{font-size:9px;color:var(--text2);font-weight:400}',
     '.dash-time-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
-    '.dash-time-cell{background:#0d1117;border-radius:10px;padding:11px;text-align:center}',
-    '.dash-time-n{font-size:22px;font-weight:900;color:#a371f7;line-height:1}',
-    '.dash-time-l{font-size:10px;color:#8b949e;margin-top:3px}',
-    '.dash-alert-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #21262d}',
+    '.dash-time-cell{background:var(--bg);border-radius:10px;padding:11px;text-align:center}',
+    '.dash-time-n{font-size:22px;font-weight:900;color:var(--purple);line-height:1}',
+    '.dash-time-l{font-size:10px;color:var(--text2);margin-top:3px}',
+    '.dash-alert-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bg3)}',
     '.dash-alert-row:last-child{border-bottom:none;padding-bottom:0}',
-    '.dash-alert-lbl{font-size:12px;color:#c9d1d9}',
-    '.dash-alert-cnt{font-size:14px;font-weight:900;color:#f85149}',
-    '.dash-alert-ok{font-size:14px;font-weight:900;color:#3fb950}',
-    '.dash-empty{font-size:12px;color:#8b949e;text-align:center;padding:8px 0}',
+    '.dash-alert-lbl{font-size:12px;color:var(--text)}',
+    '.dash-alert-cnt{font-size:14px;font-weight:900;color:var(--red)}',
+    '.dash-alert-ok{font-size:14px;font-weight:900;color:var(--green)}',
+    '.dash-empty{font-size:12px;color:var(--text2);text-align:center;padding:8px 0}',
   ].join('');
   document.head.appendChild(s);
 }
@@ -74,16 +74,16 @@ function _extractProvincia(s){
 }
 
 var ST_COLORS={
-  'NUEVO PEDIDO':'#d29922','EN PROCESO':'#d29922','POR ALISTAR':'#388bfd',
-  'ALISTADO':'#388bfd','ENVIADO':'#a371f7','LLEGÓ A DESTINO':'#3fb950',
-  'PENDIENTE DE PAGO':'#f85149','FINALIZADO':'#3fb950'
+  'NUEVO PEDIDO':'var(--amber)','EN PROCESO':'var(--amber)','POR ALISTAR':'var(--blue)',
+  'ALISTADO':'var(--blue)','ENVIADO':'var(--purple)','LLEGÓ A DESTINO':'var(--green)',
+  'PENDIENTE DE PAGO':'var(--red)','FINALIZADO':'var(--green)'
 };
 
 function _renderBars(items, maxVal, colorFn){
   if(!items.length) return '<div class="dash-empty">Sin datos</div>';
   return items.map(function(it){
     var pct = maxVal>0 ? Math.round(it.count/maxVal*100) : 0;
-    var color = colorFn ? colorFn(it.key) : '#388bfd';
+    var color = colorFn ? colorFn(it.key) : 'var(--blue)';
     return '<div class="dash-bar-row">'+
       '<div class="dash-bar-lbl" title="'+_esc(it.key)+'">'+_esc(it.key)+'</div>'+
       '<div class="dash-bar-wrap"><div class="dash-bar-fill" style="width:'+pct+'%;background:'+color+'"></div></div>'+
@@ -185,7 +185,7 @@ function _compute(){
 function _render(d){
   var facMesDiff = d.facturadoMes - d.facturadoPrevMes;
   var facDiffTxt = (facMesDiff>=0?'+':'')+_money(facMesDiff);
-  var facDiffColor = facMesDiff>=0?'#3fb950':'#f85149';
+  var facDiffColor = facMesDiff>=0?'var(--green)':'var(--red)';
 
   var maxSt   = d.statusList.length  ? d.statusList[0].count  : 1;
   var maxCo   = d.courierList.length ? d.courierList[0].count : 1;
@@ -210,7 +210,7 @@ function _render(d){
       '<div class="dash-kpi"><div class="dash-kpi-n">'+Math.round(d.pctCobranza)+'%</div><div class="dash-kpi-l">% Cobranza</div></div>'+
     '</div>'+
     '<div style="font-size:10.5px;color:var(--text2);margin-top:8px;line-height:1.6">'+
-      'Este mes — Facturado: <b style="color:#e6edf3">'+_money(d.facturadoMes)+'</b> <span style="color:'+facDiffColor+'">'+facDiffTxt+'</span> · Cobrado: <b style="color:#e6edf3">'+_money(d.cobradoMes)+'</b> · Ticket prom.: <b style="color:#e6edf3">'+_money(d.ticketProm)+'</b>'+
+      'Este mes — Facturado: <b style="color:var(--text)">'+_money(d.facturadoMes)+'</b> <span style="color:'+facDiffColor+'">'+facDiffTxt+'</span> · Cobrado: <b style="color:var(--text)">'+_money(d.cobradoMes)+'</b> · Ticket prom.: <b style="color:var(--text)">'+_money(d.ticketProm)+'</b>'+
     '</div>'+
   '</div>';
 
@@ -236,12 +236,12 @@ function _render(d){
 
   html += '<div class="dash-sec">'+
     '<div class="dash-sec-ttl">Pipeline por estado</div>'+
-    _renderBars(d.statusList, maxSt, function(k){ return ST_COLORS[k]||'#58a6ff'; })+
+    _renderBars(d.statusList, maxSt, function(k){ return ST_COLORS[k]||'var(--blue)'; })+
   '</div>';
 
   html += '<div class="dash-sec">'+
     '<div class="dash-sec-ttl">Por courier / agencia</div>'+
-    _renderBars(d.courierList, maxCo, function(){ return '#388bfd'; })+
+    _renderBars(d.courierList, maxCo, function(){ return 'var(--blue)'; })+
   '</div>';
 
   html += '<div class="dash-sec">'+
@@ -261,7 +261,7 @@ function _render(d){
   html += '<div class="dash-sec">'+
     '<div class="dash-sec-ttl">Top 10 provincias / ciudades</div>'+
     (d.provList.length ?
-      _renderBars(d.provList, maxProv, function(){ return '#a371f7'; }) :
+      _renderBars(d.provList, maxProv, function(){ return 'var(--purple)'; }) :
       '<div class="dash-empty">Las direcciones no tienen formato de provincia</div>')+
   '</div>';
 

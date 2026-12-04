@@ -110,7 +110,7 @@ module.exports = async ({bloque, ok}) => {
     m.api.pintar();
     ok(/faltan 2 datos/.test(m.resumen()),
        'con cosas pendientes se dice CUANTAS, no un generico "revisa"');
-    ok(/d29922/.test(m.dom.porId.pkgResumen.style.cssText || ''),
+    ok(/var\(--amber\)/.test(m.dom.porId.pkgResumen.style.cssText || ''),
        'y en POR ALISTAR la cabecera se pone ambar: te enteras SIN abrir, ' +
        'que es el unico motivo por el que se puede cerrar sin perder nada');
   }

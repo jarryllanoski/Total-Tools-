@@ -17,18 +17,18 @@ function _injectCSS(){
   s.textContent = [
     '#qrTrkOv{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:900;align-items:center;justify-content:center;}',
     '#qrTrkOv.open{display:flex;}',
-    '#qrTrkSheet{background:#161b22;border-radius:18px;padding:20px;width:calc(100% - 32px);max-width:320px;border:1px solid #30363d;text-align:center;}',
+    '#qrTrkSheet{background:var(--bg2);border-radius:18px;padding:20px;width:calc(100% - 32px);max-width:320px;border:1px solid var(--bd);text-align:center;}',
     '#qrTrkCanvas{display:flex;align-items:center;justify-content:center;margin:12px auto;}',
     '#qrTrkCanvas canvas,#qrTrkCanvas img{border-radius:10px;}',
-    '.qrtrk-ttl{font-family:Syne,sans-serif;font-weight:800;font-size:15px;color:#e6edf3;margin-bottom:2px;}',
-    '.qrtrk-guia{font-family:monospace;font-size:17px;font-weight:700;color:#388bfd;margin-bottom:4px;letter-spacing:1px;}',
-    '.qrtrk-sub{font-size:11px;color:#8b949e;margin-bottom:4px;line-height:1.5;}',
-    '.qrtrk-hint{font-size:11px;color:#8b949e;margin-top:10px;line-height:1.6;background:rgba(56,139,253,.08);border:1px solid rgba(56,139,253,.15);border-radius:8px;padding:8px 10px;}',
-    '.qrtrk-scan-btn{width:100%;margin-top:10px;padding:11px;background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.3);border-radius:10px;color:#a371f7;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
-    '.qrtrk-close{width:100%;margin-top:8px;padding:11px;background:#1c2333;border:1px solid #30363d;border-radius:10px;color:#8b949e;font-size:13px;cursor:pointer;font-family:inherit;}',
-    '.qrtrk-scan-result{font-size:11px;color:#22c55e;margin-top:6px;padding:6px 10px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:8px;display:none;}',
-    '.trk-btn-qr-hdr{background:none;border:none;color:#8b949e;font-size:10px;cursor:pointer;padding:0;margin-left:6px;font-family:inherit;}',
-    '.trk-btn-qr-hdr:hover{color:#a371f7;}',
+    '.qrtrk-ttl{font-family:Syne,sans-serif;font-weight:800;font-size:15px;color:var(--text);margin-bottom:2px;}',
+    '.qrtrk-guia{font-family:monospace;font-size:17px;font-weight:700;color:var(--blue);margin-bottom:4px;letter-spacing:1px;}',
+    '.qrtrk-sub{font-size:11px;color:var(--text2);margin-bottom:4px;line-height:1.5;}',
+    '.qrtrk-hint{font-size:11px;color:var(--text2);margin-top:10px;line-height:1.6;background:color-mix(in srgb,var(--blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--blue) 15%,transparent);border-radius:8px;padding:8px 10px;}',
+    '.qrtrk-scan-btn{width:100%;margin-top:10px;padding:11px;background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 30%,transparent);border-radius:10px;color:var(--purple);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}',
+    '.qrtrk-close{width:100%;margin-top:8px;padding:11px;background:var(--bg3);border:1px solid var(--bd);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;}',
+    '.qrtrk-scan-result{font-size:11px;color:var(--green);margin-top:6px;padding:6px 10px;background:color-mix(in srgb,var(--green) 8%,transparent);border:1px solid color-mix(in srgb,var(--green) 20%,transparent);border-radius:8px;display:none;}',
+    '.trk-btn-qr-hdr{background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0;margin-left:6px;font-family:inherit;}',
+    '.trk-btn-qr-hdr:hover{color:var(--purple);}',
   ].join('');
   document.head.appendChild(s);
 }
@@ -59,13 +59,13 @@ function _generarQR(qrData, guia){
   var guiaTxt = document.getElementById('qrTrkGuiaTxt');
   var scanResult = document.getElementById('qrTrkScanResult');
   if(!canvas) return;
-  canvas.innerHTML = '<div style="color:#8b949e;font-size:12px;padding:20px">Generando QR...</div>';
+  canvas.innerHTML = '<div style="color:var(--text2);font-size:12px;padding:20px">Generando QR...</div>';
   if(guiaTxt) guiaTxt.textContent = guia;
   if(scanResult) scanResult.style.display = 'none';
 
   _loadQRLib(function(){
     if(!global.QRCode){
-      canvas.innerHTML = '<div style="color:#f87171;font-size:12px;padding:20px">Error al generar QR.<br>Verifica tu conexión.</div>';
+      canvas.innerHTML = '<div style="color:var(--red);font-size:12px;padding:20px">Error al generar QR.<br>Verifica tu conexión.</div>';
       return;
     }
     canvas.innerHTML = '';
@@ -79,7 +79,7 @@ function _generarQR(qrData, guia){
         correctLevel: global.QRCode.CorrectLevel.M
       });
     } catch(e) {
-      canvas.innerHTML = '<div style="color:#f87171;font-size:12px;padding:20px">Error: '+e.message+'</div>';
+      canvas.innerHTML = '<div style="color:var(--red);font-size:12px;padding:20px">Error: '+e.message+'</div>';
     }
   });
 }
@@ -126,7 +126,7 @@ QRTracking.escanarFisico = function(){
       '<button onclick="QRTracking._cerrarCamara()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px">✕</button>' +
     '</div>' +
     '<video id="qrScanVideo" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>' +
-    '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);width:220px;height:220px;border:3px solid #388bfd;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);z-index:5"></div>' +
+    '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);width:220px;height:220px;border:3px solid var(--blue);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);z-index:5"></div>' +
     '<div style="position:absolute;bottom:0;left:0;right:0;padding:18px;text-align:center;color:rgba(255,255,255,.8);font-size:13px;background:rgba(0,0,0,.7);z-index:10">Apunta al QR del ticket físico de Shalom</div>';
   document.body.appendChild(div);
 
@@ -230,8 +230,8 @@ QRTracking.patchTrackingBlock = function(){
     if(!guia) return html;
     var qrBtn = '<button class="trk-btn-qr-hdr" onclick="QRTracking.abrir(\''+escJs(guia)+'\')" title="Ver QR de seguimiento">📷 QR</button>';
     html = html.replace(
-      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:#8b949e;font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>',
-      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:#8b949e;font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>' + qrBtn
+      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>',
+      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>' + qrBtn
     );
     return html;
   };

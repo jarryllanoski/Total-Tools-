@@ -28,7 +28,7 @@ function _pkgClasificar(){
   if(med) med.style.display = (caja === '' && window._pkgMedir === true) ? '' : 'none';
   if(typeof _pintarRegistroShalom === 'function') _pintarRegistroShalom();
   if(caja){
-    el.style.background = 'rgba(46,160,67,.15)'; el.style.color = 'var(--green,#2ea043)';
+    el.style.background = 'color-mix(in srgb,var(--green) 15%,transparent)'; el.style.color = 'var(--green)';
     el.textContent = caja === 'SOBRE' ? '✉️ Sobre (documentos, A4)' : '📦 Paquete ' + caja; el.style.display = 'block';
     return;
   }
@@ -38,8 +38,8 @@ function _pkgClasificar(){
   var r = (window.Shalom && Shalom.clasificarPaquete) ? Shalom.clasificarPaquete(l,a,h,p) : null;
   if(!r){ el.style.display='none'; el.textContent=''; return; }
   var esOtra = r.tipo === 'OTRA';
-  el.style.background = esOtra ? 'rgba(210,153,34,.15)' : 'rgba(46,160,67,.15)';
-  el.style.color      = esOtra ? '#d29922' : 'var(--green,#2ea043)';
+  el.style.background = esOtra ? 'color-mix(in srgb,var(--amber) 15%,transparent)' : 'color-mix(in srgb,var(--green) 15%,transparent)';
+  el.style.color      = esOtra ? 'var(--amber)' : 'var(--green)';
   el.textContent = (esOtra ? '⚠️ ' : '📦 ') + r.etiqueta;
   el.style.display = 'block';
 }

@@ -7,9 +7,13 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Panel: nada bloquea el primer pintado');
   {
-    const locales = scripts.filter((t) => /src="(?!https?:)/.test(t));
+    const TEMA = /src="panel\/pantalla\/tema\.js\?v=\d+"/;
+    const locales = scripts.filter((t) => /src="(?!https?:)/.test(t) && !TEMA.test(t));
     ok(locales.length > 50 && locales.every((t) => /\bdefer\b/.test(t)),
        'todos los scripts locales del panel van con defer (' + locales.length + ')');
+    const tema = scripts.filter((t) => TEMA.test(t));
+    ok(tema.length === 1 && html.indexOf(tema[0]) < html.indexOf('panel.css') && E.leerReal('panel/pantalla/tema.js').length < 2500,
+       'única excepción: tema.js, pequeño y antes del CSS, para que no parpadee el tema elegido');
     ok(!/xlsx\.full\.min\.js/.test(html), 'la libreria de Excel no se descarga al abrir');
     ok(!/@import/.test(E.leerReal('panel.css')), 'panel.css no encadena las fuentes con @import');
     ok(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+media="print" onload="this\.media='all'">/.test(html),
@@ -68,7 +72,9 @@ module.exports = async ({bloque, ok}) => {
     const css = E.leerReal('panel.css');
     ok(/@supports \(-webkit-touch-callout:none\)\{input,select,textarea\{font-size:16px\}\}/.test(css),
        'en iPhone los campos no hacen zoom solos al tocarlos');
-    ok(/--blue-fill:#1f6feb/.test(css) && !/background:var\(--blue\)/.test(css), 'botones azules con texto blanco legible');
+    const tema = E.leerReal('panel/pantalla/tema.css');
+    ok(/--blue-fill:var\(--accion\)/.test(tema) && /--accion:var\(--t9\)/.test(tema) && /--t9:#02787c/.test(tema) && !/background:var\(--blue\)/.test(css),
+       'botones de acción en teal Total con texto blanco legible');
     ok(!/background:var\(--blue\)/.test(E.modulosPanel().map(E.leerReal).join('\n')), 'tambien en los estilos en linea');
     ok(/background:#1f6feb/.test(E.leerReal('auth.js')), 'y el boton del login');
     ok(/\.powered\{[^}]*color:var\(--text2\)/.test(css), 'el pie se lee');

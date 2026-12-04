@@ -35,6 +35,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=optional" media="print" onload="this.media='all'">
+<script src="panel/pantalla/tema.js?v=1"></script>
+<link rel="stylesheet" href="panel/pantalla/tema.css?v=1">
 <link rel="stylesheet" href="panel.css?v=16">
 <style>#arranque{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;background:#0d1117;color:#e6edf3;font-family:'DM Sans',system-ui,sans-serif;text-align:center}#arranque .lg{font-size:48px;margin-bottom:8px;line-height:1}#arranque .nm{width:100%;max-width:340px;font-family:'Syne',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px}#arranque .sb{font-size:12px;color:#8b949e;margin-top:6px}body:has(#arranque)>:not(#arranque):not(#authOverlay),body:has(#authOverlay)>:not(#authOverlay):not(#arranque){visibility:hidden}</style>
 </head>
@@ -51,8 +53,8 @@
     <div style="display:flex;align-items:center;gap:8px">
       <div class="hdr-phone" id="hdrPhone">999000000</div>
       <button type="button" onclick="goPage('recursos')" title="Centro de recursos"
-        style="background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.35);
-        border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;color:#a78bfa;
+        style="background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);
+        border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;color:var(--purple);
         cursor:pointer;font-family:inherit;line-height:1.6;flex-shrink:0">📚 Recursos</button>
       <div id="alertasSlot" style="display:flex;align-items:center"></div>
     </div>
@@ -71,10 +73,10 @@
 
 <div class="page active" id="page-envios">
   <div class="stats" id="statsArea">
-    <div class="stat"><div class="stat-n c-green" id="sTotal">0</div><div class="stat-l">Total envíos</div></div>
-    <div class="stat"><div class="stat-n c-red" id="sPend">0</div><div class="stat-l">🟡 Nuevos / En proceso</div></div>
-    <div class="stat"><div class="stat-n c-blue" id="sEnv">0</div><div class="stat-l">🔵 Por alistar / Enviado</div></div>
-    <div class="stat"><div class="stat-n c-purple" id="sEnt">0</div><div class="stat-l">✅ Finalizados</div></div>
+    <div class="stat"><div class="stat-n c-texto" id="sTotal">0</div><div class="stat-l">Total envíos</div></div>
+    <div class="stat"><div class="stat-n c-accion" id="sPend">0</div><div class="stat-l">Nuevos / En proceso</div></div>
+    <div class="stat"><div class="stat-n c-texto" id="sEnv">0</div><div class="stat-l">Por alistar / Enviado</div></div>
+    <div class="stat"><div class="stat-n c-suave" id="sEnt">0</div><div class="stat-l">Finalizados</div></div>
   </div>
   <div id="suppStatsArea" style="display:none;margin-bottom:12px;background:var(--bg3);border-radius:11px;border:1px solid var(--bd);padding:12px"></div>
   <div class="toolbar">
@@ -107,10 +109,10 @@
 
 <div class="page" id="page-recursos">
   <div class="stats" id="recStats">
-    <div class="stat" onclick="recTipo('')"><div class="stat-n c-green" id="recNTotal">0</div><div class="stat-l">Total recursos</div></div>
-    <div class="stat" onclick="recTipo('Carpeta de Drive')"><div class="stat-n c-blue" id="recNCarp">0</div><div class="stat-l">📁 Carpetas</div></div>
-    <div class="stat" onclick="recTipo('Video')"><div class="stat-n c-red" id="recNVid">0</div><div class="stat-l">🎬 Videos</div></div>
-    <div class="stat" onclick="recTipo('archivos')"><div class="stat-n c-purple" id="recNArch">0</div><div class="stat-l">📄 Archivos</div></div>
+    <div class="stat" onclick="recTipo('')"><div class="stat-n c-texto" id="recNTotal">0</div><div class="stat-l">Total recursos</div></div>
+    <div class="stat" onclick="recTipo('Carpeta de Drive')"><div class="stat-n c-texto" id="recNCarp">0</div><div class="stat-l">📁 Carpetas</div></div>
+    <div class="stat" onclick="recTipo('Video')"><div class="stat-n c-texto" id="recNVid">0</div><div class="stat-l">🎬 Videos</div></div>
+    <div class="stat" onclick="recTipo('archivos')"><div class="stat-n c-texto" id="recNArch">0</div><div class="stat-l">📄 Archivos</div></div>
   </div>
   <div class="toolbar">
     <div class="tb-top">
@@ -155,7 +157,7 @@
         <input class="fi" id="recFImg" maxlength="2000" placeholder="Pega la URL de una imagen…" oninput="recPrevia()" style="flex:1">
         <button type="button" onclick="document.getElementById('recFArchivo').click()" title="Subir una imagen"
           style="flex-shrink:0;padding:9px 12px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:13px;
-          background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.35);color:#a78bfa">📁</button>
+          background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);color:var(--purple)">📁</button>
         <input type="file" id="recFArchivo" accept="image/*" style="display:none" onchange="recSubirPortada(this)">
       </div>
       <div id="recPreviaBox" style="display:none"></div>
@@ -172,7 +174,7 @@
   <div class="cfg-sec" id="linkSelBox" style="margin-top:12px"></div>
 
   <div class="cfg-sec">
-    <div class="cfg-ttl">✨ Link personalizado <span onclick="if(window.Ayuda)Ayuda.abrir('linkPersonalizado')" style="font-size:11px;color:#8b949e;cursor:pointer;font-weight:400;margin-left:6px" title="Ayuda">📖 Ayuda</span></div>
+    <div class="cfg-ttl">✨ Link personalizado <span onclick="if(window.Ayuda)Ayuda.abrir('linkPersonalizado')" style="font-size:11px;color:var(--text2);cursor:pointer;font-weight:400;margin-left:6px" title="Ayuda">📖 Ayuda</span></div>
     <div style="font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.5">Genera un link único con datos del cliente. Basta <b>un dato</b> (nombre, teléfono, monto, link o factura). Se bloquea cuando el cliente confirma su pedido.</div>
     <div class="frow">
       <div class="fg"><input class="fi" id="tokName" placeholder="Nombre del cliente" maxlength="60" autocomplete="off"></div>
@@ -204,7 +206,7 @@
       <button onclick="copyLink(this)" style="flex:1;padding:13px 8px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px">📋 Copiar link</button>
       <button onclick="openFormLink(this)" style="flex:1;padding:13px 8px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text2);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px">↗ Abrir</button>
     </div>
-    <button onclick="shareWA(this)" style="width:100%;margin-top:8px;padding:14px;background:rgba(37,211,102,.15);border:1.5px solid rgba(37,211,102,.35);border-radius:12px;color:#25D366;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px">
+    <button onclick="shareWA(this)" style="width:100%;margin-top:8px;padding:14px;background:color-mix(in srgb,var(--accion) 15%,transparent);border:1.5px solid color-mix(in srgb,var(--accion) 35%,transparent);border-radius:12px;color:var(--accion);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px">
       💬 Compartir por WhatsApp
     </button>
   </div>
@@ -220,8 +222,17 @@
 
 <div class="page" id="page-configurar">
   <div class="cfg-hdr">
-    <div class="cfg-ptl">⚙️ Configuración <span onclick="if(window.Ayuda)Ayuda.abrir('config')" style="font-size:11px;color:#8b949e;cursor:pointer;font-weight:400;margin-left:8px" title="Ayuda">📖 Ayuda</span></div>
+    <div class="cfg-ptl">⚙️ Configuración <span onclick="if(window.Ayuda)Ayuda.abrir('config')" style="font-size:11px;color:var(--text2);cursor:pointer;font-weight:400;margin-left:8px" title="Ayuda">📖 Ayuda</span></div>
     <button class="cfg-save" onclick="saveConfig()">💾 Guardar</button>
+  </div>
+  <div class="cfg-sec">
+    <div class="cfg-ttl">Apariencia</div>
+    <div class="tgl-s" style="margin:-4px 0 8px">Automático sigue el modo de tu celular o computadora.</div>
+    <div class="tema-sel" role="group" aria-label="Tema del panel">
+      <button type="button" data-tema-op="auto" onclick="Tema.elegir('auto')">Automático</button>
+      <button type="button" data-tema-op="oscuro" onclick="Tema.elegir('oscuro')">Oscuro</button>
+      <button type="button" data-tema-op="claro" onclick="Tema.elegir('claro')">Claro</button>
+    </div>
   </div>
 
   <div style="font-size:11px;font-weight:700;color:var(--blue);letter-spacing:1px;text-transform:uppercase;padding:4px 0 10px;display:flex;align-items:center;gap:6px">
@@ -298,7 +309,7 @@
   <div class="cfg-sec" id="opinionesBox"></div>
 
   <div class="cfg-sec">
-    <div class="cfg-ttl">🚚 Configuración Shalom <span onclick="if(window.Ayuda)Ayuda.abrir('shalomConfig')" style="font-size:11px;color:#8b949e;cursor:pointer;font-weight:400;margin-left:8px" title="Ayuda">📖 Ayuda</span></div>
+    <div class="cfg-ttl">🚚 Configuración Shalom <span onclick="if(window.Ayuda)Ayuda.abrir('shalomConfig')" style="font-size:11px;color:var(--text2);cursor:pointer;font-weight:400;margin-left:8px" title="Ayuda">📖 Ayuda</span></div>
     <div class="tgl-s" style="margin:-4px 0 6px">🔒 Encender, apagar o cambiar estos ajustes pide la clave para cambiar estado.</div>
     <div class="tgl-row">
       <div style="max-width:74%">
@@ -353,17 +364,17 @@
 <div class="overlay" id="formOverlay">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div id="fPasteBox" style="background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.28);border-radius:9px;padding:9px 10px;margin-bottom:11px">
-      <div style="font-size:10.5px;color:#25D366;font-weight:600;line-height:1.4;margin-bottom:7px">📲 ¿Tu cliente ya pidió antes y te llegó un nuevo pedido? Pega su mensaje del pedido anterior y se llenan los datos solos. <span style="opacity:.7">(Opcional)</span></div>
+    <div id="fPasteBox" style="background:color-mix(in srgb,var(--accion) 8%,transparent);border:1px solid color-mix(in srgb,var(--accion) 28%,transparent);border-radius:9px;padding:9px 10px;margin-bottom:11px">
+      <div style="font-size:10.5px;color:var(--accion);font-weight:600;line-height:1.4;margin-bottom:7px">📲 ¿Tu cliente ya pidió antes y te llegó un nuevo pedido? Pega su mensaje del pedido anterior y se llenan los datos solos. <span style="opacity:.7">(Opcional)</span></div>
       <div style="display:flex;gap:7px;align-items:center">
         <div style="flex:1;position:relative;display:flex">
           <textarea class="fi" id="fPaste" rows="1" style="flex:1;height:36px;min-height:36px;resize:none;font-size:12px;line-height:1.4;padding:8px 28px 8px 10px" placeholder="Pega el mensaje de WhatsApp…" onpaste="setTimeout(function(){parseWAOrder();_pasteClearToggle();},40)" oninput="_pasteClearToggle()"></textarea>
-          <button type="button" id="fPasteClear" title="Borrar" onclick="clearPaste()" style="display:none;position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:none;color:#8b949e;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1">✕</button>
+          <button type="button" id="fPasteClear" title="Borrar" onclick="clearPaste()" style="display:none;position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);font-size:15px;cursor:pointer;padding:2px 4px;line-height:1">✕</button>
         </div>
-        <button type="button" style="font-size:12px;font-weight:700;padding:8px 13px;white-space:nowrap;flex-shrink:0;background:#25D366;color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:inherit" onclick="parseWAOrder()">📲 Rellenar</button>
+        <button type="button" style="font-size:12px;font-weight:700;padding:8px 13px;white-space:nowrap;flex-shrink:0;background:var(--accion);color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:inherit" onclick="parseWAOrder()">📲 Rellenar</button>
       </div>
     </div>
-    <div class="sheet-title"><span id="formTitle">Nuevo Envío</span><span onclick="if(window.Ayuda)Ayuda.abrir('nuevoEnvio')" style="float:right;font-size:11px;color:#8b949e;cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
+    <div class="sheet-title"><span id="formTitle">Nuevo Envío</span><span onclick="if(window.Ayuda)Ayuda.abrir('nuevoEnvio')" style="float:right;font-size:11px;color:var(--text2);cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
     <div class="frow">
       <div class="fg"><label class="fl">Nombre *</label><input class="fi" id="fName" placeholder="Nombre completo"></div>
       <div class="fg"><label class="fl">Teléfono *</label><input class="fi phone-norm" id="fPhone" placeholder="9XXXXXXXX o @usuario" inputmode="text" oninput="if(typeof _clienteHintUpdate==='function')_clienteHintUpdate()"></div>
@@ -389,13 +400,13 @@
     </div>
     <div class="fg"><label class="fl">Notas</label><input class="fi" id="fNotes" maxlength="600" placeholder="Llamar antes..."></div>
     <div id="extraForm"></div>
-    <div id="shalomGuiaBlock" style="display:none;background:rgba(56,139,253,.06);border:1px solid rgba(56,139,253,.15);border-radius:10px;padding:12px;margin-bottom:11px">
+    <div id="shalomGuiaBlock" style="display:none;background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 15%,transparent);border-radius:10px;padding:12px;margin-bottom:11px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <span style="font-size:10px;font-weight:700;color:#388bfd;letter-spacing:.8px;text-transform:uppercase">🚌 Guía Shalom (opcional)</span>
+        <span style="font-size:10px;font-weight:700;color:var(--blue);letter-spacing:.8px;text-transform:uppercase">🚌 Guía Shalom (opcional)</span>
         <span style="display:flex;align-items:center;gap:8px">
           <span id="fShalomEstado" style="display:none;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap"></span>
-          <button type="button" id="shalomScanBtn" onclick="shalomScanGuia()" title="Escanear el ticket con la cámara (lee orden y código)" style="background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:#8b949e">📷</button>
-          <button type="button" id="shalomMicBtn" onclick="shalomVozStart()" title="Dictar guía y código por voz" style="display:none;background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:#8b949e">🎤</button>
+          <button type="button" id="shalomScanBtn" onclick="shalomScanGuia()" title="Escanear el ticket con la cámara (lee orden y código)" style="background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">📷</button>
+          <button type="button" id="shalomMicBtn" onclick="shalomVozStart()" title="Dictar guía y código por voz" style="display:none;background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">🎤</button>
         </span>
       </div>
       <input type="file" id="shalomTicketFile" accept="image/*" style="display:none" onchange="shalomTicketFoto(this.files&&this.files[0]);this.value=''">
@@ -409,7 +420,7 @@
           <span class="docs-accordion-arrow" id="pkgArrow">▾</span>
         </div>
         <div class="docs-accordion-body" id="pkgBody">
-          <div style="text-align:right;margin:-4px 0 8px"><span onclick="if(window.Ayuda)Ayuda.abrir('registroShalom')" style="font-size:11px;color:#8b949e;cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
+          <div style="text-align:right;margin:-4px 0 8px"><span onclick="if(window.Ayuda)Ayuda.abrir('registroShalom')" style="font-size:11px;color:var(--text2);cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
           <div class="fg" style="margin-bottom:11px">
             <label class="fl">🔑 Clave de recojo</label>
             <div style="display:flex;gap:7px;align-items:center">
@@ -418,8 +429,8 @@
                 oninput="this.value=this.value.replace(/\D/g,'');if(typeof _pintarRegistroShalom==='function')_pintarRegistroShalom()">
               <button type="button" id="btnRegenClave" onclick="regenClaveRecojo()" title="Generar otra"
                 style="flex-shrink:0;padding:9px 12px;border-radius:9px;cursor:pointer;font-family:inherit;
-                font-size:14px;background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.35);
-                color:#a78bfa">🎲</button>
+                font-size:14px;background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);
+                color:var(--purple)">🎲</button>
             </div>
           </div>
           <label class="fl">Tamaño de la caja</label>
@@ -444,13 +455,13 @@
           </div>
           </div>
           <div id="pkgTipoResultado" style="display:none;margin-top:10px;padding:9px 12px;border-radius:9px;font-size:12.5px;font-weight:700;text-align:center"></div>
-          <div id="shalomRegBlock" style="margin-top:11px;border-top:1px solid rgba(56,139,253,.18);padding-top:11px"></div>
+          <div id="shalomRegBlock" style="margin-top:11px;border-top:1px solid color-mix(in srgb,var(--blue) 18%,transparent);padding-top:11px"></div>
         </div>
       </div>
 
     </div>
-    <div id="dlvDriverBlock" style="display:none;background:rgba(163,113,247,.06);border:1px solid rgba(163,113,247,.18);border-radius:10px;padding:12px;margin-bottom:11px">
-      <div style="font-size:10px;font-weight:700;color:#a371f7;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px">🛵 Motorizado (opcional)</div>
+    <div id="dlvDriverBlock" style="display:none;background:color-mix(in srgb,var(--purple) 6%,transparent);border:1px solid color-mix(in srgb,var(--purple) 18%,transparent);border-radius:10px;padding:12px;margin-bottom:11px">
+      <div style="font-size:10px;font-weight:700;color:var(--purple);letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px">🛵 Motorizado (opcional)</div>
       <div class="frow">
         <div class="fg"><label class="fl">Nombre</label><input class="fi" id="fDlvDriver" placeholder="Nombre del motorizado"></div>
         <div class="fg"><label class="fl">Teléfono</label><input class="fi phone-norm" id="fDlvDriverPhone" placeholder="Opcional" inputmode="numeric"></div>
@@ -463,7 +474,7 @@
         <span class="docs-accordion-arrow" id="docsArrow">▾</span>
       </div>
       <div class="docs-accordion-body" id="docsBody">
-      <div style="text-align:right;margin:-4px 0 8px"><span onclick="if(window.Ayuda)Ayuda.abrir('documentos')" style="font-size:11px;color:#8b949e;cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
+      <div style="text-align:right;margin:-4px 0 8px"><span onclick="if(window.Ayuda)Ayuda.abrir('documentos')" style="font-size:11px;color:var(--text2);cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
       <div class="docs-grid" style="grid-template-columns:1fr 1fr 1fr">
         <div class="doc-slot">
           <div class="doc-sw">
@@ -575,7 +586,7 @@
     <div class="sheet-handle"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
       <div class="sheet-title" style="margin:0;cursor:pointer;user-select:none" id="suppName" ondblclick="openSuppSwitch()">Proveedor</div>
-      <button onclick="openEditSupplier()" style="background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.3);color:var(--blue);border-radius:7px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer">✏️ Editar</button>
+      <button onclick="openEditSupplier()" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);color:var(--blue);border-radius:7px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer">✏️ Editar</button>
     </div>
     <div id="suppPhone" style="color:var(--blue);font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:8px"></div>
 
@@ -593,7 +604,7 @@
     </div>
     <div style="display:flex;gap:8px">
       <button class="btn-sec" style="flex:1" onclick="closeOverlay('suppOverlay')">Cerrar</button>
-      <button id="suppDelBtn" class="btn-sec" style="flex:1;color:var(--red);border-color:rgba(248,81,73,.4);display:none" onclick="delSupplier(_suppId)">🗑️ Eliminar</button>
+      <button id="suppDelBtn" class="btn-sec" style="flex:1;color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent);display:none" onclick="delSupplier(_suppId)">🗑️ Eliminar</button>
     </div>
     <input type="file" id="cotizCam" accept="image/*" capture="environment" style="display:none" onchange="loadCotiz(this)">
     <input type="file" id="cotizGal" accept="image/*" style="display:none" onchange="loadCotiz(this)">
@@ -626,7 +637,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title" style="display:flex;align-items:center;justify-content:space-between">
       <span>🏭 Administrar proveedores</span>
-      <span onclick="if(window.Ayuda)Ayuda.abrir('proveedores')" style="font-size:12px;color:#a78bfa;cursor:pointer" title="Ayuda">📖</span>
+      <span onclick="if(window.Ayuda)Ayuda.abrir('proveedores')" style="font-size:12px;color:var(--purple);cursor:pointer" title="Ayuda">📖</span>
     </div>
     <button class="btn-pri" style="margin-bottom:10px" onclick="closeOverlay('suppManageOverlay');openOverlay('suppNewOverlay')">➕ Agregar proveedor</button>
     <div id="suppManageList" style="overflow-y:auto;flex:1;min-height:40px"></div>
@@ -652,12 +663,12 @@
     <div class="sheet-handle"></div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
       <div class="sheet-title" style="margin:0;flex:1" id="pvtNoteName"></div>
-      <span style="font-size:10px;background:rgba(163,113,247,.15);color:var(--purple);border:1px solid rgba(163,113,247,.3);padding:3px 8px;border-radius:10px;font-weight:700">🔒 PRIVADO</span>
+      <span style="font-size:10px;background:color-mix(in srgb,var(--purple) 15%,transparent);color:var(--purple);border:1px solid color-mix(in srgb,var(--purple) 30%,transparent);padding:3px 8px;border-radius:10px;font-weight:700">🔒 PRIVADO</span>
     </div>
     <div style="font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.5">Esta nota solo es visible en tu panel. No aparece en mensajes ni al compartir datos del cliente.</div>
     <textarea id="pvtNoteInput" class="msg-ta" style="height:100px" placeholder="Escribe tu nota privada aquí...&#10;Ej: Cliente difícil, pagar contra entrega, llamar antes..."></textarea>
     <button class="btn-pri" onclick="savePvtNote()" style="margin-top:10px">💾 Guardar nota</button>
-    <button class="btn-sec" id="pvtNoteDelBtn" onclick="deletePvtNote()" style="color:var(--red);border-color:rgba(247,129,102,.3)">🗑️ Eliminar nota</button>
+    <button class="btn-sec" id="pvtNoteDelBtn" onclick="deletePvtNote()" style="color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,transparent)">🗑️ Eliminar nota</button>
     <button class="btn-sec" onclick="closeOverlay('pvtNoteOverlay')">Cancelar</button>
   </div>
 </div>
@@ -696,7 +707,7 @@
           • De <b>uno en uno</b>: la cámara se cierra tras cada escaneo.<br>
           • Debajo de la tarjeta movida aparece <b>de → a</b> con <b>↩ Revertir</b>.<br>
           • Al cambiar de etiqueta, el modo se apaga solo.
-          <span onclick="if(window.Ayuda)Ayuda.abrir('cambioEtiquetaQR')" style="color:#8b949e;cursor:pointer;font-weight:600;margin-left:4px" title="Ayuda">📖 Ayuda</span>
+          <span onclick="if(window.Ayuda)Ayuda.abrir('cambioEtiquetaQR')" style="color:var(--text2);cursor:pointer;font-weight:600;margin-left:4px" title="Ayuda">📖 Ayuda</span>
         </div>
         <button class="btn-pri" id="qrMoveActBtn" onclick="qrMoveToggle()">Activar (pide clave)</button>
       </div>
@@ -807,7 +818,7 @@
 <div class="overlay" id="excelOverlay">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">📊 Importar / Exportar Excel <span onclick="if(window.Ayuda)Ayuda.abrir('importExport')" style="float:right;font-size:11px;color:#8b949e;cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
+    <div class="sheet-title">📊 Importar / Exportar Excel <span onclick="if(window.Ayuda)Ayuda.abrir('importExport')" style="float:right;font-size:11px;color:var(--text2);cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
 
     <div style="background:var(--bg3);border-radius:11px;border:1px solid var(--bd);padding:14px;margin-bottom:12px">
       <div style="font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px">⬇ Exportar</div>
@@ -819,11 +830,11 @@
       <div style="font-size:11px;font-weight:700;color:var(--green);letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px">⬆ Importar</div>
       <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">Sube un archivo Excel exportado desde este panel para restaurar o agregar pedidos masivamente.</div>
       <input type="file" id="importExcelFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(this)">
-      <button onclick="$('importExcelFile').click()" class="btn-sec" style="border-color:rgba(46,160,67,.4);color:var(--green)">📂 Seleccionar archivo Excel</button>
+      <button onclick="$('importExcelFile').click()" class="btn-sec" style="border-color:color-mix(in srgb,var(--green) 40%,transparent);color:var(--green)">📂 Seleccionar archivo Excel</button>
       <div id="importResult" style="margin-top:10px;font-size:12px;display:none"></div>
     </div>
 
-    <div style="background:rgba(56,139,253,.08);border:1px solid rgba(56,139,253,.2);border-radius:9px;padding:12px;margin-bottom:12px">
+    <div style="background:color-mix(in srgb,var(--blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--blue) 20%,transparent);border-radius:9px;padding:12px;margin-bottom:12px">
       <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:6px">📋 Columnas del archivo:</div>
       <div style="font-size:11px;color:var(--text2);line-height:1.8">
         N° Orden · Nombre · Teléfono · DNI · Dirección · Ciudad destino · Referencia · Courier · Fecha · Estado · Costo · Notas · Nota privada · N° Guía Shalom · Código Shalom · Links · Creado
@@ -831,34 +842,34 @@
     </div>
 
     <div style="border-top:1px solid var(--border);margin:4px 0 14px"></div>
-    <div style="background:rgba(46,160,67,.06);border:1px solid rgba(46,160,67,.25);border-radius:9px;padding:14px;margin-bottom:12px">
+    <div style="background:color-mix(in srgb,var(--green) 6%,transparent);border:1px solid color-mix(in srgb,var(--green) 25%,transparent);border-radius:9px;padding:14px;margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div style="font-size:13px;font-weight:800;color:var(--green);font-family:Syne,sans-serif">🛡️ Respaldo completo</div>
-        <button onclick="if(window.Ayuda)Ayuda.abrir('respaldo')" style="background:none;border:none;color:#8b949e;font-size:11px;cursor:pointer;padding:0" title="Ayuda">📖 Ayuda</button>
+        <button onclick="if(window.Ayuda)Ayuda.abrir('respaldo')" style="background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer;padding:0" title="Ayuda">📖 Ayuda</button>
       </div>
       <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">
         Guarda o recupera <b>todo</b> el sistema (pedidos, tracking, config, couriers) en un archivo .json. Más completo que Excel.
       </div>
-      <button onclick="if(window.Respaldo)Respaldo.crearYDescargar()" class="btn-pri" style="margin-bottom:8px;background:linear-gradient(135deg,#2ea043,#1a7431)">🛡️ Crear y descargar respaldo</button>
+      <button onclick="if(window.Respaldo)Respaldo.crearYDescargar()" class="btn-pri" style="margin-bottom:8px;background:linear-gradient(135deg,var(--green),#1a7431)">🛡️ Crear y descargar respaldo</button>
       <input type="file" id="restoreBackupFile" accept=".json" style="display:none" onchange="if(window.Respaldo)Respaldo.restaurarDesdeArchivo(this)">
-      <button onclick="$('restoreBackupFile').click()" class="btn-sec" style="border-color:rgba(46,160,67,.4);color:var(--green)">♻️ Restaurar desde respaldo</button>
+      <button onclick="$('restoreBackupFile').click()" class="btn-sec" style="border-color:color-mix(in srgb,var(--green) 40%,transparent);color:var(--green)">♻️ Restaurar desde respaldo</button>
       <div id="respLastBackup" style="font-size:10px;color:var(--text2);margin-top:10px;text-align:center">Aún no has creado un respaldo</div>
     </div>
 
-    <div style="background:rgba(56,139,253,.06);border:1px solid rgba(56,139,253,.25);border-radius:9px;padding:14px;margin-bottom:12px">
+    <div style="background:color-mix(in srgb,var(--blue) 6%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);border-radius:9px;padding:14px;margin-bottom:12px">
       <div style="font-size:13px;font-weight:800;color:var(--blue);font-family:Syne,sans-serif;margin-bottom:6px">⚡ Sincronización</div>
       <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:8px">Trae de la nube solo los pedidos que cambiaron. Cada 12 h, y ante cualquier duda, hace la carga completa de siempre.</div>
       <div id="syncEstado" style="font-size:11.5px;color:var(--text2);margin-bottom:10px">—</div>
-      <button onclick="syncTodoAhora(this)" class="btn-sec" style="border-color:rgba(56,139,253,.4);color:var(--blue);margin-bottom:8px">🔄 Sincronizar todo ahora</button>
+      <button onclick="syncTodoAhora(this)" class="btn-sec" style="border-color:color-mix(in srgb,var(--blue) 40%,transparent);color:var(--blue);margin-bottom:8px">🔄 Sincronizar todo ahora</button>
       <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text2);cursor:pointer">
         <input type="checkbox" id="syncRapidaChk" onchange="syncRapidaCambiar(this.checked)"> Sincronización rápida en esta PC
       </label>
     </div>
 
-    <div style="background:rgba(210,153,34,.06);border:1px solid rgba(210,153,34,.25);border-radius:9px;padding:14px;margin-bottom:12px">
-      <div style="font-size:13px;font-weight:800;color:#e3b341;font-family:Syne,sans-serif;margin-bottom:6px">🔎 Documentos perdidos</div>
+    <div style="background:color-mix(in srgb,var(--amber) 6%,transparent);border:1px solid color-mix(in srgb,var(--amber) 25%,transparent);border-radius:9px;padding:14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:800;color:var(--amber);font-family:Syne,sans-serif;margin-bottom:6px">🔎 Documentos perdidos</div>
       <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">Pedidos cuya foto nunca llegó a la nube (sale ⚠️ en la tarjeta). Desde el 28/10/2026 una foto que no sube queda en cola y se reintenta sola.</div>
-      <button onclick="if(window.FotosModule)FotosModule.pintarPerdidos()" class="btn-sec" style="border-color:rgba(210,153,34,.4);color:#e3b341">🔎 Buscar documentos perdidos</button>
+      <button onclick="if(window.FotosModule)FotosModule.pintarPerdidos()" class="btn-sec" style="border-color:color-mix(in srgb,var(--amber) 40%,transparent);color:var(--amber)">🔎 Buscar documentos perdidos</button>
       <div id="docsPerdidosList" style="font-size:11.5px;color:var(--text2);margin-top:10px;line-height:1.5"></div>
     </div>
 

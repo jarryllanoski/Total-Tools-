@@ -52,8 +52,8 @@
       caja = global.document.createElement('div');
       caja.id = id;
       caja.style.cssText = 'display:none;margin-top:6px;font-size:11px;' +
-        'line-height:1.45;color:#d29922;background:rgba(210,153,34,.08);' +
-        'border:1px solid rgba(210,153,34,.25);border-radius:8px;padding:7px 9px';
+        'line-height:1.45;color:var(--amber);background:color-mix(in srgb,var(--amber) 8%,transparent);' +
+        'border:1px solid color-mix(in srgb,var(--amber) 25%,transparent);border-radius:8px;padding:7px 9px';
       if (input.parentNode) input.parentNode.appendChild(caja);
     }
     return caja;

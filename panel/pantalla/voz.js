@@ -222,7 +222,7 @@
     const b = document.getElementById('voiceBtn');
     if (b) {
       b.textContent = on ? '🔴' : '🎤';
-      b.style.background = on ? 'rgba(247,129,102,.20)' : 'transparent';
+      b.style.background = on ? 'color-mix(in srgb,var(--red) 20%,transparent)' : 'transparent';
       b.style.animation = on ? 'vozBlink 0.8s steps(1) infinite' : 'none';
       b.title = on ? 'Escuchando… (toca para detener)' : 'Jarvy — asistente de voz';
     }
@@ -287,15 +287,15 @@
       'background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:18px';
     ov.addEventListener('click', (e) => { if (e.target === ov) cerrarAyuda(); });
     ov.innerHTML =
-      '<div style="background:var(--bg2,#161b22);border:1px solid var(--bd,#30363d);' +
+      '<div style="background:var(--bg2);border:1px solid var(--bd);' +
         'border-radius:14px;max-width:420px;width:100%;max-height:82vh;overflow:auto;' +
-        'padding:18px;color:var(--text,#e6edf3);font-family:inherit">' +
+        'padding:18px;color:var(--text);font-family:inherit">' +
         '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">' +
           '<div style="font-size:18px;font-weight:800;flex:1">🎤 Jarvy — Asistente de voz</div>' +
-          '<button onclick="window.Voz.cerrarAyuda()" style="background:none;border:1px solid var(--bd,#30363d);' +
-            'border-radius:8px;color:var(--text,#e6edf3);font-size:16px;cursor:pointer;padding:2px 9px">✕</button>' +
+          '<button onclick="window.Voz.cerrarAyuda()" style="background:none;border:1px solid var(--bd);' +
+            'border-radius:8px;color:var(--text);font-size:16px;cursor:pointer;padding:2px 9px">✕</button>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--text2,#8b949e);line-height:1.6;margin-bottom:14px">' +
+        '<div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:14px">' +
           'Toca el 🎤, habla <b>una frase</b> y se apaga solo. Cuando grabe, el botón pasa a <b>🔴 y parpadea</b>. ' +
           'Triple toque sobre el 🎤 = abrir esta ayuda.</div>' +
         cmd('🔍 Buscar', '“buscar Daniel”') +
@@ -306,15 +306,15 @@
         cmd('🆕 Nuevo pedido', '“nuevo pedido” — abre el formulario (botón +)') +
         cmd('❓ Ayuda por voz', '“ayuda”') +
 
-        '<div style="border-top:1px solid var(--bd,#30363d);margin:14px 0 10px;padding-top:12px;' +
+        '<div style="border-top:1px solid var(--bd);margin:14px 0 10px;padding-top:12px;' +
           'font-size:15px;font-weight:800">⭐ Mis frases</div>' +
-        '<div style="font-size:12px;color:var(--text2,#8b949e);line-height:1.6;margin-bottom:10px">' +
+        '<div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px">' +
           'Define tu palabra y qué acción ya programada ejecuta. Si dejas el <b>dato fijo</b> vacío, ' +
           'usa lo que digas después de tu palabra. Ej: “abre” + Buscar → dices “abre Daniel”. ' +
           'O “resumen” + Contar + dato “nuevos” → dices “resumen”.</div>' +
         '<div id="vozMisFrases"></div>' +
-        '<div style="display:flex;flex-direction:column;gap:8px;background:var(--bg3,#0d1117);' +
-          'border:1px solid var(--bd,#30363d);border-radius:10px;padding:10px 12px;margin-top:6px">' +
+        '<div style="display:flex;flex-direction:column;gap:8px;background:var(--bg3);' +
+          'border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:6px">' +
           '<input id="vozFraseInp" placeholder="Lo que dices (ej: abre)" ' +
             'style="' + inpCss() + '"/>' +
           '<select id="vozAccionSel" style="' + inpCss() + '">' +
@@ -328,7 +328,7 @@
           '</select>' +
           '<input id="vozArgInp" placeholder="Dato fijo opcional (ej: nuevos / enviado)" ' +
             'style="' + inpCss() + '"/>' +
-          '<button onclick="window.Voz.agregarFrase()" style="background:var(--ac,#388bfd);' +
+          '<button onclick="window.Voz.agregarFrase()" style="background:var(--ac);' +
             'border:none;border-radius:8px;color:#fff;font-weight:700;font-size:13px;' +
             'padding:9px;cursor:pointer">➕ Agregar frase</button>' +
         '</div>' +
@@ -336,8 +336,8 @@
     document.body.appendChild(ov);
   }
   function inpCss() {
-    return 'background:var(--bg2,#161b22);border:1px solid var(--bd,#30363d);border-radius:8px;' +
-      'color:var(--text,#e6edf3);font-size:13px;padding:9px 10px;width:100%;box-sizing:border-box;' +
+    return 'background:var(--bg2);border:1px solid var(--bd);border-radius:8px;' +
+      'color:var(--text);font-size:13px;padding:9px 10px;width:100%;box-sizing:border-box;' +
       'font-family:inherit';
   }
   function renderFrases() {
@@ -345,7 +345,7 @@
     if (!cont) return;
     const reglas = cargarFrases();
     if (reglas.length === 0) {
-      cont.innerHTML = '<div style="font-size:12px;color:var(--text2,#8b949e);margin-bottom:8px">' +
+      cont.innerHTML = '<div style="font-size:12px;color:var(--text2);margin-bottom:8px">' +
         'Aún no tienes frases personalizadas.</div>';
       return;
     }
@@ -353,12 +353,12 @@
       const det = r.arg
         ? (' → ' + esc(r.accion) + ' “' + esc(r.arg) + '”')
         : (' → ' + esc(r.accion) + ' (lo que sigas diciendo)');
-      return '<div style="display:flex;align-items:center;gap:8px;background:var(--bg3,#0d1117);' +
-        'border:1px solid var(--bd,#30363d);border-radius:10px;padding:8px 10px;margin-bottom:6px">' +
+      return '<div style="display:flex;align-items:center;gap:8px;background:var(--bg3);' +
+        'border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:6px">' +
         '<div style="flex:1;font-size:12px"><b>“' + esc(r.frase) + '”</b>' +
-        '<span style="color:var(--text2,#8b949e)">' + det + '</span></div>' +
+        '<span style="color:var(--text2)">' + det + '</span></div>' +
         '<button onclick="window.Voz.borrarFrase(' + i + ')" style="background:none;' +
-        'border:1px solid var(--bd,#30363d);border-radius:8px;color:#f78166;cursor:pointer;' +
+        'border:1px solid var(--bd);border-radius:8px;color:var(--red);cursor:pointer;' +
         'padding:2px 8px">✕</button></div>';
     }).join('');
   }
@@ -386,10 +386,10 @@
     renderFrases();
   }
   function cmd(titulo, ejemplo) {
-    return '<div style="background:var(--bg3,#0d1117);border:1px solid var(--bd,#30363d);' +
+    return '<div style="background:var(--bg3);border:1px solid var(--bd);' +
       'border-radius:10px;padding:10px 12px;margin-bottom:8px">' +
       '<div style="font-size:13px;font-weight:700;margin-bottom:3px">' + titulo + '</div>' +
-      '<div style="font-size:12px;color:var(--text2,#8b949e)">' + ejemplo + '</div></div>';
+      '<div style="font-size:12px;color:var(--text2)">' + ejemplo + '</div></div>';
   }
   function abrirAyuda() { ensureAyuda(); renderFrases(); const o = document.getElementById('vozAyuda'); if (o) o.style.display = 'flex'; }
   function cerrarAyuda() { const o = document.getElementById('vozAyuda'); if (o) o.style.display = 'none'; }

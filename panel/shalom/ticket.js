@@ -96,7 +96,7 @@
     b.style.cssText =
       'width:100%;margin-top:6px;padding:8px;border-radius:8px;cursor:pointer;' +
       'font-family:inherit;font-size:12px;font-weight:700;' +
-      'background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.35);color:#a371f7;';
+      'background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);color:var(--purple);';
     b.onclick = function () { TicketModule.jalar(); };
 
     addBtn.parentNode.insertBefore(b, addBtn.nextSibling);

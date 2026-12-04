@@ -147,15 +147,15 @@
 
       if (nuevas < antes) {
         return { html:
-          '<br><b style="color:#f59e0b">⚠️ El catálogo actual tiene ' + antes +
+          '<br><b style="color:var(--amber)">⚠️ El catálogo actual tiene ' + antes +
           ' — faltarían ' + (antes - nuevas) + '.</b>' +
-          '<br><span style="font-size:11px;color:#8b949e">Revisa antes de reemplazar: puede que la API omita rutas aéreas o esté paginando.</span>' };
+          '<br><span style="font-size:11px;color:var(--text2)">Revisa antes de reemplazar: puede que la API omita rutas aéreas o esté paginando.</span>' };
       }
       if (nuevas > antes) {
-        return { html: '<br><span style="color:#22c55e">Son ' + (nuevas - antes) +
+        return { html: '<br><span style="color:var(--green)">Son ' + (nuevas - antes) +
                  ' más que las ' + antes + ' actuales.</span>' };
       }
-      return { html: '<br><span style="color:#8b949e">Mismo total que el catálogo actual (' + antes + ').</span>' };
+      return { html: '<br><span style="color:var(--text2)">Mismo total que el catálogo actual (' + antes + ').</span>' };
     } catch (e) {
       return { html: '' };
     }
@@ -167,7 +167,7 @@
     var el = document.getElementById('agExtractorEstado_' + key);
     if (!el) return;
     el.style.display = 'block';
-    el.style.color = color || '#8b949e';
+    el.style.color = color || 'var(--text2)';
     el.innerHTML = html;
   }
 
@@ -179,7 +179,7 @@
 
     var btn = document.getElementById('agExtractorBtn_' + key);
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Extrayendo...'; }
-    _setEstado(key, '⏳ Consultando todas las agencias de ' + c.label + '...', '#8b949e');
+    _setEstado(key, '⏳ Consultando todas las agencias de ' + c.label + '...', 'var(--text2)');
     var dl = document.getElementById('agExtractorDl_' + key);
     if (dl) dl.style.display = 'none';
     _ultimoJSON[key] = null;
@@ -208,7 +208,7 @@
       var agencias = _sanear(lista.map(c.mapper).filter(function (a) { return a.nombre; }));
 
       if (!agencias.length) {
-        _setEstado(key, '⚠️ Respondió pero sin agencias reconocibles. Puede que cambiaran los nombres de los campos.', '#f59e0b');
+        _setEstado(key, '⚠️ Respondió pero sin agencias reconocibles. Puede que cambiaran los nombres de los campos.', 'var(--amber)');
         return;
       }
 
@@ -221,7 +221,7 @@
 
       var desc = agencias.descartadas || [];
       var descHtml = desc.length
-        ? '<br><span style="font-size:11px;color:#8b949e">Se descartaron <b>' + desc.length +
+        ? '<br><span style="font-size:11px;color:var(--text2)">Se descartaron <b>' + desc.length +
           '</b> sin dirección o de prueba: ' +
           desc.slice(0, 3).map(function (a) {
             return String(a.nombre || '?').split('/').pop().trim();
@@ -229,9 +229,9 @@
         : '';
 
       _setEstado(key,
-        '✅ <b style="color:#22c55e">' + agencias.length + ' agencias</b> extraídas.' + aviso.html + descHtml + '<br>' +
-        '<span style="font-size:11px;color:#8b949e">Descarga el archivo y súbelo a la carpeta <b>data/</b> de tu repo (reemplaza el actual).</span>',
-        '#e6edf3'
+        '✅ <b style="color:var(--green)">' + agencias.length + ' agencias</b> extraídas.' + aviso.html + descHtml + '<br>' +
+        '<span style="font-size:11px;color:var(--text2)">Descarga el archivo y súbelo a la carpeta <b>data/</b> de tu repo (reemplaza el actual).</span>',
+        'var(--text)'
       );
       if (dl) dl.style.display = 'block';
       _toast('✅ ' + agencias.length + ' agencias de ' + c.label + ' extraídas');
@@ -239,7 +239,7 @@
     } catch (e) {
       _setEstado(key, '❌ No se pudo extraer<br><span style="font-size:11.5px">' +
                  String(e.message || 'error') + '</span>' +
-                 '<br><span style="font-size:11px;color:#8b949e">Si dice que tardó o respondió con error, es del lado de ' + c.label + ' — reintenta en unos minutos.</span>', '#f87171');
+                 '<br><span style="font-size:11px;color:var(--text2)">Si dice que tardó o respondió con error, es del lado de ' + c.label + ' — reintenta en unos minutos.</span>', 'var(--red)');
       console.warn('[AgenciasExtractor]', key, e);
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '📥 Extraer agencias'; }
@@ -264,17 +264,17 @@
   function _seccionHtml(c) {
     return (
       '<div class="cfg-ttl">🏢 Agencias ' + c.label + ' (offline)</div>' +
-      '<div style="font-size:11px;color:#8b949e;line-height:1.5;margin-bottom:10px">' +
+      '<div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">' +
         'Extrae todas las agencias de ' + c.label + ' para buscarlas sin gastar API en cada búsqueda.</div>' +
       '<button id="agExtractorBtn_' + c.key + '" type="button" onclick="AgenciasExtractor.extraer(\'' + c.key + '\')" ' +
         'style="width:100%;padding:11px;border-radius:9px;cursor:pointer;font-family:inherit;' +
-        'font-size:13px;font-weight:700;background:rgba(163,113,247,.15);' +
-        'border:1px solid rgba(163,113,247,.35);color:#a78bfa">📥 Extraer agencias</button>' +
+        'font-size:13px;font-weight:700;background:color-mix(in srgb,var(--purple) 15%,transparent);' +
+        'border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);color:var(--purple)">📥 Extraer agencias</button>' +
       '<div id="agExtractorEstado_' + c.key + '" style="display:none;margin-top:10px;font-size:12px;line-height:1.5"></div>' +
       '<button id="agExtractorDl_' + c.key + '" type="button" onclick="AgenciasExtractor.descargar(\'' + c.key + '\')" ' +
         'style="display:none;width:100%;margin-top:8px;padding:11px;border-radius:9px;cursor:pointer;' +
-        'font-family:inherit;font-size:13px;font-weight:700;background:rgba(34,197,94,.15);' +
-        'border:1px solid rgba(34,197,94,.35);color:#22c55e">💾 Descargar ' + c.outFile + '</button>'
+        'font-family:inherit;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--green) 15%,transparent);' +
+        'border:1px solid color-mix(in srgb,var(--green) 35%,transparent);color:var(--green)">💾 Descargar ' + c.outFile + '</button>'
     );
   }
 

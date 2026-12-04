@@ -502,7 +502,7 @@ function _renderTokList(){
       var btns = '';
       if(pend){
         btns += '<button class="tok-act-btn" data-id="'+tid+'" data-act="share">📤 Compartir</button>';
-        if(ph) btns += '<button class="tok-act-btn" style="color:var(--green);border-color:rgba(46,160,67,.4)" data-id="'+tid+'" data-act="wa">💬 WA</button>';
+        if(ph) btns += '<button class="tok-act-btn" style="color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)" data-id="'+tid+'" data-act="wa">💬 WA</button>';
         btns += '<button class="tok-act-btn" data-id="'+tid+'" data-act="open">↗</button>';
       }
       if(hasApi) btns += '<button class="tok-act-btn" data-id="'+tid+'" data-act="docview" title="Ver comprobante (solo lectura)">📄 '+(extraido?'Ver':'Extraer')+'</button>';

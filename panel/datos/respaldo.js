@@ -176,12 +176,12 @@
         sheet.innerHTML =
           '<div class="sheet-handle"></div>'+
           '<div style="font-family:Syne,sans-serif;font-weight:800;font-size:17px;margin-bottom:8px">⚠️ Confirmar restauración</div>'+
-          '<div style="font-size:13px;color:#e6edf3;line-height:1.5;margin-bottom:6px">Vas a reemplazar <b>TODOS</b> los datos actuales por los del respaldo:</div>'+
-          '<div style="font-size:12px;color:#8b949e;margin-bottom:14px;padding:8px 10px;background:rgba(56,139,253,.08);border:1px solid rgba(56,139,253,.25);border-radius:8px">📦 '+resumen+'</div>'+
-          '<div style="font-size:11px;color:#8b949e;margin-bottom:14px">Se creará un respaldo de seguridad del estado actual por si necesitas deshacer.</div>'+
+          '<div style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:6px">Vas a reemplazar <b>TODOS</b> los datos actuales por los del respaldo:</div>'+
+          '<div style="font-size:12px;color:var(--text2);margin-bottom:14px;padding:8px 10px;background:color-mix(in srgb,var(--blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);border-radius:8px">📦 '+resumen+'</div>'+
+          '<div style="font-size:11px;color:var(--text2);margin-bottom:14px">Se creará un respaldo de seguridad del estado actual por si necesitas deshacer.</div>'+
           '<div style="display:flex;gap:8px">'+
-          '<button id="_respCancel" style="flex:1;padding:12px;background:#1c2333;border:1px solid #30363d;border-radius:9px;color:#8b949e;font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
-          '<button id="_respOk" style="flex:2;padding:12px;background:linear-gradient(135deg,#388bfd,#1a5fbf);border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">✅ Restaurar</button>'+
+          '<button id="_respCancel" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
+          '<button id="_respOk" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--blue),var(--blue-fill));border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">✅ Restaurar</button>'+
           '</div>';
         ov.classList.add('open');
         var btnOk = document.getElementById('_respOk');

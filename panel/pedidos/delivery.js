@@ -43,28 +43,28 @@ function _css(){
   if(document.getElementById('dlvCSS')) return;
   var st=document.createElement('style'); st.id='dlvCSS';
   st.textContent=
-    '#dlvPanel{display:none;position:fixed;top:0;right:0;bottom:0;z-index:300;background:#161b22;border-left:1px solid #30363d;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.6)}'+
+    '#dlvPanel{display:none;position:fixed;top:0;right:0;bottom:0;z-index:300;background:var(--bg2);border-left:1px solid var(--bd);flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.6)}'+
     '#dlvPanel.open{display:flex}'+
     '@media(min-width:600px){#dlvPanel{width:380px}}'+
     '@media(max-width:599px){#dlvPanel{width:100%;border-left:none}}'+
-    '#dlvHdr{background:#1c2333;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30363d;flex-shrink:0}'+
+    '#dlvHdr{background:var(--bg3);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);flex-shrink:0}'+
     '#dlvBody{flex:1;overflow-y:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}'+
-    '.dlv-card{background:#0d1117;border:1px solid #30363d;border-radius:11px;margin-bottom:9px}'+
-    '.dlv-card.dlv-moving{border-color:var(--blue);box-shadow:0 0 0 2px rgba(56,139,253,.25)}'+
+    '.dlv-card{background:var(--bg);border:1px solid var(--bd);border-radius:11px;margin-bottom:9px}'+
+    '.dlv-card.dlv-moving{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}'+
     '.dlv-num{width:24px;height:24px;border-radius:50%;background:var(--blue-fill);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
     '.dlv-num.on{background:#fff;color:var(--blue);box-shadow:0 0 0 2px var(--blue)}'+
-    '.dlv-entr{padding:6px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--green),#1a7f37);color:#fff;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}'+
-    '.dlv-pin{flex-shrink:0;background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.3);border-radius:7px;color:var(--blue);font-size:13px;line-height:1;padding:4px 7px;cursor:pointer;font-family:inherit}'+
-    '.dlv-drop{margin:6px 0;padding:10px;border:1.5px dashed rgba(56,139,253,.55);border-radius:9px;background:rgba(56,139,253,.07);color:var(--blue);font-size:12px;font-weight:700;text-align:center;cursor:pointer}'+
-    '.dlv-drop:active{background:rgba(56,139,253,.18)}'+
-    '.dlv-movebar{background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.35);border-radius:9px;padding:9px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--blue);font-weight:700}'+
-    '.dlv-movebar button{background:none;border:none;color:#8b949e;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}'+
+    '.dlv-entr{padding:6px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--green),var(--accion));color:#fff;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}'+
+    '.dlv-pin{flex-shrink:0;background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);border-radius:7px;color:var(--blue);font-size:13px;line-height:1;padding:4px 7px;cursor:pointer;font-family:inherit}'+
+    '.dlv-drop{margin:6px 0;padding:10px;border:1.5px dashed color-mix(in srgb,var(--blue) 55%,transparent);border-radius:9px;background:color-mix(in srgb,var(--blue) 7%,transparent);color:var(--blue);font-size:12px;font-weight:700;text-align:center;cursor:pointer}'+
+    '.dlv-drop:active{background:color-mix(in srgb,var(--blue) 18%,transparent)}'+
+    '.dlv-movebar{background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent);border-radius:9px;padding:9px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--blue);font-weight:700}'+
+    '.dlv-movebar button{background:none;border:none;color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}'+
     '#dlvConfOv{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:900;align-items:flex-end;justify-content:center}'+
     '#dlvConfOv.open{display:flex}'+
-    '.dlv-sheet{background:#161b22;border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:480px;border:1px solid #30363d;animation:dlvUp .2s ease;max-height:88vh;overflow-y:auto}'+
+    '.dlv-sheet{background:var(--bg2);border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:480px;border:1px solid var(--bd);animation:dlvUp .2s ease;max-height:88vh;overflow-y:auto}'+
     '@keyframes dlvUp{from{transform:translateY(100%)}to{transform:translateY(0)}}'+
-    '#dlvSign{width:100%;height:130px;background:#0d1117;border:1px solid #30363d;border-radius:10px;touch-action:none;cursor:crosshair;display:block}'+
-    '#dlvFotoPrev{width:100%;max-height:150px;object-fit:contain;border-radius:10px;display:none;margin-top:8px;background:#0d1117}';
+    '#dlvSign{width:100%;height:130px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;touch-action:none;cursor:crosshair;display:block}'+
+    '#dlvFotoPrev{width:100%;max-height:150px;object-fit:contain;border-radius:10px;display:none;margin-top:8px;background:var(--bg)}';
   document.head.appendChild(st);
 }
 
@@ -75,32 +75,32 @@ function _html(){
   p.innerHTML=
     '<div id="dlvHdr">'+
       '<div><div style="font-family:Syne,sans-serif;font-weight:800;font-size:16px">🛵 Ruta DELIVERY</div>'+
-      '<div id="dlvSub" style="font-size:10px;color:#8b949e;margin-top:1px"></div></div>'+
-      '<button onclick="DeliveryModule.cerrar()" style="background:rgba(247,129,102,.15);border:1px solid rgba(247,129,102,.3);color:#f78166;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer">✕</button>'+
+      '<div id="dlvSub" style="font-size:10px;color:var(--text2);margin-top:1px"></div></div>'+
+      '<button onclick="DeliveryModule.cerrar()" style="background:color-mix(in srgb,var(--red) 15%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);color:var(--red);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer">✕</button>'+
     '</div>'+
-    '<div id="dlvBody"><div id="dlvStats" style="display:flex;gap:12px;margin-bottom:12px;background:#1c2333;border-radius:10px;padding:10px 14px"></div><div id="dlvList"></div></div>';
+    '<div id="dlvBody"><div id="dlvStats" style="display:flex;gap:12px;margin-bottom:12px;background:var(--bg3);border-radius:10px;padding:10px 14px"></div><div id="dlvList"></div></div>';
   document.body.appendChild(p);
 
   var oc=document.createElement('div'); oc.id='dlvConfOv';
   oc.innerHTML=
     '<div class="dlv-sheet">'+
-      '<div style="width:36px;height:4px;background:#30363d;border-radius:2px;margin:0 auto 14px"></div>'+
+      '<div style="width:36px;height:4px;background:var(--bd);border-radius:2px;margin:0 auto 14px"></div>'+
       '<div style="font-family:Syne,sans-serif;font-weight:800;font-size:16px;margin-bottom:4px">📦 Confirmar entrega</div>'+
-      '<div id="dlvCName" style="font-size:12px;color:#8b949e;margin-bottom:12px"></div>'+
-      '<div style="font-size:10px;font-weight:700;color:#8b949e;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">RECIBIDO POR *</div>'+
+      '<div id="dlvCName" style="font-size:12px;color:var(--text2);margin-bottom:12px"></div>'+
+      '<div style="font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">RECIBIDO POR *</div>'+
       '<input id="dlvRecep" class="fi" placeholder="Nombre de quien recibe" style="margin-bottom:12px">'+
-      '<button onclick="document.getElementById(\'dlvFotoInp\').click()" style="width:100%;padding:11px;background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.25);border-radius:10px;color:var(--blue);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:4px">📷 Foto de entrega (opcional)</button>'+
+      '<button onclick="document.getElementById(\'dlvFotoInp\').click()" style="width:100%;padding:11px;background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);border-radius:10px;color:var(--blue);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:4px">📷 Foto de entrega (opcional)</button>'+
       '<input type="file" id="dlvFotoInp" accept="image/*" capture="environment" style="display:none" onchange="DeliveryModule._foto(this)">'+
       '<img id="dlvFotoPrev" alt="">'+
-      '<div style="font-size:10px;font-weight:700;color:#8b949e;letter-spacing:.8px;text-transform:uppercase;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center">'+
+      '<div style="font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.8px;text-transform:uppercase;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center">'+
         '<span>FIRMA DEL CLIENTE</span>'+
-        '<button onclick="DeliveryModule._clearSign()" style="background:none;border:none;color:#8b949e;font-size:11px;cursor:pointer">🗑️ Limpiar</button>'+
+        '<button onclick="DeliveryModule._clearSign()" style="background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer">🗑️ Limpiar</button>'+
       '</div>'+
       '<canvas id="dlvSign"></canvas>'+
-      '<div style="font-size:10px;color:#8b949e;text-align:center;margin-top:4px;margin-bottom:14px">Desliza el dedo para firmar</div>'+
+      '<div style="font-size:10px;color:var(--text2);text-align:center;margin-top:4px;margin-bottom:14px">Desliza el dedo para firmar</div>'+
       '<div style="display:flex;gap:9px">'+
-        '<button onclick="DeliveryModule._closeConf()" style="flex:1;padding:12px;background:#1c2333;border:1px solid #30363d;border-radius:10px;color:#8b949e;font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
-        '<button id="dlvConfBtn" onclick="DeliveryModule._confirmar()" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--green),#1a7f37);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">✅ Confirmar entrega</button>'+
+        '<button onclick="DeliveryModule._closeConf()" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
+        '<button id="dlvConfBtn" onclick="DeliveryModule._confirmar()" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--green),var(--accion));border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">✅ Confirmar entrega</button>'+
       '</div>'+
     '</div>';
   oc.addEventListener('click',function(e){if(e.target===oc)DeliveryModule._closeConf();});
@@ -117,15 +117,15 @@ function _render(){
 
   var stats=document.getElementById('dlvStats');
   if(stats) stats.innerHTML=
-    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:var(--blue)">'+ships.length+'</div><div style="font-size:9px;color:#8b949e;text-transform:uppercase">Total</div></div>'+
-    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:#f59e0b">'+pend+'</div><div style="font-size:9px;color:#8b949e;text-transform:uppercase">Pendientes</div></div>'+
-    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:var(--green)">'+done+'</div><div style="font-size:9px;color:#8b949e;text-transform:uppercase">Entregados</div></div>';
+    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:var(--blue)">'+ships.length+'</div><div style="font-size:9px;color:var(--text2);text-transform:uppercase">Total</div></div>'+
+    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:var(--amber)">'+pend+'</div><div style="font-size:9px;color:var(--text2);text-transform:uppercase">Pendientes</div></div>'+
+    '<div style="flex:1;text-align:center"><div style="font-size:18px;font-weight:800;font-family:Syne,sans-serif;color:var(--green)">'+done+'</div><div style="font-size:9px;color:var(--text2);text-transform:uppercase">Entregados</div></div>';
 
   var list=document.getElementById('dlvList');
   if(!list) return;
 
   if(!ships.length){
-    list.innerHTML='<div style="text-align:center;padding:40px;color:#8b949e;font-size:13px">📭 Sin pedidos DELIVERY pendientes</div>';
+    list.innerHTML='<div style="text-align:center;padding:40px;color:var(--text2);font-size:13px">📭 Sin pedidos DELIVERY pendientes</div>';
     return;
   }
 
@@ -234,11 +234,11 @@ DeliveryModule._phoneActions=function(phone){
   var ov=document.createElement('div');
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:960;display:flex;align-items:flex-end;justify-content:center';
   ov.innerHTML='<div class="dlv-sheet">'+
-    '<div style="width:36px;height:4px;background:#30363d;border-radius:2px;margin:0 auto 14px"></div>'+
+    '<div style="width:36px;height:4px;background:var(--bd);border-radius:2px;margin:0 auto 14px"></div>'+
     '<div style="font-family:Syne,sans-serif;font-weight:800;font-size:16px;margin-bottom:14px">📞 '+_esc(phone)+'</div>'+
-    '<a href="tel:'+_escAttr(phone)+'" style="display:block;text-align:center;padding:13px;background:rgba(56,139,253,.15);border:1px solid rgba(56,139,253,.35);border-radius:10px;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:9px">📞 Llamar</a>'+
-    '<a href="https://wa.me/51'+encodeURIComponent(phone)+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:13px;background:rgba(37,211,102,.15);border:1px solid rgba(37,211,102,.35);border-radius:10px;color:#25d366;font-weight:700;font-size:14px;text-decoration:none;margin-bottom:9px">💬 WhatsApp</a>'+
-    '<button type="button" style="width:100%;padding:12px;background:#1c2333;border:1px solid #30363d;border-radius:10px;color:#8b949e;font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
+    '<a href="tel:'+_escAttr(phone)+'" style="display:block;text-align:center;padding:13px;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid color-mix(in srgb,var(--blue) 35%,transparent);border-radius:10px;color:var(--blue);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:9px">📞 Llamar</a>'+
+    '<a href="https://wa.me/51'+encodeURIComponent(phone)+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:13px;background:color-mix(in srgb,var(--accion) 15%,transparent);border:1px solid color-mix(in srgb,var(--accion) 35%,transparent);border-radius:10px;color:var(--accion);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:9px">💬 WhatsApp</a>'+
+    '<button type="button" style="width:100%;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
   '</div>';
   function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
   ov.addEventListener('click',function(e){ if(e.target===ov) close(); });

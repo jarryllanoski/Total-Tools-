@@ -12,13 +12,13 @@ function _pintarOrigen(){
   const o = S.agenciaOrigen;
   const ok = window.Agencias && Agencias.identificada(o);
   const enlace = (t, fn) => '<span onclick="'+fn+'" style="font-size:11px;'+
-    'color:#388bfd;cursor:pointer;font-weight:700;white-space:nowrap">'+t+'</span>';
+    'color:var(--blue);cursor:pointer;font-weight:700;white-space:nowrap">'+t+'</span>';
   b.style.display='block';
   if(!ok){
     b.innerHTML = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;'+
       'color:var(--text2);line-height:1.5"><span>⚠️</span>'+
       '<span style="flex:1"><b style="color:var(--text)">Origen</b> '+
-      '<span style="color:#f59e0b">sin elegir</span></span>'+
+      '<span style="color:var(--amber)">sin elegir</span></span>'+
       enlace('elegir', 'cfgOrigenAbrir()')+'</div>';
     return;
   }

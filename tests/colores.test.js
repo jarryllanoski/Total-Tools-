@@ -4,6 +4,7 @@ const path = require('path');
 const E = require('./_entorno.js');
 
 const BASE = require('./colores-base.json');
+const PALETA = ['panel/pantalla/tema.css', 'panel/pantalla/tema.js'];
 const COLOR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 const CARPETAS = ['panel', 'cliente', 'narrador'];
 const SUELTOS = ['index.html', 'formulario.html', 'seguimiento.html', 'panel.css', 'auth.js', 'loading-screen.js'];
@@ -30,6 +31,7 @@ module.exports = async ({bloque, ok}) => {
     const crecen = [];
     let total = 0;
     archivos().forEach((f) => {
+      if (PALETA.indexOf(f) >= 0) return;
       const n = contar(f);
       total += n;
       const tope = Object.prototype.hasOwnProperty.call(BASE.archivos, f) ? BASE.archivos[f] : 0;

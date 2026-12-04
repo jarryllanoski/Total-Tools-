@@ -184,7 +184,7 @@
       +     '<span>🧾 Cotización — <span id="cotizWho"></span></span>'
       +     '<span style="display:flex;align-items:center;gap:10px;flex-shrink:0">'
       +       '<span id="cotizCount" style="font-size:11px;color:var(--text2);font-weight:400"></span>'
-      +       '<span onclick="if(window.Ayuda)Ayuda.abrir(\'cotizacion\')" style="font-size:12px;color:#a78bfa;cursor:pointer;font-weight:600" title="Ayuda">📖</span>'
+      +       '<span onclick="if(window.Ayuda)Ayuda.abrir(\'cotizacion\')" style="font-size:12px;color:var(--purple);cursor:pointer;font-weight:600" title="Ayuda">📖</span>'
       +     '</span>'
       +   '</div>'
       +   '<div id="cotizDesc" style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">Se <b>jala solo</b> del comprobante del pedido, o subí el <b>PDF</b> / <b>pegá el texto</b>. Se extrae código, descripción y cantidad — todo editable.</div>'
@@ -206,9 +206,9 @@
       +   '<div id="cotizList" style="overflow-y:auto;flex:1;min-height:40px"></div>'
       +   '<div id="cotizBtnRow" style="display:flex;gap:8px;margin-top:10px">'
       +     '<button onclick="Cotizacion._addRow()" style="flex:1;padding:12px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit">➕ Fila</button>'
-      +     '<button onclick="Cotizacion.guardar()" style="flex:2;padding:12px;background:var(--green,#2ea043);border:none;border-radius:12px;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">💾 Guardar</button>'
+      +     '<button onclick="Cotizacion.guardar()" style="flex:2;padding:12px;background:var(--accion);border:none;border-radius:12px;color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">💾 Guardar</button>'
       +   '</div>'
-      +   '<button id="cotizSendBtn" onclick="Cotizacion._guardarYEnviar()" style="width:100%;margin-top:8px;padding:12px;background:rgba(56,139,253,.15);border:1.5px solid rgba(56,139,253,.4);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">📤 Enviar faltantes a proveedor</button>'
+      +   '<button id="cotizSendBtn" onclick="Cotizacion._guardarYEnviar()" style="width:100%;margin-top:8px;padding:12px;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1.5px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">📤 Enviar faltantes a proveedor</button>'
       + '</div>';
     ov.addEventListener('click', function(e){ if(e.target===ov) Cotizacion.cerrar(); });
     document.body.appendChild(ov);
@@ -249,7 +249,7 @@
     if(hay){
       var cls=Cotizacion.clasificar(_rows);
       html+='<div style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.6">'
-        +'🏬 en tienda: <b style="color:var(--green,#2ea043)">'+cls.tienda.length+'</b> · 🏭 en proveedor: <b style="color:var(--blue)">'+cls.proveedor.length+'</b> · ⚠️ faltante: <b style="color:#d29922">'+cls.faltante.length+'</b>'
+        +'🏬 en tienda: <b style="color:var(--green)">'+cls.tienda.length+'</b> · 🏭 en proveedor: <b style="color:var(--blue)">'+cls.proveedor.length+'</b> · ⚠️ faltante: <b style="color:var(--amber)">'+cls.faltante.length+'</b>'
         +'</div>';
     }
     html+=_rows.map(function(r,i){
@@ -259,11 +259,11 @@
         if(c.tipo==='proveedor'){
           stockLine='<div style="font-size:10.5px;color:var(--blue);margin-top:5px;padding-left:2px">🏭 Disponible en: '+c.provs.map(function(pv){ return _esc(pv.name||'?'); }).join(', ')+'</div>';
         } else if(c.tipo==='faltante'){
-          stockLine='<div style="font-size:10.5px;color:#d29922;margin-top:5px;padding-left:2px">⚠️ Faltante — no está en tienda ni en proveedores</div>';
+          stockLine='<div style="font-size:10.5px;color:var(--amber);margin-top:5px;padding-left:2px">⚠️ Faltante — no está en tienda ni en proveedores</div>';
         }
       } else if(r.enTienda){
         var m=_stockFind(r.codigo);
-        if(m && (m.precio||m.stock)) stockLine='<div style="font-size:10.5px;color:var(--green,#2ea043);margin-top:5px;padding-left:2px">🏬'+(m.precio?(' '+_esc(m.precio)):'')+(m.stock?(' · stock '+_esc(m.stock)):'')+'</div>';
+        if(m && (m.precio||m.stock)) stockLine='<div style="font-size:10.5px;color:var(--green);margin-top:5px;padding-left:2px">🏬'+(m.precio?(' '+_esc(m.precio)):'')+(m.stock?(' · stock '+_esc(m.stock)):'')+'</div>';
       }
       var provsOrd=_provsOrdenados(r.codigo);
       var destino='<option value=""'+(!r.enTienda&&!r.proveedor?' selected':'')+'>— Elegir —</option>'
@@ -272,7 +272,7 @@
             var tieneStock=!!Stock.find(pv.id, r.codigo);
             return '<option value="'+_esc(pv.id)+'"'+(r.proveedor===pv.id?' selected':'')+'>🏭 '+_esc(pv.name||'?')+(tieneStock?' ✓':'')+'</option>';
           }).join('');
-      return '<div style="border:1px solid var(--bd);border-radius:8px;padding:6px;margin-bottom:6px;background:'+(r.enTienda?'rgba(46,160,67,.08)':(r.proveedor?'rgba(56,139,253,.08)':'transparent'))+'">'
+      return '<div style="border:1px solid var(--bd);border-radius:8px;padding:6px;margin-bottom:6px;background:'+(r.enTienda?'color-mix(in srgb,var(--green) 8%,transparent)':(r.proveedor?'color-mix(in srgb,var(--blue) 8%,transparent)':'transparent'))+'">'
         + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
         +   '<select onchange="Cotizacion._elegirDestino('+i+',this.value)" title="¿A dónde va este ítem?" style="width:96px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px 4px;font-size:11px;flex-shrink:0;box-sizing:border-box">'+destino+'</select>'
         +   '<input value="'+_esc(r.codigo)+'" oninput="Cotizacion._edit('+i+',\'codigo\',this.value)" placeholder="Código" style="width:74px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px;font-size:12px;font-family:monospace;box-sizing:border-box">'
@@ -325,7 +325,7 @@
   function _renderJalarBox(s){
     var box=document.getElementById('cotizJalarBox'); if(!box) return;
     box.innerHTML = _puedeJalar(s)
-      ? '<button onclick="Cotizacion._jalarAhora()" style="width:100%;margin-bottom:10px;padding:11px;background:rgba(56,139,253,.15);border:1.5px solid rgba(56,139,253,.4);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">📥 Jalar del comprobante</button>'
+      ? '<button onclick="Cotizacion._jalarAhora()" style="width:100%;margin-bottom:10px;padding:11px;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1.5px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">📥 Jalar del comprobante</button>'
       : '';
   }
   function _maybeExtraer(s){
@@ -347,7 +347,7 @@
         s.extraccion=s.extraccion||{}; s.extraccion.estado='procesado';
         _rows=data.cotizItems.map(function(r){ return {codigo:r.codigo||'', desc:r.desc||'', cant:r.cant||1, enTienda:!!r.enTienda, proveedor:r.proveedor||null, ean:r.ean||''}; });
         _renderJalarBox(s); _renderRows();
-        _setStatus(_rows.length?('✓ '+_rows.length+' producto(s) del comprobante — revisá y corregí si hace falta.'):'El comprobante no arrojó productos — cargá el PDF a mano.', _rows.length?'var(--green,#2ea043)':'#d29922');
+        _setStatus(_rows.length?('✓ '+_rows.length+' producto(s) del comprobante — revisá y corregí si hace falta.'):'El comprobante no arrojó productos — cargá el PDF a mano.', _rows.length?'var(--green)':'var(--amber)');
         if(typeof render==='function') render();
       } else {
         _renderJalarBox(s);
@@ -405,7 +405,7 @@
       var enProvs=sups.filter(function(pv){ return !!Stock.find(pv.id, r.codigo); });
       var tag = enProvs.length
         ? '<span style="color:var(--blue)">🏭 '+enProvs.map(function(pv){ return _esc(pv.name||'?'); }).join(', ')+'</span>'
-        : '<span style="color:#d29922">⚠️ ningún proveedor</span>';
+        : '<span style="color:var(--amber)">⚠️ ningún proveedor</span>';
       return '<div style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:12.5px">'
         + '<b style="font-family:monospace">'+_esc(r.codigo)+'</b> · '+_esc(r.desc||'')+' · <b>'+_esc(r.cant)+'</b>u'
         + '<div style="font-size:10.5px;margin-top:2px">'+tag+'</div>'
@@ -460,7 +460,7 @@
       var items=parseTexto(t.value);
       if(!items.length){ _setStatus('No se reconocieron ítems. Revisá el texto o agregá filas a mano.','var(--red)'); return; }
       _rows=items; _renderRows();
-      _setStatus('✓ '+items.length+' ítem(s) extraído(s) — revisá y corregí si hace falta.','var(--green,#2ea043)');
+      _setStatus('✓ '+items.length+' ítem(s) extraído(s) — revisá y corregí si hace falta.','var(--green)');
     },
 
     _onPdf: function(input){
@@ -477,7 +477,7 @@
             return;
           }
           _rows=items; _renderRows();
-          _setStatus('✓ '+items.length+' ítem(s) desde el PDF — revisá y corregí si hace falta.','var(--green,#2ea043)');
+          _setStatus('✓ '+items.length+' ítem(s) desde el PDF — revisá y corregí si hace falta.','var(--green)');
         }).catch(function(err){
           _setStatus('⚠️ '+(err&&err.message||'Error leyendo el PDF')+'. Usá "Pegar texto".','var(--red)');
           var pb=document.getElementById('cotizPasteBox'); if(pb) pb.style.display='block';
@@ -553,7 +553,7 @@
           var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
           var n=Cotizacion.importarAOA(aoa, file.name);
           if(!n){ _setStatus('⚠️ No se reconoció una columna de código en el Excel.','var(--red)'); return; }
-          _setStatus('✓ '+n+' productos cargados como stock de tienda.','var(--green,#2ea043)');
+          _setStatus('✓ '+n+' productos cargados como stock de tienda.','var(--green)');
         }catch(err){ _setStatus('⚠️ '+((err&&err.message)||'Error leyendo el Excel'),'var(--red)'); }
       };
       reader.onerror=function(){ _setStatus('⚠️ No se pudo leer el Excel.','var(--red)'); };

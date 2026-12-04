@@ -6,14 +6,14 @@ function _dniMarca(marca, titulo){
   m.title = titulo || '';
   m.setAttribute('aria-label', titulo || '');
   m.style.cssText = marca ?
-    'color:var(--green,#2ea043);font-weight:700;font-size:11px' : 'display:none';
+    'color:var(--green);font-weight:700;font-size:11px' : 'display:none';
 }
 
 function _dniAviso(html, color){
   const el = $('fDniReniec'); if(!el) return;
   if(!html){ el.style.display='none'; el.innerHTML=''; return; }
   el.style.display='block';
-  el.style.cssText = 'display:block;font-size:10.5px;line-height:1.5;margin-top:5px;color:'+(color||'#8b949e');
+  el.style.cssText = 'display:block;font-size:10.5px;line-height:1.5;margin-top:5px;color:'+(color||'var(--text2)');
   el.innerHTML = html;
 }
 
@@ -38,11 +38,11 @@ async function _dniReniec(valor){
   if(!r || !r.ok){
     const m = (r&&r.motivo)||'';
     if(m === 'NO_ENCONTRADO'){
-      _dniAviso('⚠️ <b>Ese DNI no existe en RENIEC.</b> Revísalo: un envío registrado con DNI malo no se puede recoger.', '#f59e0b');
+      _dniAviso('⚠️ <b>Ese DNI no existe en RENIEC.</b> Revísalo: un envío registrado con DNI malo no se puede recoger.', 'var(--amber)');
     } else {
       const txt = (window.Shalom && Shalom.textoMotivo) ? Shalom.textoMotivo(m)
         : ('No se pudo consultar ('+(m||'sin motivo')+').');
-      _dniAviso('🪪 '+escH(txt), m==='SIN_RED' ? '#8b949e' : '#f59e0b');
+      _dniAviso('🪪 '+escH(txt), m==='SIN_RED' ? 'var(--text2)' : 'var(--amber)');
     }
     return;
   }
@@ -59,8 +59,8 @@ async function _dniReniec(valor){
   }
   _dniMarca('', '');
   _dniAviso('🪪 RENIEC dice: <b>'+escH(r.persona.completo)+'</b> '+
-    '<button type="button" onclick="_dniUsar()" style="background:rgba(56,139,253,.15);'+
-    'border:1px solid rgba(56,139,253,.4);border-radius:6px;color:var(--blue);'+
+    '<button type="button" onclick="_dniUsar()" style="background:color-mix(in srgb,var(--blue) 15%,transparent);'+
+    'border:1px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:6px;color:var(--blue);'+
     'font-size:10px;font-weight:700;padding:2px 7px;cursor:pointer;font-family:inherit;'+
     'margin-left:4px">Usar este</button>');
 }
@@ -86,7 +86,7 @@ function _agPintar(){
     marca.textContent = t || '';
     marca.title = tit || '';
     marca.setAttribute('aria-label', tit || '');
-    marca.style.cssText = t ? 'color:var(--green,#2ea043);font-size:11px' : 'display:none';
+    marca.style.cssText = t ? 'color:var(--green);font-size:11px' : 'display:none';
   };
   const viva = _agVigente();
   if(viva){
@@ -101,7 +101,7 @@ function _agPintar(){
     const c = window.Agencias ? Agencias.courierDe(($('fCourier')||{value:''}).value) : '';
     if(!c){ el.innerHTML=''; el.style.cssText='display:none'; return; }
     el.innerHTML = '⚠️ Elígela de la lista';
-    el.style.cssText = 'font-size:10.5px;line-height:1.5;margin-top:5px;color:#d29922';
+    el.style.cssText = 'font-size:10.5px;line-height:1.5;margin-top:5px;color:var(--amber)';
   }
 }
 

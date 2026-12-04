@@ -184,17 +184,17 @@
       var e = estado || {};
       var t = Number(ahora) || Date.now();
       if (e.encendida === false) {
-        return {icono: '🔌', color: '#8b949e',
+        return {icono: '🔌', color: 'var(--text2)',
           texto: 'Apagada por ti — no se consulta nada a Shalom'};
       }
       var hasta = Number(e.cerradaHasta) || 0;
       if (hasta > t) {
         var min = Math.max(1, Math.round((hasta - t) / 60000));
-        return {icono: '⏸️', color: '#d29922',
+        return {icono: '⏸️', color: 'var(--amber)',
           texto: 'Pausada sola: Shalom falló varias veces seguidas. ' +
                  'Reintenta en ' + min + ' min.'};
       }
-      return {icono: '🟢', color: '#2ea043',
+      return {icono: '🟢', color: 'var(--green)',
         texto: 'Abierta — el rastreo de Shalom funciona'};
     },
 
