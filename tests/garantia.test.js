@@ -10,7 +10,8 @@ const hace = (d) => new Date(AHORA - d * DIA).toISOString();
 const TOK = (c) => 't1_' + c.repeat(22);
 const JPG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]).toString('base64');
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47]), Buffer.alloc(300, 7)]).toString('base64');
-const valido = (o) => Object.assign({tipo: 'falla', producto: 'Taladro 20V', texto: 'No enciende desde ayer', fotos: [JPG]}, o || {});
+const valido = (o) => Object.assign({tipo: 'falla', motivo: 'no_enciende', producto: 'Taladro 20V', texto: 'No enciende desde ayer', fotos: [JPG],
+  comprobante: {link: 'https://facturas.example/b001-9'}}, o || {});
 
 function servidor(pedidos, opciones) {
   const o = opciones || {};
@@ -73,11 +74,13 @@ module.exports = async ({bloque, ok}) => {
   {
     const P = ['cambio', 'devolucion', 'falla'];
     const r = G.limpiar(valido({texto: ' <b>No enciende</b> desde ayer\n', otro: 1}), P);
-    ok(r && r.tipo === 'falla' && r.texto === 'bNo enciende/b desde ayer' && Buffer.isBuffer(r.fotos[0]) && Object.keys(r).sort().join() === 'fotos,producto,texto,tipo',
+    ok(r && r.tipo === 'falla' && r.texto === 'bNo enciende/b desde ayer' && Buffer.isBuffer(r.fotos[0]) && Object.keys(r).sort().join() === 'comprobante,fotos,motivo,producto,texto,tipo',
        'limpia el texto y deja solo lo necesario');
     ok(G.limpiar(valido({tipo: 'cambio'}), ['falla']) === null, '⚠️ un tipo vencido para ese pedido: rechazado');
     ok(G.limpiar(valido({tipo: 'regalo'}), P) === null && G.limpiar(valido({tipo: '__proto__'}), P) === null, 'tipo inventado: rechazado');
-    ok(G.limpiar(valido({producto: 'x'}), P) === null && G.limpiar(valido({texto: 'corto'}), P) === null, 'sin producto o sin explicación: rechazado');
+    ok(G.limpiar(valido({producto: 'x'}), P) === null && G.limpiar(valido({motivo: 'otro', texto: 'corto'}), P) === null,
+       'sin producto, o motivo «Otro» sin explicación: rechazado');
+    ok(G.limpiar(valido({texto: ''}), P) !== null, 'con un motivo rápido, la explicación es opcional (menos pasos)');
     ok(G.limpiar(valido({fotos: []}), P) === null && G.limpiar(valido({fotos: [JPG, JPG, JPG, JPG]}), P) === null, 'sin fotos o más de 3: rechazado');
     ok(G.limpiar(valido({fotos: [PNG]}), P) === null && G.limpiar(valido({fotos: ['PHNjcmlwdD4=']}), P) === null &&
        G.limpiar(valido({fotos: ['data:image/jpeg;base64,' + JPG]}), P) === null, '⚠️ lo que no es JPEG de verdad (por sus bytes): rechazado');
@@ -179,7 +182,7 @@ module.exports = async ({bloque, ok}) => {
     ctx.window.Garantia = G;
     ctx.Garantia = G;
     vm.runInContext((/function esc\(s\)\{.*\}/.exec(comun) || [''])[0] + '\n' + trozo +
-      ';this.api={_garantiaHtml,garAbrir,garTipo,garCampo,enviarGarantia,get _segGar(){return _segGar;}};', ctx);
+      ';this.api={_garantiaHtml,garAbrir,garTipo,garCampo,garMotivo,enviarGarantia,_garCompHtml,_garCtaHtml,get _segGar(){return _segGar;}};', ctx);
     const A = ctx.api;
     const pedido = {status: 'FINALIZADO', createdAt: hace(5), garantia: ['cambio', 'devolucion', 'falla']};
     ctx.window._segUltimoPedido = pedido;
@@ -190,17 +193,27 @@ module.exports = async ({bloque, ok}) => {
     ok(/No enciende|Aún|plazo|recibas/.test(A._garantiaHtml({status: 'ENVIADO', garantia: []})) && !/Solicitar cambio/.test(A._garantiaHtml({status: 'ENVIADO', garantia: []})),
        'sin entregar: explica que podrá pedirlo al recibir, sin botón');
     A.garAbrir();
-    ok(/segGarForm/.test(caja.innerHTML) && (caja.innerHTML.match(/class="seg-chip"/g) || []).length === 3, 'el formulario ofrece solo los tipos permitidos');
+    ok(/segGarForm/.test(caja.innerHTML) && (caja.innerHTML.match(/onclick="garTipo\(/g) || []).length === 3 &&
+       (caja.innerHTML.match(/onclick="garMotivo\(/g) || []).length === 5, 'el formulario ofrece solo los tipos permitidos y los 5 motivos');
+    ok(/Tu boleta o factura/.test(caja.innerHTML) && /garCompFoto/.test(caja.innerHTML), 'sin boleta en el pedido: pide foto o link del comprobante');
     await A.enviarGarantia({disabled: false, textContent: ''});
     ok(msg.textContent === 'Elige qué necesitas.' && envios.length === 0, 'sin completar: avisa qué falta y no envía');
-    A.garTipo('falla'); A.garCampo('producto', 'Taladro 20V'); A.garCampo('texto', 'No enciende desde ayer');
+    A.garTipo('falla');
     await A.enviarGarantia({disabled: false, textContent: ''});
-    ok(msg.textContent === 'Agrega al menos una foto.' && envios.length === 0, 'sin foto: la pide');
+    ok(msg.textContent === 'Elige qué pasó con tu producto.', 'pide el motivo');
+    A.garMotivo('hackeo'); A.garMotivo('no_enciende'); A.garCampo('producto', 'Taladro 20V');
+    await A.enviarGarantia({disabled: false, textContent: ''});
+    ok(msg.textContent === 'Agrega al menos una foto del producto.' && envios.length === 0, 'con motivo rápido no exige texto, pero sí la foto');
     A._segGar.fotos.push({blob: {}, url: 'blob:x'});
+    A.garCampo('compLink', 'javascript:alert(1)');
+    await A.enviarGarantia({disabled: false, textContent: ''});
+    ok(/boleta o factura/.test(msg.textContent) && envios.length === 0, '⚠️ comprobante con link peligroso: lo rechaza');
+    A.garCampo('compLink', 'https://facturas.example/b001-9');
     await A.enviarGarantia({disabled: false, textContent: ''});
     const cuerpo = JSON.parse(envios[0].op.body);
-    ok(/action=claim$/.test(envios[0].url) && envios[0].op.method === 'POST' && cuerpo.tipo === 'falla' && cuerpo.fotos[0] === JPG &&
-       Object.keys(cuerpo).sort().join() === 'fotos,producto,texto,tipo,token', 'envía por POST solo los datos de la solicitud y las fotos');
+    ok(/action=claim$/.test(envios[0].url) && envios[0].op.method === 'POST' && cuerpo.tipo === 'falla' && cuerpo.motivo === 'no_enciende' && cuerpo.fotos[0] === JPG &&
+       cuerpo.comprobante.link === 'https://facturas.example/b001-9' && Object.keys(cuerpo).sort().join() === 'comprobante,fotos,motivo,producto,texto,tipo,token',
+       'envía por POST solo los datos de la solicitud, las fotos y el comprobante');
     ok(/Recibimos tu solicitud/.test(caja.innerHTML) && pedido.reclamo.estado === 'RECIBIDO', 'después de enviar: ve su solicitud recibida');
     const x = A._garantiaHtml({reclamo: {estado: 'RECHAZADO', tipo: 'falla', respuesta: '<img src=x onerror=alert(1)>'}});
     ok(!/<img src=x/.test(x) && /no procede/.test(x), 'la respuesta va escapada');
@@ -225,5 +238,94 @@ module.exports = async ({bloque, ok}) => {
        /Caso resuelto\. $/.test(w.Reclamos.mensaje({doc: {tipo: 'cambio'}}, {estado: 'RESUELTO'}) + ' '), 'mensaje de WhatsApp listo para el cliente');
     ok(/_fbLeerReclamo/.test(E.leerReal('panel/datos/nube.js')) && /functions\/garantia\.js/.test(E.leerReal('index.html')) &&
        /functions\/garantia\.js/.test(E.leerReal('seguimiento.html')), 'panel y seguimiento usan la misma pieza de garantía');
+  }
+
+  bloque('Fase 2: comprobante automático si el pedido ya tiene boleta');
+  {
+    ok(JSON.stringify(G.comprobanteDe({nroComprobante: 'B002-4393'})) === '{"tipo":"boleta","nro":"B002-4393"}', 'con número de boleta: lo usa');
+    ok(G.comprobanteDe({docTicket: {d: 'https://firebasestorage.googleapis.com/v0/b/x/o/shipments%2Fa%2Ft.png'}}).tipo === 'archivo', 'con foto de boleta en el pedido: la usa');
+    ok(G.comprobanteDe({docTicket: {d: '[img]'}}) === null && G.comprobanteDe({}) === null && G.comprobanteDe(null) === null, 'boleta perdida o sin nada: no hay');
+    ok(G.comprobanteDe({links: [{u: 'javascript:alert(1)'}, {u: 'https://docs.example/f001'}]}).url === 'https://docs.example/f001' &&
+       G.comprobanteDe({links: [{u: 'http://x.example'}]}) === null, 'link de documentos: solo https');
+  }
+
+  bloque('Fase 2: motivo y comprobante en el servidor');
+  {
+    const P = ['cambio', 'devolucion', 'falla'];
+    const base = valido();
+    delete base.comprobante;
+    ok(G.limpiar(base, P, true) && G.limpiar(base, P, true).comprobante === undefined, 'si el pedido ya tiene boleta, no se pide ni se guarda otra');
+    ok(G.limpiar(base, P, false) === null, '⚠️ sin boleta en el pedido y sin comprobante: rechazado');
+    ok(G.limpiar(Object.assign({}, base, {comprobante: {link: 'http://x.example/b'}}), P, false) === null &&
+       G.limpiar(Object.assign({}, base, {comprobante: {link: 'https://x.example/"><script>'}}), P, false) === null, 'link http o con código: rechazado');
+    ok(G.limpiar(Object.assign({}, base, {comprobante: {foto: PNG}}), P, false) === null, 'foto del comprobante que no es JPEG: rechazada (no cae al link)');
+    ok(Buffer.isBuffer(G.limpiar(Object.assign({}, base, {comprobante: {foto: JPG}}), P, false).comprobante.foto), 'foto JPEG del comprobante: aceptada');
+    ok(['', 'hackeo', '__proto__', 'constructor', null].every((m) => G.limpiar(Object.assign({}, base, {motivo: m}), P, true) === null), 'motivo inventado: rechazado');
+    ok(G.limpiar(Object.assign({}, base, {tipo: 'constructor'}), P, true) === null, 'tipo con nombre interno: rechazado');
+  }
+
+  bloque('Fase 2: handleClaim guarda motivo y comprobante');
+  {
+    const ped = () => ({
+      a: {id: 'id_1790000000001', status: 'FINALIZADO', createdAt: hace(3), trackToken: TOK('A'), name: 'ANA', phone: '900000001', nroComprobante: 'B002-4393'},
+      b: {id: 'id_1790000000002', status: 'FINALIZADO', createdAt: hace(3), trackToken: TOK('B'), name: 'LUIS', phone: '900000002'},
+    });
+    const sinComp = valido();
+    delete sinComp.comprobante;
+    const s1 = servidor(ped());
+    ok((await s1.enviar(Object.assign({token: TOK('A')}, sinComp))).body.status === 'ok', 'pedido con boleta: no le pide comprobante');
+    ok(JSON.stringify(s1.creados[0].d.comprobante) === '{"tipo":"boleta","nro":"B002-4393"}' && s1.creados[0].d.motivo === 'no_enciende' && s1.guardados.length === 1,
+       'guarda motivo y «Boleta B002-4393» sin subir nada extra');
+    const s2 = servidor(ped());
+    ok((await s2.enviar(Object.assign({token: TOK('B')}, sinComp))).code === 400 && s2.guardados.length === 0, 'pedido sin boleta y sin comprobante: 400 sin subir fotos');
+    const r3 = await s2.enviar(Object.assign({token: TOK('B')}, sinComp, {comprobante: {foto: JPG}}));
+    const comp = s2.guardados.find((g) => /-comprobante\.jpg$/.test(g.ruta));
+    ok(r3.body.status === 'ok' && comp && /^reclamos\/id_1790000000002\//.test(comp.ruta) && s2.creados[0].d.comprobante.tipo === 'foto' &&
+       s2.creados[0].d.comprobante.url.includes(encodeURIComponent(comp.ruta)) && s2.creados[0].d.rutas.includes(comp.ruta), 'foto del comprobante: privada, junto a las del reclamo');
+    const s3 = servidor(ped());
+    await s3.enviar(Object.assign({token: TOK('B')}, sinComp, {comprobante: {link: 'https://facturas.example/f001-1'}}));
+    ok(JSON.stringify(s3.creados[0].d.comprobante) === '{"tipo":"link","url":"https://facturas.example/f001-1"}', 'link del comprobante: se guarda tal cual');
+    const carrera = servidor(ped(), {antesDeTx: (p) => Object.assign({}, p, {reclamo: {estado: 'RECIBIDO', tipo: 'falla'}})});
+    await carrera.enviar(Object.assign({token: TOK('B')}, sinComp, {comprobante: {foto: JPG}}));
+    ok(carrera.borrados.length === 2 && carrera.borrados.some((r) => /-comprobante\.jpg$/.test(r)), 'si otra solicitud gana: borra también la foto del comprobante');
+  }
+
+  bloque('Fase 2: garantía desde la calificación');
+  {
+    const seg = E.leerReal('cliente/seguimiento.js');
+    const comun = E.leerReal('cliente/comun.js');
+    const trozo = seg.slice(seg.indexOf('var _segRes = '), seg.indexOf('function _segNavHtml(){'));
+    const ctx = vm.createContext({window: {_segGoogle: 'https://g.page/r/x/review', _segTel: '933724178', _segCodigo: 'B002-1'}, $: () => null});
+    vm.runInContext((/function esc\(s\)\{.*\}/.exec(comun) || [''])[0] + '\n' + trozo + ';this.api={_resenaGracias,_garCompHtml,_garCtaHtml,garDesdeResena};', ctx);
+    const A = ctx.api;
+    ctx.window._segUltimoPedido = {garantia: ['cambio', 'devolucion', 'falla']};
+    ok([1, 2, 3].every((n) => /seg-gar-cta fuerte/.test(A._resenaGracias({estrellas: n}))) && /Solicita garantía/.test(A._resenaGracias({estrellas: 2})), 'con 1 a 3 estrellas: el botón de garantía destacado');
+    ok(/class="seg-gar-cta"/.test(A._resenaGracias({estrellas: 5})) && !/seg-gar-cta fuerte/.test(A._resenaGracias({estrellas: 5})), 'con 4 o 5: discreto');
+    const b2 = A._resenaGracias({estrellas: 2});
+    ok(b2.indexOf('seg-gar-cta') < b2.indexOf('wa.me'), 'con nota baja va antes que el WhatsApp');
+    ctx.window._segUltimoPedido = {garantia: ['cambio'], reclamo: {estado: 'RECIBIDO'}};
+    ok(!/seg-gar-cta/.test(A._resenaGracias({estrellas: 1})), 'si ya pidió garantía: no se repite');
+    ctx.window._segUltimoPedido = {garantia: []};
+    ok(!/seg-gar-cta/.test(A._resenaGracias({estrellas: 1})), 'fuera de plazo: no aparece');
+    ok(/Usaremos tu boleta B002-4393/.test(A._garCompHtml({nroComprobante: 'B002-4393'})) && !/garCompFoto/.test(A._garCompHtml({nroComprobante: 'B002-4393'})),
+       'con boleta: «Usaremos tu boleta…» y no pide nada');
+    ok(/comprobante de tus Documentos/.test(A._garCompHtml({docs: {boleta: 'archivo'}})), 'con boleta en Documentos: la usa');
+    ok(/Tu boleta o factura/.test(A._garCompHtml({})) && /garCompFoto/.test(A._garCompHtml({})), 'sin boleta: foto o link');
+    ok(/\$\{_resenaHtml\(ship\)\}/.test(seg) && /window\.garDesdeResena  = garDesdeResena;/.test(seg), 'el botón está conectado');
+  }
+
+  bloque('Fase 2: el panel muestra motivo y comprobante');
+  {
+    const w = {Garantia: G};
+    const rec = E.leerReal('panel/pedidos/reclamos.js');
+    vm.runInNewContext(rec, {window: w, document: {},
+      escH: (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+      escU: (u) => (/^https?:\/\//.test(String(u)) ? String(u).replace(/"/g, '&quot;') : '#')});
+    const C = w.Reclamos.comprobanteHtml;
+    ok(/Boleta B002-4393/.test(C({tipo: 'boleta', nro: 'B002-4393'})) && !/<script>/.test(C({tipo: 'boleta', nro: '<script>'})), 'boleta con su número (escapado)');
+    ok(/<img class="rec-comp" src="https:\/\/firebasestorage/.test(C({tipo: 'foto', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/r.jpg'})), 'foto del comprobante con miniatura');
+    ok(/Abrir comprobante/.test(C({tipo: 'link', url: 'https://f.example/1'})) && /Sin comprobante/.test(C({tipo: 'link', url: 'javascript:alert(1)'})) && /Sin comprobante/.test(C(null)),
+       'link solo si es https');
+    ok(/_motivo\(r\.doc\.motivo\)/.test(rec) && /comprobanteHtml\(r\.doc\.comprobante\)/.test(rec), 'el detalle del reclamo los muestra');
   }
 };

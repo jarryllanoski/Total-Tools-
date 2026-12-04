@@ -609,12 +609,12 @@ function _resenaGracias(r){
     + (n >= 4 ? '⭐ Publicarla en Google' : 'También puedes opinar en Google') + '</a>' : '';
   if(n >= 4){
     return _tobyMini('¡Gracias por tu opinión! ¿Nos regalas 10 segundos más? En Google ayuda a otros clientes a comprar seguro.')
-      + est + gBtn + (g && r.texto ? '<div class="seg-resena-nota">Copiamos tu opinión: solo pégala en Google.</div>' : '');
+      + est + gBtn + (g && r.texto ? '<div class="seg-resena-nota">Copiamos tu opinión: solo pégala en Google.</div>' : '') + _garCtaHtml(n);
   }
   var msg = 'Hola, califiqué mi pedido #' + (window._segCodigo || '') + ' con ' + n + (n === 1 ? ' estrella' : ' estrellas') + (r.texto ? ': ' + r.texto : '') + '. ¿Me ayudan?';
   var wa = tel ? '<a class="btn-wa seg-wa" href="https://wa.me/51' + esc(tel) + '?text=' + esc(encodeURIComponent(msg)) + '" target="_blank" rel="noopener">💬 Quiero que lo solucionen</a>' : '';
   return _tobyMini('Gracias por contarnos. Sentimos que no fue lo que esperabas: escríbenos y lo solucionamos.')
-    + est + wa + gBtn;
+    + est + _garCtaHtml(n) + wa + gBtn;
 }
 
 function _resenaHtml(ship){
@@ -714,7 +714,7 @@ async function enviarResena(btn){
   btn.textContent = 'Enviar mi opinión';
 }
 
-var _segGar = {tipo: '', producto: '', texto: '', fotos: [], abierto: false};
+var _segGar = {tipo: '', motivo: '', producto: '', texto: '', fotos: [], comp: null, compLink: '', abierto: false};
 
 function _politicaHtml(){
   if(!window.Garantia) return '';
@@ -743,7 +743,29 @@ function _reclamoHtml(rc){
     + '</div>';
 }
 
-function _garFormHtml(permitidos){
+function _garComprobante(ship){
+  var s = ship || {};
+  var nro = String(s.nroComprobante || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+  if(nro) return {tipo: 'boleta', nro: nro};
+  if(s.docs && s.docs.boleta) return {tipo: s.docs.boleta === 'link' ? 'link' : 'archivo'};
+  return null;
+}
+
+function _garCompHtml(ship){
+  var c = _garComprobante(ship);
+  if(c) return '<div class="seg-gar-lbl">Comprobante</div><div class="seg-gar-ok seg-gar-comp">🧾 <span><b>'
+    + (c.nro ? 'Usaremos tu boleta ' + esc(c.nro) : 'Usaremos el comprobante de tus Documentos')
+    + '</b><small>No necesitas enviarlo de nuevo.</small></span></div>';
+  var foto = _segGar.comp
+    ? '<span class="seg-gar-foto"><img src="' + esc(_segGar.comp.url) + '" alt="Foto del comprobante"><button type="button" aria-label="Quitar foto del comprobante" onclick="garQuitarComp()">✕</button></span>'
+    : '<label class="seg-gar-mas">📷<span>Foto</span><input type="file" accept="image/*" hidden onchange="garCompFoto(this)"></label>';
+  return '<div class="seg-gar-lbl">Tu boleta o factura</div>'
+    + '<div class="seg-gar-comp-fila">' + foto
+    + '<div class="seg-gar-comp-link"><small>o pega el link de tu comprobante</small>'
+    + '<input class="seg-resena-txt" inputmode="url" maxlength="500" placeholder="https://…" value="' + esc(_segGar.compLink) + '" oninput="garCampo(\'compLink\',this.value)"' + (_segGar.comp ? ' disabled' : '') + '></div></div>';
+}
+
+function _garFormHtml(permitidos, ship){
   var G = window.Garantia;
   var tipos = permitidos.map(function(t){
     return '<button type="button" class="seg-chip" aria-pressed="' + (_segGar.tipo === t) + '" onclick="garTipo(\'' + t + '\')">' + esc(G.TIPOS[t]) + '</button>';
@@ -754,13 +776,17 @@ function _garFormHtml(permitidos){
   return '<div class="seg-tarjeta seg-gar-form" id="segGarForm">'
     + _tobyMini('Tranquilo, estamos para ayudarte. Una foto clara del producto y del problema nos ayuda a resolverlo más rápido.')
     + '<div class="seg-gar-lbl">¿Qué necesitas?</div><div class="seg-chips seg-chips-izq">' + tipos + '</div>'
+    + '<div class="seg-gar-lbl">¿Qué pasó?</div><div class="seg-chips seg-chips-izq">' + Object.keys(G.MOTIVOS).map(function(k){
+        return '<button type="button" class="seg-chip" aria-pressed="' + (_segGar.motivo === k) + '" onclick="garMotivo(\'' + k + '\')">' + esc(G.MOTIVOS[k]) + '</button>';
+      }).join('') + '</div>'
     + '<label class="seg-gar-lbl" for="garProd">¿Qué producto?</label>'
     + '<input id="garProd" class="seg-resena-txt" maxlength="80" placeholder="Ej. Taladro inalámbrico 20V" value="' + esc(_segGar.producto) + '" oninput="garCampo(\'producto\',this.value)">'
-    + '<label class="seg-gar-lbl" for="garTxt">Cuéntanos qué pasó</label>'
-    + '<textarea id="garTxt" class="seg-resena-txt" rows="3" maxlength="600" placeholder="Ej. No enciende desde el segundo día de uso" oninput="garCampo(\'texto\',this.value)">' + esc(_segGar.texto) + '</textarea>'
+    + '<label class="seg-gar-lbl" for="garTxt">' + (_segGar.motivo === 'otro' ? 'Cuéntanos qué pasó' : 'Detalles (opcional)') + '</label>'
+    + '<textarea id="garTxt" class="seg-resena-txt" rows="3" maxlength="600" placeholder="Ej. Dejó de funcionar al segundo día de uso" oninput="garCampo(\'texto\',this.value)">' + esc(_segGar.texto) + '</textarea>'
     + '<div class="seg-gar-lbl">Fotos (1 a ' + G.MAX_FOTOS + ')</div>'
     + '<div class="seg-gar-fotos">' + fotos
     + (_segGar.fotos.length < G.MAX_FOTOS ? '<label class="seg-gar-mas">📷<span>Agregar foto</span><input type="file" accept="image/*" hidden onchange="garFoto(this)"></label>' : '') + '</div>'
+    + _garCompHtml(ship)
     + '<button type="button" class="seg-resena-env" onclick="enviarGarantia(this)">Enviar solicitud</button>'
     + '<div class="seg-resena-msg" id="segGarMsg" role="status"></div>'
     + '<div class="seg-resena-nota">🔒 Solo Total Tools ve tus fotos. Te respondemos por WhatsApp.</div>'
@@ -786,7 +812,7 @@ function _garantiaHtml(ship){
       ? 'El plazo para solicitudes en línea de este pedido terminó. Escríbenos por WhatsApp y lo vemos.'
       : 'Cuando recibas tu pedido, aquí podrás pedir un cambio o la garantía en un minuto.') + '</p>';
   }
-  return cab + intro + '</div>' + (permitidos.length && _segGar.abierto ? _garFormHtml(permitidos) : '')
+  return cab + intro + '</div>' + (permitidos.length && _segGar.abierto ? _garFormHtml(permitidos, ship) : '')
     + '<div class="seg-tarjeta"><h2 class="seg-h2">Nuestras políticas</h2>' + _politicaHtml() + '</div>';
 }
 
@@ -797,7 +823,43 @@ function _garPintar(){
 
 function garAbrir(){ _segGar.abierto = true; _garPintar(); var f = $('segGarForm'); if(f && f.scrollIntoView) f.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 function garTipo(t){ if(window.Garantia && Garantia.TIPOS[t]){ _segGar.tipo = t; _garPintar(); } }
-function garCampo(k, v){ if(k === 'producto' || k === 'texto') _segGar[k] = String(v || ''); }
+function garCampo(k, v){ if(k === 'producto' || k === 'texto' || k === 'compLink') _segGar[k] = String(v || ''); }
+function garMotivo(k){ if(window.Garantia && Object.prototype.hasOwnProperty.call(Garantia.MOTIVOS, k)){ _segGar.motivo = k; _garPintar(); } }
+function garQuitarComp(){
+  if(_segGar.comp && _segGar.comp.url){ try{ URL.revokeObjectURL(_segGar.comp.url); }catch(e){} }
+  _segGar.comp = null;
+  _garPintar();
+}
+
+async function garCompFoto(input){
+  var f = input && input.files && input.files[0];
+  if(input) input.value = '';
+  var msg = $('segGarMsg');
+  if(!f || !window.Garantia) return;
+  if(!/^image\//.test(f.type)){ if(msg) msg.textContent = 'Elige una foto de tu comprobante.'; return; }
+  try{
+    var b = await _garComprimir(f);
+    if(b.size > Garantia.MAX_FOTO_BYTES){ if(msg) msg.textContent = 'La foto es muy pesada. Prueba con otra.'; return; }
+    _segGar.comp = {blob: b, url: URL.createObjectURL(b)};
+    _garPintar();
+  }catch(e){
+    if(msg) msg.textContent = 'No pudimos leer esa foto. Prueba con otra.';
+  }
+}
+
+function garDesdeResena(){
+  _segGar.abierto = true;
+  _segVer('garantia');
+  _garPintar();
+  var f = $('segGarForm');
+  if(f && f.scrollIntoView) setTimeout(function(){ f.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 50);
+}
+
+function _garCtaHtml(n){
+  var p = window._segUltimoPedido;
+  if(!p || p.reclamo || !Array.isArray(p.garantia) || !p.garantia.length) return '';
+  return '<button type="button" class="seg-gar-cta' + (n <= 3 ? ' fuerte' : '') + '" onclick="garDesdeResena()">🛡️ ¿Algún problema con tu producto? Solicita garantía</button>';
+}
 function garQuitarFoto(i){
   var f = _segGar.fotos.splice(i, 1)[0];
   if(f && f.url) try{ URL.revokeObjectURL(f.url); }catch(e){}
@@ -848,22 +910,29 @@ async function garFoto(input){
 
 async function enviarGarantia(btn){
   var msg = $('segGarMsg');
+  var pideComp = !_garComprobante(window._segUltimoPedido);
+  var link = _segGar.compLink.trim();
   var falta = !_segGar.tipo ? 'Elige qué necesitas.'
+    : !_segGar.motivo ? 'Elige qué pasó con tu producto.'
     : _segGar.producto.trim().length < 2 ? 'Escribe qué producto es.'
-    : _segGar.texto.trim().length < 10 ? 'Cuéntanos un poco más qué pasó.'
-    : !_segGar.fotos.length ? 'Agrega al menos una foto.' : '';
+    : (_segGar.motivo === 'otro' && _segGar.texto.trim().length < 10) ? 'Cuéntanos un poco más qué pasó.'
+    : !_segGar.fotos.length ? 'Agrega al menos una foto del producto.'
+    : (pideComp && !_segGar.comp && !/^https:\/\/[^\s"'<>]{4,500}$/i.test(link)) ? 'Agrega la foto de tu boleta o factura, o su link (https://…).' : '';
   if(falta){ if(msg) msg.textContent = falta; return; }
   btn.disabled = true;
   btn.textContent = 'Enviando…';
   try{
     var fotos = await Promise.all(_segGar.fotos.map(function(f){ return _aBase64(f.blob); }));
+    var cuerpo = {token: window._segTok, tipo: _segGar.tipo, motivo: _segGar.motivo, producto: _segGar.producto, texto: _segGar.texto, fotos: fotos};
+    if(pideComp) cuerpo.comprobante = _segGar.comp ? {foto: await _aBase64(_segGar.comp.blob)} : {link: link};
     var r = await fetch(FORM_API + '?action=claim', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({token: window._segTok, tipo: _segGar.tipo, producto: _segGar.producto, texto: _segGar.texto, fotos: fotos})});
+      body: JSON.stringify(cuerpo)});
     var d = await r.json().catch(function(){ return {}; });
     if(d.status === 'ok' || d.status === 'ya'){
       _segGar.fotos.forEach(function(f){ try{ URL.revokeObjectURL(f.url); }catch(e){} });
       var tipo = _segGar.tipo;
-      _segGar = {tipo: '', producto: '', texto: '', fotos: [], abierto: false};
+      if(_segGar.comp && _segGar.comp.url){ try{ URL.revokeObjectURL(_segGar.comp.url); }catch(e){} }
+      _segGar = {tipo: '', motivo: '', producto: '', texto: '', fotos: [], comp: null, compLink: '', abierto: false};
       if(window._segUltimoPedido && d.status === 'ok'){
         window._segUltimoPedido.reclamo = {estado: 'RECIBIDO', tipo: tipo, fecha: new Date().toISOString()};
       }
@@ -1030,6 +1099,10 @@ window.garCampo        = garCampo;
 window.garFoto         = garFoto;
 window.garQuitarFoto   = garQuitarFoto;
 window.enviarGarantia  = enviarGarantia;
+window.garMotivo       = garMotivo;
+window.garCompFoto     = garCompFoto;
+window.garQuitarComp   = garQuitarComp;
+window.garDesdeResena  = garDesdeResena;
 window.segEvento       = segEvento;
 window.cerrarDocSeg    = cerrarDocSeg;
 window.cerrarAyudaForm = cerrarAyudaForm;

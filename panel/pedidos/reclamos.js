@@ -21,6 +21,18 @@
 
   function _estados(){ return Object.keys((global.Garantia && global.Garantia.ESTADOS) || {}); }
   function _tipo(t){ return (global.Garantia && global.Garantia.TIPOS[t]) || 'Solicitud'; }
+  function _motivo(m){ return (global.Garantia && Object.prototype.hasOwnProperty.call(global.Garantia.MOTIVOS, m || '')) ? global.Garantia.MOTIVOS[m] : ''; }
+
+  function comprobanteHtml(c){
+    var x = c && typeof c === 'object' ? c : null;
+    if(!x) return '<span style="opacity:.6">Sin comprobante</span>';
+    if(x.tipo === 'boleta') return '🧾 Boleta ' + escH(x.nro || '');
+    if(x.tipo === 'archivo') return '🧾 Está en los documentos del pedido';
+    var u = /^https:\/\//.test(String(x.url || '')) ? x.url : '';
+    if(!u) return '<span style="opacity:.6">Sin comprobante</span>';
+    if(x.tipo === 'foto') return '<a href="' + escU(u) + '" target="_blank" rel="noopener noreferrer"><img class="rec-comp" src="' + escU(u) + '" alt="Comprobante" loading="lazy"></a>';
+    return '<a href="' + escU(u) + '" target="_blank" rel="noopener noreferrer">🔗 Abrir comprobante</a>';
+  }
 
   function _pintar(){
     var r = _actual;
@@ -30,8 +42,10 @@
     ov.innerHTML = '<div class="rec-box" role="dialog" aria-modal="true" aria-label="Solicitud de garantía">'
       + '<div class="rec-cab"><b>🛡️ ' + escH(_tipo(r.doc.tipo)) + '</b><button type="button" class="rec-x" onclick="Reclamos.cerrar()" aria-label="Cerrar">✕</button></div>'
       + '<div class="rec-dato"><span>Cliente</span>' + escH(r.doc.cliente || '—') + ' · #' + escH(r.doc.codigo || '') + '</div>'
+      + (_motivo(r.doc.motivo) ? '<div class="rec-dato"><span>Motivo</span>' + escH(_motivo(r.doc.motivo)) + '</div>' : '')
       + '<div class="rec-dato"><span>Producto</span>' + escH(r.doc.producto || '—') + '</div>'
       + '<div class="rec-dato"><span>Qué pasó</span>' + escH(r.doc.texto || '—') + '</div>'
+      + '<div class="rec-dato"><span>Comprobante</span>' + comprobanteHtml(r.doc.comprobante) + '</div>'
       + '<div class="rec-dato"><span>Enviado</span>' + escH(r.doc.creado ? new Date(r.doc.creado).toLocaleString('es-PE') : '—') + '</div>'
       + '<div class="rec-fotos">' + fotos.map(function(u, i){
           return '<a href="' + escU(u) + '" target="_blank" rel="noopener noreferrer"><img src="' + escU(u) + '" alt="Foto ' + (i + 1) + '" loading="lazy"></a>';
@@ -121,5 +135,5 @@
     global.open(url, '_blank', 'noopener');
   }
 
-  global.Reclamos = {abrir: abrir, cerrar: cerrar, guardar: guardar, whatsapp: whatsapp, mensaje: mensaje};
+  global.Reclamos = {abrir: abrir, cerrar: cerrar, guardar: guardar, whatsapp: whatsapp, mensaje: mensaje, comprobanteHtml: comprobanteHtml};
 })(window);

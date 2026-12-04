@@ -18,6 +18,13 @@
     devolucion: "Devolución",
     falla: "Falla de fabricación",
   };
+  const MOTIVOS = {
+    no_enciende: "No enciende",
+    se_rompio: "Se rompió",
+    falta_pieza: "Le falta una pieza",
+    llego_danado: "Llegó dañado",
+    otro: "Otro",
+  };
   const ESTADOS = {
     "RECIBIDO": ["Recibimos tu solicitud",
       "La revisaremos y te escribiremos por WhatsApp."],
@@ -104,21 +111,57 @@
     return bin;
   }
 
-  function limpiar(body, permitidos) {
+  function _propio(o, k) {
+    return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+  }
+
+  function linkComprobante(u) {
+    const s = typeof u === "string" ? u.trim() : "";
+    return /^https:\/\/[^\s"'<>]{4,500}$/i.test(s) ? s : "";
+  }
+
+  function comprobanteDe(pedido) {
+    const p = pedido || {};
+    const nro = _txt(p.nroComprobante, 20);
+    if (nro) return {tipo: "boleta", nro: nro};
+    const d = p.docTicket && typeof p.docTicket.d === "string" ?
+      p.docTicket.d : "";
+    if (d && d !== "[img]") return {tipo: "archivo"};
+    const l = (Array.isArray(p.links) ? p.links : [])
+        .map((x) => linkComprobante(x && x.u)).filter(Boolean)[0];
+    if (l) return {tipo: "link", url: l};
+    return null;
+  }
+
+  function limpiar(body, permitidos, yaTieneComprobante) {
     const b = body && typeof body === "object" ? body : {};
-    const tipo = typeof b.tipo === "string" ? b.tipo : "";
-    if (!Object.prototype.hasOwnProperty.call(TIPOS, tipo) ||
-        (permitidos || []).indexOf(tipo) < 0) {
-      return null;
-    }
+    const tipo = _propio(TIPOS, b.tipo) ? b.tipo : "";
+    if (!tipo || (permitidos || []).indexOf(tipo) < 0) return null;
+    const motivo = _propio(MOTIVOS, b.motivo) ? b.motivo : "";
+    if (!motivo) return null;
     const producto = _txt(b.producto, 80);
     const texto = _txt(b.texto, 600);
-    if (producto.length < 2 || texto.length < 10) return null;
+    if (producto.length < 2 || (motivo === "otro" && texto.length < 10)) {
+      return null;
+    }
     const crudas = Array.isArray(b.fotos) ? b.fotos : [];
     if (!crudas.length || crudas.length > MAX_FOTOS) return null;
     const fotos = crudas.map(fotoJpeg);
     if (fotos.some((f) => !f)) return null;
-    return {tipo, producto, texto, fotos};
+    const out = {tipo, motivo, producto, texto, fotos};
+    if (yaTieneComprobante) return out;
+    const c = b.comprobante && typeof b.comprobante === "object" ?
+      b.comprobante : {};
+    if (c.foto !== undefined) {
+      const f = fotoJpeg(c.foto);
+      if (!f) return null;
+      out.comprobante = {foto: f};
+      return out;
+    }
+    const l = linkComprobante(c.link);
+    if (!l) return null;
+    out.comprobante = {link: l};
+    return out;
   }
 
   function publico(reclamo) {
@@ -135,5 +178,6 @@
   }
 
   return {FINALES, DIAS_CAMBIO, DIAS_GARANTIA, MAX_FOTOS, MAX_FOTO_BYTES,
-    TIPOS, ESTADOS, POLITICA, dias, tipos, fotoJpeg, limpiar, publico};
+    TIPOS, MOTIVOS, ESTADOS, POLITICA, dias, tipos, fotoJpeg,
+    linkComprobante, comprobanteDe, limpiar, publico};
 });

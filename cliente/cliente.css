@@ -451,5 +451,11 @@ button.seg-estrella:active{transform:scale(1.25)}
 .seg-op small{font-size:11.5px;color:var(--green)}
 .seg-op-nota{display:block;font-size:11px;color:var(--text2);margin-top:4px}
 .seg-libro{display:block;text-align:center;font-size:13px;font-weight:700;color:var(--text2);text-decoration:none;padding:10px;margin:0 0 8px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.seg-gar-cta{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-weight:700;font-size:13px;padding:11px;border-radius:12px;cursor:pointer;background:none;border:1px solid var(--bd);color:var(--text2)}
+.seg-gar-cta.fuerte{background:#fff4e0;border-color:#f0c36a;color:#9a5b00;font-size:14px}
+.seg-gar-comp-fila{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.seg-gar-comp-link{flex:1;min-width:0}
+.seg-gar-comp-link small{display:block;font-size:12px;color:var(--text2);margin-bottom:4px}
+.seg-gar-comp-link input:disabled{opacity:.5}
 @keyframes segJala{0%{transform:translateX(-30px) rotate(-12deg);opacity:0}55%{transform:translateX(4px) rotate(6deg);opacity:1}75%{transform:rotate(-4deg)}100%{transform:none}}
 @keyframes segTira{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}

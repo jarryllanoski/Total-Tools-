@@ -78,6 +78,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .rec-lbl{display:block;font-size:11px;opacity:.7;margin:10px 0 4px;text-transform:uppercase}
 .rec-btns{display:flex;gap:8px;margin-top:12px}.rec-btns .cfg-save{flex:1}
 .rec-wa{background:#1f883d}
+.rec-comp{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border,#30363d)}
 .op-prom{font-size:13px;margin-bottom:6px}
 .op-fila{border:1px solid var(--border,#30363d);border-radius:10px;padding:10px;margin-bottom:8px}
 .op-cab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}

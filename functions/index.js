@@ -1105,7 +1105,9 @@ async function handleClaim(req, res) {
     res.json({status: "ya"});
     return;
   }
-  const r = garantia.limpiar(body, garantia.tipos(pedido, ahora));
+  const compPedido = garantia.comprobanteDe(pedido);
+  const r = garantia.limpiar(body, garantia.tipos(pedido, ahora),
+      !!compPedido);
   if (!r) {
     res.status(400).json({status: "error",
       error: "Revisa los datos y las fotos de tu solicitud"});
@@ -1113,17 +1115,30 @@ async function handleClaim(req, res) {
   }
   const pid = String(pedido.id || snap.ref.id);
   const bucket = getStorage().bucket();
-  const subidas = [];
-  for (let i = 0; i < r.fotos.length; i++) {
-    const ruta = "reclamos/" + pid + "/" + ahora + "-" + (i + 1) + ".jpg";
+  const subir = async (bytes, nombre) => {
+    const ruta = "reclamos/" + pid + "/" + ahora + "-" + nombre + ".jpg";
     const llave = crypto.randomUUID();
-    await bucket.file(ruta).save(r.fotos[i], {resumable: false,
+    await bucket.file(ruta).save(bytes, {resumable: false,
       contentType: "image/jpeg",
       metadata: {metadata: {firebaseStorageDownloadTokens: llave}}});
-    subidas.push({ruta, url: "https://firebasestorage.googleapis.com/v0/b/" +
+    return {ruta, url: "https://firebasestorage.googleapis.com/v0/b/" +
       bucket.name + "/o/" + encodeURIComponent(ruta) + "?alt=media&token=" +
-      llave});
+      llave};
+  };
+  const subidas = [];
+  for (let i = 0; i < r.fotos.length; i++) {
+    subidas.push(await subir(r.fotos[i], String(i + 1)));
   }
+  let comprobante = compPedido;
+  let compSubido = null;
+  if (r.comprobante && r.comprobante.foto) {
+    compSubido = await subir(r.comprobante.foto, "comprobante");
+    comprobante = {tipo: "foto", url: compSubido.url};
+  } else if (r.comprobante && r.comprobante.link) {
+    comprobante = {tipo: "link", url: r.comprobante.link};
+  }
+  const rutasSubidas = subidas.map((x) => x.ruta)
+      .concat(compSubido ? [compSubido.ruta] : []);
   const fecha = new Date(ahora).toISOString();
   const refRec = db.doc(RECLAMOS_COL + "/" + pid);
   const estado = await db.runTransaction(async (tx) => {
@@ -1132,9 +1147,10 @@ async function handleClaim(req, res) {
     if (!o) return "not_found";
     if (garantia.publico(o.reclamo)) return "ya";
     if (garantia.tipos(o, ahora).indexOf(r.tipo) < 0) return "cerrada";
-    tx.create(refRec, {pedidoId: pid, tipo: r.tipo, producto: r.producto,
-      texto: r.texto, fotos: subidas.map((x) => x.url),
-      rutas: subidas.map((x) => x.ruta), estado: "RECIBIDO", creado: fecha,
+    tx.create(refRec, {pedidoId: pid, tipo: r.tipo, motivo: r.motivo,
+      producto: r.producto, texto: r.texto, fotos: subidas.map((x) => x.url),
+      comprobante: comprobante, rutas: rutasSubidas, estado: "RECIBIDO",
+      creado: fecha,
       cliente: _texto(o.name).slice(0, 80),
       telefono: _texto(o.phone).replace(/\D/g, "").slice(0, 15),
       codigo: _texto(o.nroComprobante) || pid.slice(-4).toUpperCase()});
@@ -1146,11 +1162,12 @@ async function handleClaim(req, res) {
     return "error";
   });
   if (estado !== "ok") {
-    await Promise.all(subidas.map((x) =>
-      bucket.file(x.ruta).delete().catch(() => {})));
+    await Promise.all(rutasSubidas.map((ruta) =>
+      bucket.file(ruta).delete().catch(() => {})));
   }
   if (estado === "ok") {
-    await _anotar("reclamo", pedido, {x: r.tipo, s: r.producto});
+    await _anotar("reclamo", pedido, {x: r.tipo,
+      s: garantia.MOTIVOS[r.motivo] + " · " + r.producto});
   }
   if (estado === "ok" || estado === "ya") {
     res.json({status: estado});
