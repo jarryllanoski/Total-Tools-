@@ -28,7 +28,8 @@ function limpiar(body) {
   const b = body && typeof body === "object" ? body : {};
   const n = Number(b.estrellas);
   if (!Number.isInteger(n) || n < 1 || n > 5) return null;
-  return {estrellas: n, texto: _txt(b.texto, MAX_TEXTO)};
+  return {estrellas: n, texto: _txt(b.texto, MAX_TEXTO),
+    publicar: b.publicar === true};
 }
 
 function publica(resena) {

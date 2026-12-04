@@ -533,6 +533,11 @@
   window._fbLeerAvisos = () => fsGet(`${RAIZ}/webhook`).catch(() => null);
   window._fbLeerVitrina = () => fsGet(`${RAIZ}/vitrina`);
   window._fbGuardarVitrina = (doc) => fsPatch(`${RAIZ}/vitrina`, doc);
+  window._fbLeerOpiniones = () => fsGet(`${RAIZ}/opiniones`);
+  window._fbLeerOpinionesPublicas = () => fsGet(`${RAIZ}/opinionesPublicas`);
+  window._fbGuardarOpinionesPublicas = (doc) => fsPatch(`${RAIZ}/opinionesPublicas`, doc);
+  window._fbListarOpinionesPend = () => fsList(`${RAIZ}/opinionesPend/items`);
+  window._fbBorrarOpinionPend = (id) => fsDel(`${RAIZ}/opinionesPend/items/${encodeURIComponent(id)}`);
   window._fbLeerActividad = () => fsGet(`${RAIZ}/actividad`);
   window._fbLeerReclamo = (id) => fsGet(`${RAIZ}/reclamos/items/${encodeURIComponent(id)}`);
   window._fbGuardarReclamo = (id, campos) => fsPatch(`${RAIZ}/reclamos/items/${encodeURIComponent(id)}`, campos);

@@ -38,6 +38,7 @@ const vitrina = require("./vitrina");
 const resenas = require("./resenas");
 const garantia = require("./garantia");
 const actividad = require("./actividad");
+const opiniones = require("./opiniones");
 
 setGlobalOptions({maxInstances: 10});
 initializeApp();
@@ -748,6 +749,10 @@ async function handleTrack(req, res) {
   const out = {status: "ok", order: safe};
   const vit = await _vitrinaPublica();
   if (vit) out.vitrina = vit;
+  const libro = _linkLibro();
+  if (libro) out.libro = libro;
+  const ops = await _opinionesPublicas();
+  if (ops) out.opiniones = ops;
   if (rs) out.google = _linkResenas();
   const rc = garantia.publico(order.reclamo);
   if (rc) safe.reclamo = rc;
@@ -771,6 +776,30 @@ async function _vitrinaPublica() {
     }
   }
   return vitrina.publica(_vitrina.doc, ahora, getStorage().bucket().name);
+}
+
+function _linkLibro() {
+  return opiniones.linkLibro(_vitrina.doc && _vitrina.doc.libro);
+}
+
+const OPINIONES_DOC = "panel/opiniones";
+const OPINIONES_PUB_DOC = "panel/opinionesPublicas";
+const OPINIONES_PEND_COL = "panel/opinionesPend/items";
+let _opiniones = {stats: null, pub: null, ts: 0};
+
+async function _opinionesPublicas() {
+  const ahora = Date.now();
+  if (!_opiniones.ts || ahora - _opiniones.ts >= VITRINA_FRESCA_MS) {
+    try {
+      const [a, b] = await Promise.all([db.doc(OPINIONES_DOC).get(),
+        db.doc(OPINIONES_PUB_DOC).get()]);
+      _opiniones = {stats: a.exists ? a.data() : null,
+        pub: b.exists ? b.data() : null, ts: ahora};
+    } catch (e) {
+      _opiniones = Object.assign({}, _opiniones, {ts: ahora});
+    }
+  }
+  return opiniones.publico(_opiniones.stats, _opiniones.pub);
 }
 
 function _linkResenas() {
@@ -937,8 +966,13 @@ async function handleReview(req, res) {
     if (!o) return "not_found";
     if (resenas.publica(o.resena)) return "ya";
     if (!resenas.abierta(o, ahora)) return "cerrada";
-    tx.update(snap.ref, _conMts({resena: {estrellas: r.estrellas,
-      texto: r.texto, fecha: new Date(ahora).toISOString()}}));
+    const resena = {estrellas: r.estrellas, texto: r.texto,
+      fecha: new Date(ahora).toISOString(), publicar: r.publicar};
+    tx.update(snap.ref, _conMts({resena}));
+    tx.set(db.doc(OPINIONES_DOC), {total: FieldValue.increment(1),
+      suma: FieldValue.increment(r.estrellas)}, {merge: true});
+    const pend = opiniones.pendiente(o, resena, ahora);
+    if (pend) tx.set(db.doc(OPINIONES_PEND_COL + "/" + pend.id), pend);
     return "ok";
   });
   if (estado === "not_found") {

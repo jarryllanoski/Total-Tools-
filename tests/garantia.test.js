@@ -147,9 +147,9 @@ module.exports = async ({bloque, ok}) => {
         return {empty: !d.length, docs: d.map((x) => ({data: () => x}))};
       }})})})};
     // eslint-disable-next-line no-new-func
-    const ht = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'pedidoPublico', 'SHIP_COL', 'CFG_DOC', 'docsPublicos', 'getStorage', 'vitrina', 'resenas', 'garantia',
+    const ht = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'pedidoPublico', 'SHIP_COL', 'CFG_DOC', 'docsPublicos', 'getStorage', 'vitrina', 'resenas', 'garantia', 'opiniones',
         T + ';return handleTrack;')(db, (globalThis.__anotar || (async () => false)), L, async () => true, require('../functions/pedidoPublico.js'), 'panel/shipments/items', 'panel/config',
-        require('../functions/docsPublicos.js'), () => ({bucket: () => ({name: 'b'})}), require('../functions/vitrina.js'), require('../functions/resenas.js'), G);
+        require('../functions/docsPublicos.js'), () => ({bucket: () => ({name: 'b'})}), require('../functions/vitrina.js'), require('../functions/resenas.js'), G, require('../functions/opiniones.js'));
     const ver = async (t) => { const r = {json: (b) => { r.body = b; return r; }, status: () => r}; await ht({query: {token: t}}, r); return r.body; };
     ok((await ver(TOK('A'))).order.garantia.join() === 'cambio,devolucion,falla', 'recién entregado: puede pedir cambio, devolución o garantía');
     ok((await ver(TOK('B'))).order.garantia.length === 0, 'en camino: todavía nada');

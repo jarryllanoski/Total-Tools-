@@ -78,6 +78,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .rec-lbl{display:block;font-size:11px;opacity:.7;margin:10px 0 4px;text-transform:uppercase}
 .rec-btns{display:flex;gap:8px;margin-top:12px}.rec-btns .cfg-save{flex:1}
 .rec-wa{background:#1f883d}
+.op-prom{font-size:13px;margin-bottom:6px}
+.op-fila{border:1px solid var(--border,#30363d);border-radius:10px;padding:10px;margin-bottom:8px}
+.op-cab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.op-est{color:#d4a72c}
+.op-fecha{font-size:11px;opacity:.6;margin-left:auto}
+.op-txt{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+.op-btns{display:flex;gap:8px}.op-btns .cfg-save{flex:1;font-size:12px;padding:8px}
+.op-btns .cfg-save.op-no{background:transparent;border:1px solid var(--border,#30363d);color:var(--text2,#8b949e);box-shadow:none}
 .supp-panel{margin-bottom:12px}
 .supp-panel-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .supp-panel-ttl{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text)}

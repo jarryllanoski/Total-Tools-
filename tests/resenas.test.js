@@ -16,9 +16,10 @@ function servidor(pedidos, opciones) {
     src.slice(src.indexOf('const VITRINA_DOC'), src.indexOf('async function handleDoc(req, res) {')) +
     src.slice(src.indexOf('async function handleReview(req, res) {'), src.indexOf('const OLVA_STORES_URL ='));
   const escrituras = [];
+  const sets = [];
   const refDe = (id) => ({id});
   const db = {
-    doc: (p) => ({get: async () => {
+    doc: (p) => ({path: p, get: async () => {
       if (p === 'panel/vitrina') return {exists: !!o.vitrina, data: () => o.vitrina};
       const id = p.split('/').pop();
       return pedidos[id] ? {exists: true, data: () => pedidos[id], ref: refDe(id)} : {exists: false};
@@ -33,13 +34,15 @@ function servidor(pedidos, opciones) {
         escrituras.push({id: ref.id, campos});
         pedidos[ref.id] = Object.assign({}, pedidos[ref.id], campos);
       },
+      set: (ref, d, op) => sets.push({path: ref.path, d, op}),
     }),
   };
   // eslint-disable-next-line no-new-func
-  const fn = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'SHIP_COL', 'getStorage', 'vitrina', 'resenas', 'garantia', '_conMts',
+  const fn = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'SHIP_COL', 'getStorage', 'vitrina', 'resenas', 'garantia', 'opiniones', 'FieldValue', '_conMts',
       T + ';return handleReview;')(
       db, (globalThis.__anotar || (async () => false)), L, async () => o.freno !== true, 'panel/shipments/items', () => ({bucket: () => ({name: 'b'})}),
-      require('../functions/vitrina.js'), R, require('../functions/garantia.js'), (c) => Object.assign({}, c, {_mts: 'HORA_SERVIDOR'}));
+      require('../functions/vitrina.js'), R, require('../functions/garantia.js'), require('../functions/opiniones.js'),
+      {increment: (n) => ({inc: n})}, (c) => Object.assign({}, c, {_mts: 'HORA_SERVIDOR'}));
   const enviar = async (body, metodo) => {
     const r = {code: 200, body: null, cab: {}};
     r.status = (c) => { r.code = c; return r; };
@@ -48,7 +51,7 @@ function servidor(pedidos, opciones) {
     await fn({method: metodo || 'POST', body}, r);
     return r;
   };
-  return {enviar, escrituras, pedidos};
+  return {enviar, escrituras, sets, pedidos};
 }
 
 module.exports = async ({bloque, ok}) => {
@@ -67,7 +70,7 @@ module.exports = async ({bloque, ok}) => {
     ok([0, 6, 3.5, -1, NaN, 'x', null, undefined].every((n) => R.limpiar({estrellas: n}) === null) && R.limpiar(null) === null,
        'estrellas fuera de 1 a 5 o no enteras: se rechaza');
     const r = R.limpiar({estrellas: 5, texto: '  <img src=x onerror=alert(1)>\n\nMuy   bueno\u0007 ', otro: 'x'});
-    ok(r.estrellas === 5 && r.texto === 'img src=x onerror=alert(1) Muy bueno' && Object.keys(r).join() === 'estrellas,texto',
+    ok(r.estrellas === 5 && r.texto === 'img src=x onerror=alert(1) Muy bueno' && Object.keys(r).join() === 'estrellas,texto,publicar' && r.publicar === false,
        'sin < >, sin saltos ni caracteres de control, y solo estrellas y texto');
     ok(R.limpiar({estrellas: 4, texto: 'a'.repeat(900)}).texto.length === R.MAX_TEXTO, 'texto con tope de 500');
     ok(R.publica({estrellas: 9}) === null && R.publica('x') === null && R.publica({estrellas: 3, texto: '<b>'}).texto === 'b', 'lo guardado se vuelve a limpiar al mostrarlo');
@@ -139,9 +142,9 @@ module.exports = async ({bloque, ok}) => {
         return {empty: !d.length, docs: d.map((x) => ({data: () => x}))};
       }})})})};
     // eslint-disable-next-line no-new-func
-    const ht = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'pedidoPublico', 'SHIP_COL', 'CFG_DOC', 'docsPublicos', 'getStorage', 'vitrina', 'resenas', 'garantia',
+    const ht = new Function('db', '_anotar', 'enlace', 'checkRateLimit', 'pedidoPublico', 'SHIP_COL', 'CFG_DOC', 'docsPublicos', 'getStorage', 'vitrina', 'resenas', 'garantia', 'opiniones',
         T + ';return handleTrack;')(db, (globalThis.__anotar || (async () => false)), L, async () => true, require('../functions/pedidoPublico.js'), 'panel/shipments/items', 'panel/config',
-        require('../functions/docsPublicos.js'), () => ({bucket: () => ({name: 'b'})}), require('../functions/vitrina.js'), R, require('../functions/garantia.js'));
+        require('../functions/docsPublicos.js'), () => ({bucket: () => ({name: 'b'})}), require('../functions/vitrina.js'), R, require('../functions/garantia.js'), require('../functions/opiniones.js'));
     const ver = async (t) => { const r = {json: (b) => { r.body = b; return r; }, status: () => r}; await ht({query: {token: t}}, r); return r.body; };
     const a = await ver(TOK('A'));
     ok(a.order.resenaAbierta === true && a.order.resena === undefined && a.google === undefined, 'finalizado sin reseña: invita a calificar');
@@ -186,7 +189,8 @@ module.exports = async ({bloque, ok}) => {
     const env = pedidosFetch[0];
     const cuerpo = JSON.parse(env.op.body);
     ok(/action=review$/.test(env.url) && env.op.method === 'POST' && cuerpo.token === TOK('A') && cuerpo.estrellas === 2 &&
-       cuerpo.texto === 'Demoró — La caja llegó abierta' && Object.keys(cuerpo).length === 3, 'envía por POST solo token, estrellas y texto');
+       cuerpo.texto === 'Demoró — La caja llegó abierta' && cuerpo.publicar === false && Object.keys(cuerpo).length === 4,
+       'envía por POST solo token, estrellas, texto y si autoriza publicarla (por defecto NO)');
     ok(/wa\.me\/51933724178/.test(caja.innerHTML) && /También puedes opinar en Google/.test(caja.innerHTML),
        'con nota baja: primero WhatsApp para solucionarlo, y Google sigue disponible (Google prohíbe ocultarlo a quien califica bajo)');
     const g5 = A._resenaGracias({estrellas: 5, texto: 'Excelente'});

@@ -166,6 +166,8 @@ async function buscarPedido(token, silent){
       window._segTok = t;
       window._segVitrina = resp.vitrina || null;
       window._segGoogle = /^https:\/\//.test(String(resp.google || '')) ? resp.google : '';
+      window._segOpiniones = resp.opiniones || null;
+      window._segLibro = /^https:\/\/[^\s"'<>]+$/.test(String(resp.libro || '')) ? resp.libro : '';
       renderTrackResult(resp.order, resp.order.code);
       if(resp.order.frozen){
         clearTrackRefresh();
@@ -559,7 +561,7 @@ async function instalarSeg(){
   document.body.classList.add('tt-ayuda-on');
 }
 
-var _segRes = {n: 0, chips: [], texto: ''};
+var _segRes = {n: 0, chips: [], texto: '', publicar: false};
 var _SEG_CHIPS = {
   bien: ['Llegó rápido', 'Bien empacado', 'Buena atención', 'Buen precio', 'Producto original'],
   mal: ['Demoró', 'Llegó dañado', 'Faltó algo', 'No era lo que pedí', 'Mala atención']
@@ -589,6 +591,7 @@ function _resenaCuerpo(){
     }).join('') + '</div>'
     + '<textarea class="seg-resena-txt" maxlength="400" rows="3" oninput="resenaTexto(this.value)" placeholder="'
     + (n >= 4 ? '¿Qué fue lo que más te gustó? (opcional)' : 'Cuéntanos qué pasó y lo solucionamos (opcional)') + '">' + esc(_segRes.texto) + '</textarea>'
+    + '<label class="seg-resena-pub"><input type="checkbox"' + (_segRes.publicar ? ' checked' : '') + ' onchange="resenaPublicar(this.checked)"><span>Autorizo mostrar mi opinión a otros clientes con mi primer nombre</span></label>'
     + '<button type="button" class="seg-resena-env" onclick="enviarResena(this)">Enviar mi opinión</button>'
     + '<div class="seg-resena-msg" id="segResMsg" role="status"></div>' : '';
   return _tobyMini('¿Qué tal tu compra? Tu opinión nos ayuda a mejorar y a que otros compren con confianza.')
@@ -641,6 +644,43 @@ function resenaChip(i){
 }
 
 function resenaTexto(v){ _segRes.texto = String(v || '').slice(0, 400); }
+function resenaPublicar(v){ _segRes.publicar = v === true; }
+
+function _estrellasTxt(n){
+  var k = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+  return '★★★★★'.slice(0, k) + (k < 5 ? '<span class="seg-op-vacia">' + '★★★★★'.slice(0, 5 - k) + '</span>' : '');
+}
+
+function _mesCorto(m){
+  if(!/^\d{4}-\d{2}$/.test(String(m || ''))) return '';
+  return new Date(m + '-15T12:00:00').toLocaleDateString('es-PE', {month: 'short', year: 'numeric'});
+}
+
+function _opinionesHtml(ops){
+  if(!ops || !(ops.total > 0 || (ops.lista || []).length)) return '';
+  var lista = (ops.lista || []).filter(function(o){ return o && o.texto && o.estrellas >= 1 && o.estrellas <= 5; });
+  var prom = Number(ops.promedio) || 0;
+  return '<section class="seg-opiniones" aria-label="Opiniones de clientes">'
+    + '<div class="seg-op-cab"><b>Lo que dicen nuestros clientes</b>'
+    + (ops.total > 0 ? '<span class="seg-op-prom"><span class="seg-op-num">' + esc(prom.toFixed(1)) + '</span>'
+      + '<span class="seg-op-est" aria-label="' + esc(prom.toFixed(1)) + ' de 5">' + _estrellasTxt(prom) + '</span>'
+      + '<small>' + esc(String(ops.total)) + (ops.total === 1 ? ' calificación' : ' calificaciones') + '</small></span>' : '')
+    + '</div>'
+    + lista.map(function(o){
+        return '<article class="seg-op"><div class="seg-op-top"><b>' + esc(o.n || 'Cliente') + '</b>'
+          + '<span class="seg-op-est" aria-label="' + o.estrellas + ' de 5">' + _estrellasTxt(o.estrellas) + '</span></div>'
+          + '<p>' + esc(o.texto) + '</p>'
+          + '<small>✅ Compra verificada' + (_mesCorto(o.mes) ? ' · ' + esc(_mesCorto(o.mes)) : '') + '</small></article>';
+      }).join('')
+    + (ops.total > 0 ? '<small class="seg-op-nota">Promedio de todas las calificaciones de compras reales.</small>' : '')
+    + '</section>';
+}
+
+function _libroHtml(){
+  var l = window._segLibro;
+  if(!/^https:\/\/[^\s"'<>]+$/.test(String(l || ''))) return '';
+  return '<a class="seg-libro" href="' + esc(l) + '" target="_blank" rel="noopener noreferrer">📕 Libro de Reclamaciones</a>';
+}
 
 function resenaCopiar(){
   var t = _segRes.enviado || '';
@@ -656,7 +696,7 @@ async function enviarResena(btn){
   var texto = _resenaTexto();
   try{
     var r = await fetch(FORM_API + '?action=review', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({token: window._segTok, estrellas: n, texto: texto})});
+      body: JSON.stringify({token: window._segTok, estrellas: n, texto: texto, publicar: _segRes.publicar === true})});
     var d = await r.json().catch(function(){ return {}; });
     if(d.status === 'ok' || d.status === 'ya'){
       if(/^https:\/\//.test(String(d.google || ''))) window._segGoogle = d.google;
@@ -931,6 +971,7 @@ function renderTrackResult(ship, code){
     </div>
     ${listos?`<button type="button" class="seg-docs-atajo" onclick="_segVer('docs')"><span><b>📄 Tus ${listos === 1 ? 'documento' : listos + ' documentos'}</b><small>Boleta, foto del paquete y guía, siempre a la mano</small></span><span class="seg-tienda-ir">Ver →</span></button>`:''}
     ${_nautiHtml(window._segVitrina, bizPhone)}
+    ${_opinionesHtml(window._segOpiniones)}
     ${waConsultUrl?`<a class="btn-wa seg-wa" href="${waConsultUrl}" target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>`:''}
     <a class="seg-tienda" href="https://www.totaltoolspe.com/" target="_blank" rel="noopener">
       <span><b>🛍️ ¿Quieres ver más productos y ofertas?</b><small>Visita nuestra tienda online</small></span>
@@ -946,6 +987,7 @@ function renderTrackResult(ship, code){
     </section>
     <section class="seg-vista" data-vista="garantia" id="segGarantia" hidden>${_garantiaHtml(ship)}</section>
     ${_instalarHtml()}
+    ${_libroHtml()}
     <div class="refresh-row" id="refreshRow"><span class="refresh-lbl">🔄 Se actualiza automáticamente</span></div>
     ${_segNavHtml()}
   `);
@@ -979,6 +1021,7 @@ window.instalarSeg     = instalarSeg;
 window.resenaEstrella  = resenaEstrella;
 window.resenaChip      = resenaChip;
 window.resenaTexto     = resenaTexto;
+window.resenaPublicar  = resenaPublicar;
 window.resenaCopiar    = resenaCopiar;
 window.enviarResena    = enviarResena;
 window.garAbrir        = garAbrir;
