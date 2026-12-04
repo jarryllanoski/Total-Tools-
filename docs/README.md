@@ -14,9 +14,10 @@ Punto de entrada. Empieza por donde te haga falta:
 
 ## Lo mínimo que hay que saber
 
-**No hay paso de compilación.** Los `.js` se sirven tal cual desde GitHub Pages.
-Cada `<script src>` lleva `?v=N`: **si cambias un archivo y no subes ese número,
-tus clientes siguen con la versión vieja en caché.**
+**Compilación automática.** `herramientas/construir.mjs` minimiza los `.js` y
+`.css` y reemplaza cada `?v=N` por una huella del contenido, así nadie se
+queda con una versión vieja en caché. GitHub Actions compila y publica al
+llegar a `main`; no hace falta subir números a mano.
 
 **Los archivos se comunican por `window`, no por `import`.** Si añades una
 función que otro archivo va a usar, cuélgala con `window.miFuncion = miFuncion`.

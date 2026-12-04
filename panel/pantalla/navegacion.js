@@ -74,7 +74,7 @@ function fillVars(tpl,s){
     direccion:txt(p.address,'')||txt(p.ciudadDestino,'—'),
     courier:txt(p.courier,''),
     fecha:txt(p.date,'—'),
-    costo:p.cost?'S/ '+p.cost:'—',
+    costo:p.cost?(typeof MontoPedido!=='undefined'?MontoPedido.formato(p.cost):'S/ '+(Math.round((Number(p.cost)||0)*100)/100).toFixed(2)):'—',
     estado:txt(p.status,'')
   };
   return String(tpl==null?'':tpl).replace(/\{(nombre|telefono|direccion|courier|fecha|costo|estado)\}/gi,(m,k)=>vars[k.toLowerCase()]);

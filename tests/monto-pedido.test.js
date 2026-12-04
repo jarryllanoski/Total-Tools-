@@ -104,7 +104,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('La tarjeta: de hoy en adelante la regla; los de antes, igual que siempre');
 
   {
-    const src = E.trozo('index.html', 'function _montoCard(s){', 'function cardHTML(s){');
+    const src = E.trozo('index.html', 'function montoTexto(v){', 'function cardHTML(s){');
     const escH = (t) => String(t).replace(/</g, '&lt;');
     // eslint-disable-next-line no-new-func
     const card = new Function('MontoPedido', 'escH', src + ';return _montoCard;')(M, escH);
@@ -117,10 +117,20 @@ module.exports = async ({bloque, ok}) => {
     ok(card({createdAt: '2026-10-20T10:00:00Z'}) === '',
        '⚠️ pedido ANTIGUO sin monto: nada, como siempre (sin S/ 0.00 nuevo)');
     ok(card({createdAt: '2026-10-20T10:00:00Z', cost: '15996.1'}) ===
-       '<span class="meta">💰 S/ 15996.1</span>',
-       '⚠️ pedido antiguo que debe: EXACTAMENTE lo de antes');
+       '<span class="meta">💰 S/ 15,996.10</span>',
+       'pedido antiguo que debe: mismo formato que los nuevos');
+    ok(card({createdAt: '2026-10-07T10:00:00Z', cost: 835.5699999999999}) ===
+       '<span class="meta">💰 S/ 835.57</span>',
+       '⚠️ el monto de la captura (835.5699999999999) se ve redondeado: S/ 835.57');
     ok(card({createdAt: '2026-10-20T10:00:00Z', monto: '50', adelanto: '50', cost: ''}) === '',
        'pedido antiguo pagado: sin tachado que antes no estaba');
+    const nav = E.leerReal('panel/pantalla/navegacion.js');
+    // eslint-disable-next-line no-new-func
+    const fill = new Function('MontoPedido', (/function fillVars\(tpl,s\)\{[\s\S]*?\n\}/.exec(nav) || [''])[0] + ';return fillVars;')(M);
+    ok(fill('Debes {costo}', {cost: 835.5699999999999}) === 'Debes S/ 835.57', 'mensajes de WhatsApp: monto redondeado');
+    ok(fill('{costo}', {cost: '15996.1'}) === 'S/ 15,996.10', 'y con separador de miles, igual que en la tarjeta');
+    const ex = E.leerReal('panel/compartir/excel.js');
+    ok(/'Costo':\s+s\.cost\?Math\.round\(/.test(ex) && /s\.cost\?\(Math\.round\(/.test(ex), 'Excel y CSV: monto redondeado a 2 decimales');
     const cardSrc = E.trozo('index.html', 'function cardHTML(s){', 'function dlvDriverBlock');
     ok(/\$\{_montoCard\(s\)\}/.test(cardSrc), 'la tarjeta pinta el monto por aquí');
     ok(/functions\/montoPedido\.js/.test(E.leer('index.html')), 'el panel carga el módulo');

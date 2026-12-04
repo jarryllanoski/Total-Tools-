@@ -12,7 +12,7 @@ function exportExcel(){
     'Courier':           s.courier||'',
     'Fecha':             s.date||'',
     'Estado':            s.status||'',
-    'Costo':             s.cost||'',
+    'Costo':             s.cost?Math.round((Number(String(s.cost).replace(/,/g,''))||0)*100)/100:'',
     'Notas':             s.notes||'',
     'Nota privada':      s.privateNote||'',
     'N° Guía Shalom':    s.trackingOrderNumber||s.shalomGuia||'',
@@ -92,7 +92,7 @@ function celdaCSV(v){
   if(/^[=+\-@\t\r]/.test(t)) t="'"+t;
   return '"'+t.replace(/"/g,'""')+'"';
 }
-function doCSV(){if(!S.shipments.length){toast('Sin envíos');return}const h=['Nombre','Teléfono','Dirección','Courier','Fecha','Estado','Costo','Notas','Factura/Boleta'];const rows=S.shipments.map(s=>[s.name,s.phone,s.address||s.ciudadDestino,s.courier,s.date,s.status,s.cost,s.notes,_nroDe(s)]);const csv=[h,...rows].map(r=>r.map(celdaCSV).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`envios_${new Date().toLocaleDateString('es')}.csv`;a.click();toast('📊 CSV exportado')}
+function doCSV(){if(!S.shipments.length){toast('Sin envíos');return}const h=['Nombre','Teléfono','Dirección','Courier','Fecha','Estado','Costo','Notas','Factura/Boleta'];const rows=S.shipments.map(s=>[s.name,s.phone,s.address||s.ciudadDestino,s.courier,s.date,s.status,s.cost?(Math.round((Number(String(s.cost).replace(/,/g,''))||0)*100)/100).toFixed(2):'',s.notes,_nroDe(s)]);const csv=[h,...rows].map(r=>r.map(celdaCSV).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`envios_${new Date().toLocaleDateString('es')}.csv`;a.click();toast('📊 CSV exportado')}
 
 function doPrint(){
   if(window.PrintModule){ PrintModule.open(); }

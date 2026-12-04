@@ -76,3 +76,6 @@ node_modules/
 scratchpad/
 dist/
 herramientas/node_modules/
+
+# Notas personales para Claude Code (no se suben)
+CLAUDE.local.md

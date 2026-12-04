@@ -461,12 +461,17 @@ function scrollCard(dir){
   window.scrollTo({top:Math.max(0,y), behavior:'smooth'});
 }
 function escU(u){ u=String(u==null?'':u).trim(); return (/^(https?|blob:https?):\/\//i.test(u)||/^data:(image\/(png|jpe?g|gif|webp)|application\/pdf)[;,]/i.test(u))?escH(u):'#'; }
+function montoTexto(v){
+  if(typeof MontoPedido!=='undefined') return MontoPedido.formato(v);
+  const n=Math.round((Number(String(v).replace(/,/g,''))||0)*100)/100;
+  return 'S/ '+n.toFixed(2);
+}
 function _montoCard(s){
   if(typeof MontoPedido!=='undefined' && MontoPedido.esNuevo(s)){
     const e=MontoPedido.de(s);
     return `<span class="meta">💰 ${MontoPedido.html(e)}</span>`;
   }
-  return s.cost?`<span class="meta">💰 S/ ${escH(s.cost)}</span>`:'';
+  return s.cost?`<span class="meta">💰 ${escH(montoTexto(s.cost))}</span>`:'';
 }
 function _btnImprimir(s){
   const on = (window.PrintModule && PrintModule.impreso) ? PrintModule.impreso(s) : !!(s && s.printed);
