@@ -68,15 +68,15 @@ async function conectar(deps, opc) {
       const m = (cr && cr.motivo) || "SIN_RED";
       return {ok: false, motivo: m === "BLOQUEADO" ? "PLAN_LLENO" : m,
         detalle: m === "BLOQUEADO" ?
-          "Tu plan llegó al límite de instancias. Libera una en " +
-            "shalom-api.lat y vuelve a pulsar Conectar." :
+          "Tu plan llegó al límite de instancias. Libera una en el " +
+            "panel de tu API de Shalom y vuelve a pulsar Conectar." :
           "No se pudo crear tu cuenta en Shalom. Intenta en un momento."};
     }
     id = idDe(cr.json);
     if (!id) {
       return {ok: false, motivo: "FORMATO_DESCONOCIDO",
         detalle: "Shalom creó la cuenta pero no devolvió su id. Mírala en " +
-          "shalom-api.lat antes de volver a intentarlo."};
+          "el panel de tu API de Shalom antes de volver a intentarlo."};
     }
     conectada = false;
   }

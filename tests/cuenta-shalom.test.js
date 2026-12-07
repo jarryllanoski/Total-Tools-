@@ -17,7 +17,7 @@ const P = require('../functions/shalomPuerta.js');
 
 const MI = 'totaltools@gmail.com';
 const CLAVE = 'Secreta-1234';
-/* La lista como la devuelve GET /instances (forma de la documentación). */
+/* La lista de GET /instance/list (forma tolerante: id, name, username, isLoggedIn). */
 const lista14 = (miaConectada) => ({instances: [
   // Otras instancias de la cuenta de la API (datos INVENTADOS): 13 ajenas.
   {id: 'ajena-01', name: 'Tienda Uno', username: null, isLoggedIn: false},
@@ -45,7 +45,7 @@ function mundo(op) {
     listar: async () => {
       v.listar++;
       if (op.listarFalla) return {ok: false, motivo: op.listarFalla};
-      const t = P.traducir('instances', op.listaRara || crudo) || {};
+      const t = P.traducir('instanceList', op.listaRara || crudo) || {};
       return Array.isArray(t.instancias) ? {ok: true, instancias: t.instancias} :
         {ok: false, motivo: t.motivo || 'FORMATO_DESCONOCIDO'};
     },
@@ -56,7 +56,7 @@ function mundo(op) {
     entrar: async (id, u, c) => { v.entrar.push(id); return op.entrar || {ok: true, json: {message: 'Login successful'}}; },
     estado: async (id) => {
       v.estado.push(id);
-      return P.traducir('instanceStatus', op.status || {isLoggedIn: true, username: MI, url: 'https://pro.shalom.pe'});
+      return P.traducir('instanceMe', op.status || {isLoggedIn: true, username: MI, url: 'https://pro.shalom.pe'});
     },
     guardarCuenta: async (id, usuario) => { v.guardada = {id, usuario}; },
   };
@@ -142,8 +142,8 @@ module.exports = async ({bloque, ok}) => {
   {
     const L = (a, b) => ({instances: [{id: 'x1', name: 'A', username: MI, isLoggedIn: a},
       {id: 'x2', name: 'B', username: MI, isLoggedIn: b}]});
-    ok(C.mia(P.traducir('instances', L(true, true)).instancias, MI, 'x2').instancia.id === 'x2', 'la guardada');
-    ok(C.mia(P.traducir('instances', L(false, true)).instancias, MI, '').instancia.id === 'x2', 'la única conectada');
+    ok(C.mia(P.traducir('instanceList', L(true, true)).instancias, MI, 'x2').instancia.id === 'x2', 'la guardada');
+    ok(C.mia(P.traducir('instanceList', L(false, true)).instancias, MI, '').instancia.id === 'x2', 'la única conectada');
     const m = mundo({lista: L(true, true)});
     const r = await C.conectar(m.deps, {usuario: MI, clave: CLAVE});
     ok(r.ok && m.v.guardada.id === 'x1' && m.v.entrar.length === 0 && m.v.crear.length === 0,
@@ -152,8 +152,8 @@ module.exports = async ({bloque, ok}) => {
     ok(r2.id === r.id, 'estable: siempre la misma');
     const conNombre = {instances: [{id: 'x1', name: 'A', username: MI, isLoggedIn: true},
       {id: 'x9', name: C.NOMBRE, username: MI, isLoggedIn: true}]};
-    ok(C.mia(P.traducir('instances', conNombre).instancias, MI, '').instancia.id === 'x9', 'manda la del panel (su nombre)');
-    ok(C.mia(P.traducir('instances', conNombre).instancias, MI, 'x1').instancia.id === 'x1', 'pero la guardada manda sobre el nombre');
+    ok(C.mia(P.traducir('instanceList', conNombre).instancias, MI, '').instancia.id === 'x9', 'manda la del panel (su nombre)');
+    ok(C.mia(P.traducir('instanceList', conNombre).instancias, MI, 'x1').instancia.id === 'x1', 'pero la guardada manda sobre el nombre');
     const ningunaCon = {instances: [{id: 'x2', name: 'B', username: MI, isLoggedIn: false},
       {id: 'x1', name: 'A', username: MI, isLoggedIn: false}]};
     const m3 = mundo({lista: ningunaCon});
@@ -161,7 +161,7 @@ module.exports = async ({bloque, ok}) => {
     ok(m3.v.entrar.join() === 'x1' && m3.v.crear.length === 0, 'ninguna conectada: entra en la primera por id, no crea otra');
     const mixta = {instances: [{id: 'z', name: 'Otra', username: 'dueno.dos@ejemplo.pe', isLoggedIn: true},
       {id: 'x2', name: 'B', username: MI, isLoggedIn: true}, {id: 'x3', name: 'C', username: MI, isLoggedIn: false}]};
-    ok(C.mia(P.traducir('instances', mixta).instancias, MI, '').instancia.id === 'x2', 'nunca la de otro correo, aunque esté primera');
+    ok(C.mia(P.traducir('instanceList', mixta).instancias, MI, '').instancia.id === 'x2', 'nunca la de otro correo, aunque esté primera');
   }
 
   bloque('Fallos de red y de formato no se toman por «no hay ninguna»');
@@ -203,8 +203,13 @@ module.exports = async ({bloque, ok}) => {
     ok(!/json\([^)]*\bd\b[^.]/.test(blk.replace(/json\(await cuentaShalom/g, '')) && !/clave: d\.clave\}\)\);/.test(blk),
        'la contraseña recibida nunca se devuelve en ninguna respuesta');
     ok(!E.existe('functions/instanciaShalom.js') && !E.existe('functions/puertaInstancias.js'), 'fuera los dos módulos viejos');
-    ok(P.PERMITIDAS.instances.soloServidor && P.PERMITIDAS.instanceStatus.soloServidor,
+    ok(P.PERMITIDAS.instanceList.soloServidor && P.PERMITIDAS.instanceMe.soloServidor &&
+       P.PERMITIDAS.instanceLogin.soloServidor && P.PERMITIDAS.instanceCrear.soloServidor,
        '⚠️ la lista de instancias ya no llega al navegador');
+    ok(P.PERMITIDAS.instanceList.ruta === '/instance/list' && P.PERMITIDAS.instanceMe.ruta === '/instance/me' &&
+       P.PERMITIDAS.instanceLogin.ruta === '/instance/login' && P.PERMITIDAS.instanceCrear.ruta === '/instance/create' &&
+       !P.PERMITIDAS.instances && !P.PERMITIDAS.instanceStatus, 'rutas de la API nueva; las viejas ya no existen');
+    ok(/_porLaPuerta\("instanceMe", \{instanceId: id\}\)/.test(srv) && /_porLaPuerta\("instanceList", \{\}\)/.test(srv), 'el servidor usa la lista y el estado nuevos');
   }
 
   bloque('El panel: una línea, un botón, y se reconecta solo');

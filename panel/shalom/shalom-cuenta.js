@@ -110,6 +110,7 @@ function _pintarShalomConfig(){
       '<div style="font-size:10.5px;color:var(--text2);margin-top:6px;line-height:1.45">'+
       'Se guardan una sola vez, cifradas en el servidor. Después se mantiene conectada sola.</div></div>';
   }
+  html += '<button type="button" class="medir-api" onclick="cuentaShalomMedir()">📏 Medir respuestas de la API</button>';
   box.innerHTML = html;
   const sal = $('shalomCfgSalida'); if(sal){ sal.style.display = 'none'; sal.innerHTML = ''; }
 }
@@ -123,6 +124,32 @@ function cuentaShalomFila(){
     (c.estado === 'mirando' ? 'comprobando…' : 'conectando…')+'</span>'};
   return {ico: '⚠️', txt: '<span style="color:var(--amber)">'+escH(_cuentaTexto(c))+'</span>',
     accion: 'conectar en Config'};
+}
+
+function _medidaTexto(r){
+  if(!r || !r.ok) return 'No se pudo medir: ' + ((window.Shalom && Shalom.textoMotivo) ? Shalom.textoMotivo(r && r.motivo) : '');
+  return (r.medidas || []).map(function(m){
+    return m.de + ': ' + (m.ok ? (m.traduce ? 'se entiende' : 'NO se entiende') + '\n' + JSON.stringify(m.forma, null, 1) :
+      'error ' + (m.http || '') + ' ' + m.motivo + (m.detalle ? ' · ' + m.detalle : ''));
+  }).join('\n\n');
+}
+
+async function cuentaShalomMedir(){
+  const sal = $('shalomCfgSalida'); if(!sal) return;
+  sal.style.display = 'block';
+  sal.innerHTML = '<div class="medir-espera">Midiendo… (solo nombres de campos, ningún dato)</div>';
+  let r = null;
+  try{ r = await Shalom.medir(); }catch(e){ r = null; }
+  const txt = _medidaTexto(r);
+  sal.innerHTML = '<textarea class="fi medir-salida" readonly aria-label="Resultado de la medición">' + escH(txt) + '</textarea>' +
+    '<button type="button" class="medir-api" onclick="copiarMedida()">📋 Copiar para enviar</button>';
+}
+
+function copiarMedida(){
+  const t = document.querySelector('#shalomCfgSalida .medir-salida'); if(!t) return;
+  const listo = function(){ toast('📋 Copiado'); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(listo).catch(function(){ t.select(); });
+  else { t.select(); try{ document.execCommand('copy'); listo(); }catch(e){} }
 }
 
 window.addEventListener('tt:nube-sincronizada', function(){ cuentaShalomRevisar(); });

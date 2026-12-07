@@ -2,23 +2,23 @@
 
 const shalomEstado = require("./shalomEstado");
 
-const BASE = "https://api.shalom-api.lat";
+const BASE = "https://shalom.webnova.pe";
 const TIEMPO_MAX_MS = 20000;
 const PROF_MAX = 8;
 
 const PERMITIDAS = {
   validate: {metodo: "GET", ruta: "/validate"},
   track: {metodo: "POST", ruta: "/track"},
-  instances: {metodo: "GET", ruta: "/instances", soloServidor: true},
+  instanceList: {metodo: "GET", ruta: "/instance/list", soloServidor: true},
+  instanceMe: {metodo: "GET", ruta: "/instance/me", soloServidor: true,
+    consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/}},
   agencies: {metodo: "GET", ruta: "/public/agencies", publico: true},
   dni: {metodo: "GET", ruta: "/account/dni/{dni}",
     rutaParam: {dni: /^[0-9]{8}$/}},
-  instanceStatus: {metodo: "POST", ruta: "/instances/status",
-    soloServidor: true, cuerpoCampos: ["instanceId"]},
-  instanceLogin: {metodo: "POST", ruta: "/instances/login",
+  instanceLogin: {metodo: "POST", ruta: "/instance/login",
     soloServidor: true,
     cuerpoCampos: ["instanceId", "username", "password"]},
-  instanceCrear: {metodo: "POST", ruta: "/instances",
+  instanceCrear: {metodo: "POST", ruta: "/instance/create",
     soloServidor: true, cuerpoCampos: ["name"]},
   register: {metodo: "POST", ruta: "/account/register", soloServidor: true,
     cuerpoCampos: ["instanceId", "origen", "destino", "documento", "name",
@@ -39,7 +39,7 @@ const PERMITIDAS = {
 
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
-  activarAvisos: true};
+  activarAvisos: true, medirApi: true};
 
 function sanear(texto) {
   return String(texto === null || texto === undefined ? "" : texto)
@@ -51,7 +51,8 @@ function motivoDeHttp(status, texto) {
   if (/buscar[\s\S]*returned status 40[34]/i.test(String(texto || ""))) {
     return "SHALOM_SIN_RESPUESTA";
   }
-  if (status === 403 && /instance/i.test(String(texto || ""))) {
+  if ((status === 403 || status === 404) &&
+      /instanc/i.test(String(texto || ""))) {
     return "SIN_INSTANCIA_VALIDA";
   }
   if (status === 401 || status === 403) return "BLOQUEADO";
@@ -89,23 +90,55 @@ function forma(v, prof) {
   return o;
 }
 
+function _hoja(j, nombres, sirve) {
+  const vale = sirve || (() => true);
+  const lugares = [j, j && j.data, j && j.key, j && j.apiKey, j && j.plan,
+    j && j.data && j.data.plan, j && j.usage, j && j.data && j.data.usage];
+  for (let a = 0; a < lugares.length; a++) {
+    const o = lugares[a];
+    if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+    for (let b = 0; b < nombres.length; b++) {
+      if (Object.prototype.hasOwnProperty.call(o, nombres[b]) &&
+          vale(o[nombres[b]])) {
+        return {hay: true, v: o[nombres[b]]};
+      }
+    }
+  }
+  return {hay: false, v: undefined};
+}
+
 function traducirValidate(j) {
   if (!j || typeof j !== "object" || Array.isArray(j)) {
     return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
   }
-  if (typeof j.valid !== "boolean") {
-    return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
-  }
-  if (!j.valid) return {ok: false, motivo: "BLOQUEADO"};
+  const esBool = (x) => typeof x === "boolean";
+  const esNum = (x) => x === null || (typeof x === "number" && isFinite(x));
+  const v = _hoja(j, ["valid", "valida", "isValid", "active", "activa",
+    "success"], esBool);
+  if (!v.hay) return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+  if (!v.v) return {ok: false, motivo: "BLOQUEADO"};
   const num = (x) => (typeof x === "number" && isFinite(x) ? x : null);
+  const lim = _hoja(j, ["limit", "monthly_limit", "monthlyLimit", "limite"],
+      esNum);
+  const uso = _hoja(j, ["currentUsage", "usage", "used", "requests",
+    "usado"], esNum);
+  const res = _hoja(j, ["remaining", "restante", "left"], esNum);
+  const msj = _hoja(j, ["message", "mensaje"],
+      (x) => typeof x === "string");
+  const limite = num(lim.v);
+  const usado = num(uso.v);
+  let restante = num(res.v);
+  if (restante === null && limite !== null && usado !== null) {
+    restante = Math.max(0, limite - usado);
+  }
   return {
     ok: true,
     valida: true,
-    limite: num(j.limit),
-    usado: num(j.currentUsage),
-    restante: num(j.remaining),
-    ilimitado: j.limit === null,
-    mensaje: typeof j.message === "string" ? j.message : null,
+    limite: limite,
+    usado: usado,
+    restante: restante,
+    ilimitado: lim.hay && lim.v === null,
+    mensaje: typeof msj.v === "string" ? msj.v : null,
   };
 }
 
@@ -329,66 +362,107 @@ async function barreras(entrada, deps) {
     datos: cuerpo.datos, correo: correo};
 }
 
+const _ID_INST = ["instanceId", "instance_id", "id"];
+const _USUARIO_INST = ["username", "usuario", "user", "email", "correo",
+  "shalomUser", "shalom_user"];
+const _SESION_INST = ["isLoggedIn", "loggedIn", "logged_in", "logueado",
+  "conectada", "authenticated", "sessionActive", "session_active", "alive",
+  "activa"];
+
+function _primero(o, nombres) {
+  if (!o || typeof o !== "object") return undefined;
+  for (let i = 0; i < nombres.length; i++) {
+    if (Object.prototype.hasOwnProperty.call(o, nombres[i])) {
+      return o[nombres[i]];
+    }
+  }
+  return undefined;
+}
+
+function _sesionDe(o) {
+  const b = _primero(o, _SESION_INST);
+  if (typeof b === "boolean") return b;
+  const ses = o && (o.session || o.sesion);
+  if (ses && typeof ses === "object" && !Array.isArray(ses)) {
+    const b2 = _primero(ses, _SESION_INST.concat(["active", "valid"]));
+    if (typeof b2 === "boolean") return b2;
+  }
+  const st = _primero(o, ["status", "estado", "state", "sessionStatus"]);
+  if (typeof st === "string") {
+    const u = st.toUpperCase();
+    if (/LOGGED[_ ]?IN|CONECTAD|ACTIV|ONLINE|AUTENTICAD|VIVA/.test(u) &&
+        !/NO[_ ]|INACTIV|OFF/.test(u)) {
+      return true;
+    }
+    if (/LOGGED[_ ]?OUT|DESCONECT|INACTIV|OFFLINE|EXPIR|SIN[_ ]SESION|MUERT/
+        .test(u)) {
+      return false;
+    }
+  }
+  return null;
+}
+
+function _listaInstancias(j) {
+  const cands = [j, j && j.instances, j && j.instancias, j && j.data,
+    j && j.data && j.data.instances, j && j.items];
+  for (let i = 0; i < cands.length; i++) {
+    if (Array.isArray(cands[i])) return cands[i];
+  }
+  return null;
+}
+
 function traducirInstancias(j) {
   const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
-  if (!j || typeof j !== "object" || Array.isArray(j)) return raro;
-  const lista = j.instances;
+  if (!j || typeof j !== "object") return raro;
+  const lista = _listaInstancias(j);
   if (!Array.isArray(lista)) return raro;
 
-  const tx = (x) => (typeof x === "string" && x ? x : null);
+  const tx = (x) => (typeof x === "string" && x.trim() ? x.trim() :
+    (typeof x === "number" && isFinite(x) ? String(x) : null));
   const instancias = lista
       .filter((x) => x && typeof x === "object" && !Array.isArray(x))
       .map((x) => ({
-        id: tx(x.id),
-        nombre: tx(x.name),
-        usuario: tx(x.username),
-        conectada: x.isLoggedIn === true,
+        id: tx(_primero(x, _ID_INST)),
+        nombre: tx(_primero(x, ["name", "nombre"])),
+        usuario: tx(_primero(x, _USUARIO_INST)),
+        conectada: _sesionDe(x) === true,
       }))
       .filter((x) => x.id);
 
-  if (!lista.length) return {ok: false, motivo: "SIN_INSTANCIA", instancias};
-  if (lista.length > 1) {
+  if (!instancias.length) {
+    return {ok: false, motivo: "SIN_INSTANCIA", instancias};
+  }
+  if (instancias.length > 1) {
     return {ok: false, motivo: "VARIAS_INSTANCIAS", instancias};
   }
-  const it = lista[0];
-  if (!it || typeof it !== "object" || Array.isArray(it)) return raro;
-  if (typeof it.isLoggedIn !== "boolean") return raro;
-  const txt = (x) => (typeof x === "string" && x ? x : null);
+  const it = instancias[0];
   return {
     ok: true,
-    sesion: {
-      conocido: true,
-      conectada: it.isLoggedIn,
-      usuario: txt(it.username),
-      nombre: txt(it.name),
-      id: txt(it.id),
-      url: null,
-      enLogin: null,
-    },
+    sesion: {conocido: true, conectada: it.conectada, usuario: it.usuario,
+      nombre: it.nombre, id: it.id},
     instancias,
   };
 }
 
-function traducirInstanceStatus(j) {
+function traducirInstanceMe(j) {
   const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
   if (!j || typeof j !== "object" || Array.isArray(j)) return raro;
-  if (typeof j.isLoggedIn !== "boolean") return raro;
-  const txt = (x) => (typeof x === "string" && x ? x : null);
-  const url = txt(j.url);
-  let ruta = "";
-  if (url) {
-    ruta = url.split("#")[0].split("?")[0].replace(/\/+$/, "");
-  }
+  const fuente = (j.instance && typeof j.instance === "object") ? j.instance :
+    ((j.data && typeof j.data === "object" && !Array.isArray(j.data)) ?
+      j.data : j);
+  let conectada = _sesionDe(fuente);
+  if (conectada === null && fuente !== j) conectada = _sesionDe(j);
+  if (conectada === null) return raro;
+  const tx = (x) => (typeof x === "string" && x.trim() ? x.trim() : null);
   return {
     ok: true,
     sesion: {
       conocido: true,
-      conectada: j.isLoggedIn,
-      usuario: txt(j.username),
-      nombre: null,
-      id: null,
-      url: url,
-      enLogin: url ? /\/login$/.test(ruta) : null,
+      conectada: conectada,
+      usuario: tx(_primero(fuente, _USUARIO_INST)) ||
+        tx(_primero(j, _USUARIO_INST)),
+      nombre: tx(_primero(fuente, ["name", "nombre"])),
+      id: tx(_primero(fuente, _ID_INST)),
     },
   };
 }
@@ -465,10 +539,10 @@ function traducirDni(j) {
 function traducir(op, json) {
   if (op === "validate") return traducirValidate(json);
   if (op === "track") return traducirTrack(json);
-  if (op === "instances") return traducirInstancias(json);
+  if (op === "instanceList") return traducirInstancias(json);
   if (op === "agencies") return traducirAgencias(json);
   if (op === "dni") return traducirDni(json);
-  if (op === "instanceStatus") return traducirInstanceStatus(json);
+  if (op === "instanceMe") return traducirInstanceMe(json);
   return {ok: false, motivo: "SIN_TRADUCTOR"};
 }
 
@@ -677,7 +751,32 @@ function deSeguimientoPro(filas, guia) {
   return {ok: true, estado: textos[etapa], pasos: etapa, fuente};
 }
 
+function sondas(cfg) {
+  const c = (cfg && typeof cfg === "object") ? cfg : {};
+  const inst = (c.shalomInstancia && typeof c.shalomInstancia === "object") ?
+    c.shalomInstancia : {};
+  const id = typeof inst.id === "string" && INSTANCIA_FORMA.test(inst.id) ?
+    inst.id : "";
+  const out = [{de: "validate", datos: {}}, {de: "instanceList", datos: {}}];
+  if (id) out.push({de: "instanceMe", datos: {instanceId: id}});
+  return out;
+}
+
+function medida(de, r) {
+  const x = r || {};
+  if (!x.ok) {
+    return {de: de, ok: false, motivo: x.motivo || "ERROR_SHALOM",
+      http: x.http || null, detalle: sanear(x.detalle)};
+  }
+  const t = traducir(de, x.json);
+  return {de: de, ok: true, forma: forma(x.json),
+    traduce: !!(t && (t.ok || (t.motivo && t.motivo !== "FORMATO_DESCONOCIDO" &&
+      t.motivo !== "SIN_TRADUCTOR")))};
+}
+
 module.exports = {
+  sondas,
+  medida,
   deSeguimientoPro,
   filasDe,
   BASE,
@@ -696,7 +795,7 @@ module.exports = {
   traducirTrack,
   traducirInstancias,
   traducirAgencias,
-  traducirInstanceStatus,
+  traducirInstanceMe,
   traducirDni,
   PASOS,
   esAdminDe,

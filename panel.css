@@ -594,3 +594,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .cfl-add-btn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:40px;margin-top:8px;padding:8px;border:1px dashed var(--borde-fuerte);border-radius:10px;background:transparent;color:var(--accion-texto);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .tt-toque{display:inline-flex;align-items:center;justify-content:center;min-height:24px;min-width:24px}
 [role=switch]:focus-visible,[role=checkbox]:focus-visible,[role=button]:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+.medir-api{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;margin-top:10px;padding:8px;border:1px dashed var(--borde-fuerte);border-radius:9px;background:transparent;color:var(--texto-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.medir-salida{width:100%;min-height:220px;margin-top:8px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.4;white-space:pre}
+.medir-espera{font-size:12px;color:var(--texto-2);padding:8px 0}

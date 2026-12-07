@@ -99,18 +99,15 @@ module.exports = async ({bloque, ok}) => {
   }
 
   {
-    /* `instances/status` si necesita el instanceId, y SOLO eso. */
-    const f = conFetch(resp(200, {isLoggedIn: true, username: 'x', url: 'y'}));
-    await P.llamar('instanceStatus', 'sk_clave', {
+    const f = conFetch(resp(200, {isLoggedIn: true}));
+    await P.llamar('instanceMe', 'sk_clave', {
       instanceId: 'inst-123', password: 'secreta', loQueSea: 1
     });
-    const cuerpo = JSON.parse(f.opciones.body);
     f.restaurar();
-    ok(cuerpo.instanceId === 'inst-123',
-       'el instanceId si viaja: sin el, la consulta no significa nada');
-    ok(Object.keys(cuerpo).length === 1,
-       'y NADA MAS: lo que no esta declarado se cae — ' +
-       Object.keys(cuerpo).join(', '));
+    ok(f.opciones.method === 'GET' && !f.opciones.body,
+       '`/instance/me` es GET: no lleva cuerpo');
+    ok(f.url === P.BASE + '/instance/me?instanceId=inst-123',
+       'el instanceId va en la URL, y NADA MAS — salió: ' + f.url);
   }
 
   {
@@ -195,152 +192,78 @@ module.exports = async ({bloque, ok}) => {
        'si Shalom devolviera la clave en su mensaje de error, tampoco sale');
   }
 
-  bloque('Con varias instancias: se niega a elegir, PERO entrega la lista');
+  bloque('Instancias de la API nueva: varias, una o ninguna');
 
   {
-    /* Caso real del 01/10/2026: dos instancias, LAS DOS CONECTADAS, de dos
-       negocios distintos. El traductor seguia negandose a elegir —bien— pero
-       TIRABA LA LISTA, asi que el panel no podia ni ofrecerla. La negativa se
-       mantiene intacta; lo que se añade es el dato para poder decidir. */
     const r = P.traducirInstancias({instances: [
-      {id: 'd14b120a', name: 'Total', username: 'Totaltools@gmail.com',
-        isLoggedIn: true},
-      {id: '29bf1b07', name: 'Yapaitas', username: 'ramossuyin@gmail.com',
-        isLoggedIn: true}
+      {instanceId: 'd14b120a', name: 'Total', username: 'Totaltools@gmail.com', isLoggedIn: true},
+      {instanceId: '29bf1b07', name: 'Otra', username: 'otra@ejemplo.pe', isLoggedIn: true}
     ]});
-    ok(r.ok === false && r.motivo === 'VARIAS_INSTANCIAS',
-       'LA NEGATIVA SIGUE: con dos, no se elige por nadie');
-    ok(Array.isArray(r.instancias) && r.instancias.length === 2,
-       'pero ahora viene la lista, para poder elegir');
-    ok(r.instancias[0].nombre === 'Total' &&
-       r.instancias[0].usuario === 'Totaltools@gmail.com' &&
-       r.instancias[0].conectada === true && r.instancias[0].id === 'd14b120a',
-       'con lo justo para distinguirlas: id, nombre, correo y estado');
-    ok(!('isLoggedIn' in r.instancias[0]) && !('name' in r.instancias[0]),
-       'y en el vocabulario del panel, no en el de Shalom');
+    ok(r.ok === false && r.motivo === 'VARIAS_INSTANCIAS', 'con dos, no se elige por nadie');
+    ok(r.instancias.length === 2 && r.instancias[0].id === 'd14b120a' && r.instancias[0].usuario === 'Totaltools@gmail.com' &&
+       r.instancias[0].conectada === true, 'pero entrega la lista con id, nombre, correo y estado');
+    ok(!('isLoggedIn' in r.instancias[0]) && !('name' in r.instancias[0]), 'en el vocabulario del panel');
   }
 
   {
-    const r = P.traducirInstancias({instances: [
-      {id: 'i1', name: 'Total', username: 'a@b', isLoggedIn: true}]});
-    ok(r.ok === true && r.sesion.id === 'i1',
-       'con UNA sola, todo sigue exactamente igual que antes');
-    ok(Array.isArray(r.instancias) && r.instancias.length === 1,
-       'y tambien viene la lista, para pintarla sin otra consulta');
+    const formas = [
+      {instances: [{id: 'i1', name: 'Total', username: 'a@b', isLoggedIn: true}]},
+      {data: [{instance_id: 'i1', name: 'Total', email: 'a@b', loggedIn: true}]},
+      [{instanceId: 'i1', nombre: 'Total', usuario: 'a@b', status: 'LOGGED_IN'}],
+      {success: true, data: {instances: [{instanceId: 'i1', name: 'Total', username: 'a@b', session: {active: true}}]}},
+    ];
+    formas.forEach((f) => {
+      const r = P.traducirInstancias(f);
+      ok(r.ok === true && r.sesion.id === 'i1' && r.sesion.usuario === 'a@b' && r.sesion.conectada === true,
+         'la lista se entiende aunque cambien los nombres de los campos: ' + JSON.stringify(f).slice(0, 70));
+    });
+    ok(P.traducirInstancias({instances: [{instanceId: 'i1', status: 'LOGGED_OUT'}]}).sesion.conectada === false &&
+       P.traducirInstancias({instances: [{instanceId: 'i1', status: 'inactive'}]}).sesion.conectada === false &&
+       P.traducirInstancias({instances: [{instanceId: 'i1'}]}).sesion.conectada === false,
+       '⚠️ sin una señal clara de sesión viva, NO se da por conectada');
   }
 
   {
     const r = P.traducirInstancias({instances: []});
-    ok(r.ok === false && r.motivo === 'SIN_INSTANCIA',
-       'sin ninguna, se dice que no hay cuenta');
-    ok(Array.isArray(r.instancias) && r.instancias.length === 0,
-       'y la lista viene vacia, no ausente: el panel no tiene que adivinar');
-  }
-
-  bloque('El estado de la sesion, traducido contra lo MEDIDO');
-
-  {
-    /* Forma medida el 01/10/2026 contra la instancia real:
-         { isLoggedIn: "boolean", username: "null", url: "string" }
-       OJO con `username`: llego NULL con la sesion conectada. La
-       documentacion lo listaba como si siempre viniera. Es el mismo caso que
-       el `apellidoMaterno: null` de RENIEC — darlo por seguro revienta el
-       dia que toque, y ese dia nadie se acuerda de por que. */
-    const r = P.traducirInstanceStatus({
-      isLoggedIn: true, username: null, url: 'https://pro.shalom.pe/panel'
+    ok(r.ok === false && r.motivo === 'SIN_INSTANCIA' && Array.isArray(r.instancias) && r.instancias.length === 0,
+       'sin ninguna: se dice, con la lista vacía (no ausente)');
+    ['', null, {instances: 'nada'}, {x: 1}].forEach((malo) => {
+      ok(P.traducirInstancias(malo).motivo === 'FORMATO_DESCONOCIDO', 'lo que no es una lista no se adivina: ' + JSON.stringify(malo));
     });
-    ok(r.ok === true, 'una respuesta buena se traduce');
-    ok(r.sesion.conectada === true, 'y dice que la sesion esta viva');
-    ok(r.sesion.usuario === null,
-       'un username nulo se queda NULO, nunca el texto "null"');
-    ok(r.sesion.enLogin === false, 'y no esta parada en la pantalla de entrar');
+    ok(P.traducirInstancias({instances: [null, {name: 'sin id'}]}).motivo === 'SIN_INSTANCIA', 'filas sin id no cuentan');
   }
 
+  bloque('/instance/me: la sesión viva o caída, sin adivinar');
+
   {
-    /* LO QUE ESTE ENDPOINT APORTA sobre el `GET /instances` que ya teniamos
-       es la `url`: donde quedo parado el navegador headless de Shalom. Si
-       termina en /login, se deslogueo. Eso es un diagnostico; un booleano
-       solo, no. */
-    const r = P.traducirInstanceStatus({
-      isLoggedIn: false, username: 'jarry', url: 'https://pro.shalom.pe/login'
+    const vivas = [{isLoggedIn: true}, {loggedIn: true, username: 'a@b'}, {data: {logged_in: true}},
+      {instance: {status: 'active', username: 'a@b'}}, {success: true, session: {active: true}}];
+    vivas.forEach((x) => ok(P.traducirInstanceMe(x).ok === true && P.traducirInstanceMe(x).sesion.conectada === true,
+      'viva: ' + JSON.stringify(x)));
+    const caidas = [{isLoggedIn: false}, {status: 'LOGGED_OUT'}, {data: {status: 'expired'}}, {session: {active: false}}];
+    caidas.forEach((x) => ok(P.traducirInstanceMe(x).ok === true && P.traducirInstanceMe(x).sesion.conectada === false,
+      'caída: ' + JSON.stringify(x)));
+    ok(P.traducirInstanceMe({instance: {isLoggedIn: true, username: 'a@b'}}).sesion.usuario === 'a@b', 'trae el correo cuando viene');
+    ['', null, [], {isLoggedIn: 'si'}, {success: true}, {message: 'ok'}].forEach((malo) => {
+      ok(P.traducirInstanceMe(malo).motivo === 'FORMATO_DESCONOCIDO', '⚠️ sin señal de sesión no se afirma nada: ' + JSON.stringify(malo));
     });
-    ok(r.sesion.enLogin === true,
-       'una url terminada en /login dice que se deslogueo');
-    ok(r.sesion.conectada === false, 'y la sesion figura caida');
-
-    ['https://pro.shalom.pe/login?next=x', 'https://pro.shalom.pe/login#a',
-      'https://pro.shalom.pe/login/'].forEach((u) => {
-      ok(P.traducirInstanceStatus({isLoggedIn: false, username: null, url: u})
-          .sesion.enLogin === true, 'tambien con cola: ' + u);
-    });
-    ['https://pro.shalom.pe/loginata', 'https://pro.shalom.pe/panel/logins']
-        .forEach((u) => {
-          ok(P.traducirInstanceStatus({isLoggedIn: false, username: null,
-            url: u}).sesion.enLogin === false,
-          'y no confunde una ruta que solo EMPIEZA parecido: ' + u);
-        });
+    const a = P.traducirInstancias({instances: [{id: 'i1', name: 'n', username: 'u', isLoggedIn: true}]});
+    const b = P.traducirInstanceMe({isLoggedIn: true, username: 'u'});
+    ok(Object.keys(a.sesion).sort().join() === Object.keys(b.sesion).sort().join(), 'las dos fuentes hablan con los mismos campos');
   }
 
-  {
-    /* Caida en un sitio raro: no es /login, asi que no se dice "vuelve a
-       entrar". Se devuelve la url para poder mirarla. */
-    const r = P.traducirInstanceStatus({
-      isLoggedIn: false, username: null, url: 'https://pro.shalom.pe/error500'
-    });
-    ok(r.sesion.enLogin === false && r.sesion.url === 'https://pro.shalom.pe/error500',
-       'una caida rara conserva la url, que es lo unico que permite mirarla');
-  }
+  bloque('Una instancia ajena o borrada NO es una clave bloqueada');
 
   {
-    /* El mismo vocabulario que `traducirInstancias`. Dos fuentes para lo
-       mismo que hablaran distinto obligarian al panel a saber de cual vino. */
-    const a = P.traducirInstancias({instances: [{id: 'i1', name: 'n',
-      username: 'u', isLoggedIn: true}]});
-    const b = P.traducirInstanceStatus({isLoggedIn: true, username: 'u',
-      url: 'https://x/panel'});
-    ok(Object.keys(a.sesion).sort().join(',') ===
-       Object.keys(b.sesion).sort().join(','),
-       'las dos fuentes devuelven EXACTAMENTE los mismos campos — ' +
-       Object.keys(a.sesion).sort().join(',') + ' vs ' +
-       Object.keys(b.sesion).sort().join(','));
-  }
-
-  {
-    ['', null, [], {isLoggedIn: 'si'}, {url: 'x'}].forEach((malo) => {
-      const r = P.traducirInstanceStatus(malo);
-      ok(r.ok === false && r.motivo === 'FORMATO_DESCONOCIDO',
-         'lo que no tiene la forma medida no se adivina: ' + JSON.stringify(malo));
-    });
-  }
-
-  bloque('Un 403 de instancia NO es una clave bloqueada');
-
-  {
-    /* ⚠️ MEDIDO DE VERDAD, con un instanceId inventado:
-         403 · "Invalid API Key or instance access"
-       La puerta lo traducia a BLOQUEADO, que el panel muestra como "tu clave
-       de API no sirve". Pero la clave estaba PERFECTA: lo malo era el id.
-       Mandar a revisar el sitio equivocado es exactamente el fallo que este
-       proyecto persigue. */
-    ok(P.motivoDeHttp(403, 'Invalid API Key or instance access') ===
-       'SIN_INSTANCIA_VALIDA',
-       'un 403 que habla de instancia dice SIN_INSTANCIA_VALIDA');
-    ok(P.motivoDeHttp(403, 'Forbidden') === 'BLOQUEADO',
-       'pero un 403 cualquiera sigue siendo BLOQUEADO: no se cambia lo que ya ' +
-       'estaba bien');
-    ok(P.motivoDeHttp(403) === 'BLOQUEADO',
-       'y sin texto tambien — la firma vieja sigue valiendo');
-    ok(P.motivoDeHttp(401, 'instance') === 'BLOQUEADO',
-       'y un 401 no se toca: ese si es de credenciales');
-  }
-
-  {
-    /* De comportamiento, por la puerta entera. */
-    const f = conFetch(resp(403, {message: 'Invalid API Key or instance access'}));
-    const r = await P.llamar('instanceStatus', 'sk_clave', {instanceId: 'malo'});
+    ok(P.motivoDeHttp(403, 'Invalid API Key or instance access') === 'SIN_INSTANCIA_VALIDA' &&
+       P.motivoDeHttp(404, 'Instancia no encontrada') === 'SIN_INSTANCIA_VALIDA',
+       'un 403 o 404 que habla de la instancia dice SIN_INSTANCIA_VALIDA (con la clave nueva, la vieja no existe)');
+    ok(P.motivoDeHttp(403, 'Forbidden') === 'BLOQUEADO' && P.motivoDeHttp(404, 'Not found') === 'NO_ENCONTRADO' &&
+       P.motivoDeHttp(401, 'instance') === 'BLOQUEADO', 'los demás siguen igual');
+    const f = conFetch(resp(404, {detail: 'x', message: 'Instancia no encontrada'}));
+    const r = await P.llamar('instanceMe', 'sk_clave', {instanceId: 'vieja-123'});
     f.restaurar();
-    ok(r.ok === false && r.motivo === 'SIN_INSTANCIA_VALIDA',
-       'y llega asi hasta quien llama — salio: ' + r.motivo);
+    ok(r.ok === false && r.motivo === 'SIN_INSTANCIA_VALIDA', 'y llega así hasta la cuenta, que se reconecta sola — salió: ' + r.motivo);
   }
 
   bloque('`register` NO es alcanzable desde el navegador, ni para medir');
@@ -514,17 +437,13 @@ module.exports = async ({bloque, ok}) => {
   }
 
   ok(Object.keys(P.PERMITIDAS).join(',') ===
-     'validate,track,instances,agencies,dni,instanceStatus,instanceLogin,' +
+     'validate,track,instanceList,instanceMe,agencies,dni,instanceLogin,' +
      'instanceCrear,register,pendientes,borrarPendiente,suscribir,avisosConfigurar,trackingList',
   'hoy hay catorce, y en el orden en que se reconstruyen');
   ok(!P.PERMITIDAS.track.soloMedir,
      'track ya no es solo medible: su forma se midió y se tradujo');
-  ok(P.PERMITIDAS.instances.metodo === 'GET' &&
-     P.PERMITIDAS.instances.ruta === '/instances',
-     'instances entra SOLO como GET');
-  ok(!P.PERMITIDAS.instances.soloMedir,
-     'y ya no es solo medible: su forma se midió contra la API real el ' +
-     '22/09/2026 y se tradujo');
+  ok(P.PERMITIDAS.instanceList.metodo === 'GET' && P.PERMITIDAS.instanceMe.metodo === 'GET',
+     'listar y mirar la sesión son solo lectura (GET)');
 
   {
     /* El catálogo de agencias va por la variante PÚBLICA: misma estructura y
@@ -646,7 +565,7 @@ module.exports = async ({bloque, ok}) => {
     const f = conFetch(resp(200, {valid: true}));
     await P.llamar('validate', 'sk_x');
     f.restaurar();
-    ok(f.url === 'https://api.shalom-api.lat/validate', 'la URL es la documentada');
+    ok(f.url === 'https://shalom.webnova.pe/validate' && P.BASE === 'https://shalom.webnova.pe', 'la URL es la de la API nueva');
     ok(f.opciones.method === 'GET', 'y el método');
     ok(f.opciones.headers['x-api-key'] === 'sk_x',
        'la clave viaja en x-api-key, no en la URL: una URL queda en los registros');
@@ -657,7 +576,7 @@ module.exports = async ({bloque, ok}) => {
     const f = conFetch(resp(200, {search: {}, statuses: {}}));
     await P.llamar('track', 'sk_x', {orderNumber: '82037653', orderCode: 'TT9C'});
     f.restaurar();
-    ok(f.url === 'https://api.shalom-api.lat/track', 'track va a su propia ruta');
+    ok(f.url === 'https://shalom.webnova.pe/track', 'track va a su propia ruta');
     ok(f.opciones.method === 'POST', 'y es POST, no GET');
     ok(f.opciones.headers['Content-Type'] === 'application/json',
        'con su Content-Type: sin él, Shalom no lee el cuerpo');
@@ -1127,100 +1046,12 @@ module.exports = async ({bloque, ok}) => {
   ok(JSON.stringify(P.forma({a: {b: {c: {d: {e: {f: {g: {h: {i: 1}}}}}}}}}))
       .indexOf('objeto') > 0, 'pero tiene fondo: no se hunde para siempre');
 
-  bloque('Traducir GET /instances — "encendida" no es "con sesión"');
+  bloque('Texto «true» no es sesión viva');
 
   {
-    /* FORMA REAL, medida el 22/09/2026 contra la API desplegada. La
-       documentación la pinta PLANA; viene envuelta en `instances`. Una vez
-       más la doc y la realidad no coincidieron — la séptima. */
-    const real = {instances: [{
-      id: '3524c6ef-99ad-4988-b62d-8f85d000aaaa',
-      name: 'Jarlyn Total',
-      username: 'cuenta@ejemplo.com',
-      createdAt: '2026-08-30T14:02:11.000Z',
-      isLoggedIn: true
-    }]};
-    const ti = P.traducirInstancias;
-
-    {
-      const r = ti(real);
-      ok(r.ok === true && r.sesion.conocido === true,
-         'la forma medida se traduce');
-      ok(r.sesion.conectada === true, 'y dice que la sesión está viva');
-      ok(r.sesion.usuario === 'cuenta@ejemplo.com',
-         'con qué cuenta está dentro');
-      ok(r.sesion.id === '3524c6ef-99ad-4988-b62d-8f85d000aaaa',
-         'y el instanceId, que es la llave que van a necesitar el ticket y el ' +
-         'registro de envíos');
-      ok(r.sesion.url === null,
-         'la url va en null: este endpoint NO la da (solo el POST /status), y ' +
-         'el panel prefiere no pintar el enlace antes que inventarse una ' +
-         'dirección');
-    }
-
-    {
-      const fuera = JSON.parse(JSON.stringify(real));
-      fuera.instances[0].isLoggedIn = false;
-      fuera.instances[0].username = null;
-      const r = ti(fuera);
-      ok(r.ok === true && r.sesion.conectada === false,
-         'y cuando la cuenta se deslogueó, lo dice');
-      ok(r.sesion.usuario === null, 'sin inventar un nombre de cuenta');
-    }
-
-    /* EL ERROR CARO DE ESTE ENDPOINT. La pantalla de Instancias de Shalom
-       puede decir "Conectado" —el robot corre— mientras `isLoggedIn` es
-       false: corre, pero parado en el login. Registrar envíos así falla, y
-       falla sin decir por qué. */
-    {
-      const trampa = {instances: [{id: 'x', name: 'n', username: null,
-        createdAt: '2026-08-30T14:02:11.000Z', isLoggedIn: false,
-        status: 'CONNECTED', estado: 'Conectado'}]};
-      ok(ti(trampa).sesion.conectada === false,
-         'un "Conectado" en cualquier otro campo NO cuenta: lo único que ' +
-         'decide si un registro va a funcionar es isLoggedIn');
-    }
-
-    bloque('…y jamás afirma nada que no haya medido');
-
-    ok(ti(null).motivo === 'FORMATO_DESCONOCIDO', 'sin respuesta, no se afirma');
-    ok(ti('hola').motivo === 'FORMATO_DESCONOCIDO', 'un texto tampoco');
-    ok(ti([]).motivo === 'FORMATO_DESCONOCIDO',
-       'ni un array suelto: la forma medida es un objeto con `instances` dentro');
-    ok(ti({}).motivo === 'FORMATO_DESCONOCIDO', 'ni un objeto vacío');
-    ok(ti({instances: 'nada'}).motivo === 'FORMATO_DESCONOCIDO',
-       'si `instances` deja de ser una lista, no se entiende y se dice');
-    ok(ti({instances: [{id: 'x', isLoggedIn: 'true'}]}).motivo ===
-       'FORMATO_DESCONOCIDO',
-       'un "true" de TEXTO no es un booleano. Sin esta línea, el día que ' +
-       'Shalom mande la cadena "false" el panel diría "conectada" —porque un ' +
-       'texto no vacío es verdadero— y los registros fallarían en fila');
-    ok(ti({instances: [{id: 'x'}]}).motivo === 'FORMATO_DESCONOCIDO',
-       'si falta isLoggedIn, no hay nada que afirmar');
-    ok(ti({instances: [null]}).motivo === 'FORMATO_DESCONOCIDO',
-       'ni con un hueco en la lista');
-    ok(ti(real).ok === true && ti({instances: [Object.assign(
-        {campoNuevo: 1}, real.instances[0])]}).ok === true,
-       'y un campo nuevo que Shalom añada mañana no lo rompe: lo que no se ' +
-       'reconoce se ignora');
-
-    bloque('Cero instancias y varias no son "la sesión está caída"');
-
-    ok(ti({instances: []}).motivo === 'SIN_INSTANCIA',
-       'sin ninguna cuenta de Shalom Pro no hay sesión que consultar, y eso ' +
-       'NO es lo mismo que una sesión caída: se arregla creando la instancia');
-    ok(ti({instances: []}).ok === false, 'y no se afirma nada');
-    {
-      const dos = {instances: [real.instances[0],
-        Object.assign({}, real.instances[0], {id: 'y', isLoggedIn: false})]};
-      ok(ti(dos).motivo === 'VARIAS_INSTANCIAS',
-         'con dos instancias no se elige la primera: si una está dentro y la ' +
-         'otra fuera, afirmar por la primera es una mentira que se paga con ' +
-         'un lote entero de registros fallidos');
-      ok(ti(dos).ok === false, 'adivinar cuál usa el panel no es una opción');
-    }
-    ok(P.traducir('instances', real).sesion.conectada === true,
-       'y el despachador manda instances a SU traductor');
+    const r = P.traducirInstancias({instances: [{instanceId: 'x', isLoggedIn: 'true'}]});
+    ok(r.ok === true && r.sesion.conectada === false,
+       '⚠️ un "true" de TEXTO no cuenta como conectada: el día que llegue "false" como texto, el panel no diría «conectada»');
   }
 
   bloque('Los motivos nuevos tienen palabras en el panel');

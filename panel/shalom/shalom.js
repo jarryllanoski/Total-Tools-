@@ -118,6 +118,8 @@
 
     validar: function () { return _pedir({op: 'validate'}); },
 
+    medir: function () { return _pedir({op: 'medirApi'}); },
+
     dni: function (numero) {
       var n = String(numero || '').replace(/\D/g, '');
       if (n.length !== 8) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});

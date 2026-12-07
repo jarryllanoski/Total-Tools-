@@ -107,7 +107,7 @@ const ADMINS = [
 async function _porLaPuerta(destino, datos, diagnostico) {
   const estado = await _leerPuerta();
   const esSondeo = diagnostico || destino === "validate" ||
-      destino === "instances";
+      destino === "instanceList";
   const llave = interruptor.decidir(estado, Date.now(), esSondeo);
   if (!llave.pasa) {
     return {ok: false, motivo: llave.motivo, reabre: llave.reabre};
@@ -2028,6 +2028,26 @@ exports.shalomPuerta = onRequest(
         return;
       }
 
+      if (paso.orquestar === "medirApi") {
+        try {
+          const c6 = await db.doc(CFG_DOC).get();
+          const cfg6 = c6.exists ? c6.data() : {};
+          const lista = shalomPuerta.sondas(cfg6, paso.datos);
+          const salida6 = [];
+          for (let i = 0; i < lista.length; i++) {
+            const r6 = await _porLaPuerta(lista[i].de, lista[i].datos, true);
+            salida6.push(shalomPuerta.medida(lista[i].de, r6));
+          }
+          res.status(200).json({ok: true, base: shalomPuerta.BASE,
+            medidas: salida6});
+        } catch (e) {
+          console.error("medirApi:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo medir. Intenta en un momento."});
+        }
+        return;
+      }
+
       if (paso.orquestar === "conectarShalom" ||
           paso.orquestar === "estadoShalom") {
         try {
@@ -2041,11 +2061,11 @@ exports.shalomPuerta = onRequest(
             cfg2.shalomCredenciales : {};
           const depsCuenta = {
             listar: async () => {
-              const r = await _porLaPuerta("instances", {});
+              const r = await _porLaPuerta("instanceList", {});
               if (!r || !r.ok) {
                 return {ok: false, motivo: (r && r.motivo) || "SIN_RED"};
               }
-              const t = shalomPuerta.traducir("instances", r.json) || {};
+              const t = shalomPuerta.traducir("instanceList", r.json) || {};
               return Array.isArray(t.instancias) ?
                 {ok: true, instancias: t.instancias} :
                 {ok: false, motivo: t.motivo || "FORMATO_DESCONOCIDO"};
@@ -2054,11 +2074,11 @@ exports.shalomPuerta = onRequest(
             entrar: (id, usuario, clave) => _porLaPuerta("instanceLogin",
                 {instanceId: id, username: usuario, password: clave}),
             estado: async (id) => {
-              const r = await _porLaPuerta("instanceStatus", {instanceId: id});
+              const r = await _porLaPuerta("instanceMe", {instanceId: id});
               if (!r || !r.ok) {
                 return {ok: false, motivo: (r && r.motivo) || "SIN_RED"};
               }
-              return shalomPuerta.traducir("instanceStatus", r.json);
+              return shalomPuerta.traducir("instanceMe", r.json);
             },
             guardarCuenta: (id, usuario) => db.doc(CFG_DOC).set({
               shalomInstancia: {id: id, nombre: cuentaShalom.NOMBRE,
