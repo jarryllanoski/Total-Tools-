@@ -186,7 +186,10 @@ module.exports = async ({bloque, ok}) => {
     ok(/create\(\{recibido/.test(fn),
        'el descarte de repetidos usa create(): mirar y marcar en UNA operación, ' +
        'sin hueco entre medio para un segundo intento');
-    const rechazo = fn.slice(fn.indexOf('if (!v.ok)'), fn.indexOf('const id ='));
+    const rechazo = fn.slice(fn.indexOf('if (!v.ok)'), fn.indexOf('let cuerpo = null;'));
+    ok(fn.indexOf('let cuerpo = null;') > fn.indexOf('res.status(401).send("no");'), 'el cuerpo se lee recién después de la firma');
+    ok(/const id = avisosShalom\.idDelEvento\(req\.headers, cuerpo\) \|\|\s*webhook\.idDeEvento\(firma\);/.test(fn),
+       'los repetidos se reconocen por el eventId de Shalom (un reintento llega con otra firma), y si no viene, por la firma');
     ok(rechazo.indexOf('crudo') < 0,
        'y de un aviso sin firma no se guarda el cuerpo: si no está firmado, no ' +
        'hay razón para creer nada de lo que trae');
@@ -219,7 +222,10 @@ module.exports = async ({bloque, ok}) => {
          publica en una factura. */
       const fn = idx.slice(idx.indexOf('const _shalomWebhook = onRequest'),
           idx.indexOf('exports.barridoShalom'));
-      const rechazo = fn.slice(fn.indexOf('if (!v.ok)'), fn.indexOf('const id ='));
+      const rechazo = fn.slice(fn.indexOf('if (!v.ok)'), fn.indexOf('let cuerpo = null;'));
+    ok(fn.indexOf('let cuerpo = null;') > fn.indexOf('res.status(401).send("no");'), 'el cuerpo se lee recién después de la firma');
+    ok(/const id = avisosShalom\.idDelEvento\(req\.headers, cuerpo\) \|\|\s*webhook\.idDeEvento\(firma\);/.test(fn),
+       'los repetidos se reconocen por el eventId de Shalom (un reintento llega con otra firma), y si no viene, por la firma');
       ok(rechazo.indexOf('rechazados: FieldValue.increment(1)') < 0,
          'y antes de encenderlo hay que arreglar el contador de rechazos: ' +
          'una escritura por cada peticion invalida la paga el dueno');

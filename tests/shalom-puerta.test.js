@@ -111,16 +111,13 @@ module.exports = async ({bloque, ok}) => {
   }
 
   {
-    /* La lista blanca solo aplica donde se declara. `track` lleva meses
-       funcionando con su cuerpo y no se toca: arreglar lo que no esta roto
-       es como se rompen las cosas. Queda anotado para su propio turno. */
     const f = conFetch(resp(200, {}));
     await P.llamar('track', 'sk_clave',
-        {orderNumber: '97698639', orderCode: 'MCHN'});
+        {orderNumber: '97698639', orderCode: 'MCHN', instanceId: 'x', extra: 1});
     const cuerpo = JSON.parse(f.opciones.body);
     f.restaurar();
-    ok(cuerpo.orderNumber === '97698639' && cuerpo.orderCode === 'MCHN',
-       'track sigue mandando su cuerpo igual que siempre');
+    ok(cuerpo.numero === '97698639' && cuerpo.codigo === 'MCHN' && Object.keys(cuerpo).length === 2,
+       'track traduce a numero/codigo (API nueva) y no manda nada más — salió: ' + Object.keys(cuerpo).join(','));
   }
 
   {
@@ -437,9 +434,9 @@ module.exports = async ({bloque, ok}) => {
   }
 
   ok(Object.keys(P.PERMITIDAS).join(',') ===
-     'validate,track,instanceList,instanceMe,agencies,dni,instanceLogin,' +
+     'validate,track,trackLote,instanceList,instanceMe,agencies,dni,instanceLogin,' +
      'instanceCrear,register,pendientes,borrarPendiente,suscribir,avisosConfigurar,trackingList',
-  'hoy hay catorce, y en el orden en que se reconstruyen');
+  'hoy hay quince, y en el orden en que se reconstruyen');
   ok(!P.PERMITIDAS.track.soloMedir,
      'track ya no es solo medible: su forma se midió y se tradujo');
   ok(P.PERMITIDAS.instanceList.metodo === 'GET' && P.PERMITIDAS.instanceMe.metodo === 'GET',
@@ -545,7 +542,7 @@ module.exports = async ({bloque, ok}) => {
 
   ok(P.traducir('validate', {valid: true, limit: 5, currentUsage: 1,
     remaining: 4}).ok === true, 'validate por el suyo');
-  ok(P.traducir('track', {statuses: {data: {origen: {fecha: 'x'}}}}).estado ===
+  ok(P.traducir('track', {estado: 'En origen', etapas: {origen: {fecha: 'x'}}}).estado ===
      'En origen', 'track por el suyo');
   ok(P.traducir('inventado', {}).motivo === 'SIN_TRADUCTOR',
      'y uno sin traductor no devuelve su JSON crudo: eso es como una forma mal ' +
@@ -580,7 +577,7 @@ module.exports = async ({bloque, ok}) => {
     ok(f.opciones.method === 'POST', 'y es POST, no GET');
     ok(f.opciones.headers['Content-Type'] === 'application/json',
        'con su Content-Type: sin él, Shalom no lee el cuerpo');
-    ok(JSON.parse(f.opciones.body).orderNumber === '82037653',
+    ok(JSON.parse(f.opciones.body).numero === '82037653',
        'y los datos viajan en el cuerpo');
   }
 
@@ -841,165 +838,113 @@ module.exports = async ({bloque, ok}) => {
   ok(tv({valid: true, limit: 5, currentUsage: 1, remaining: 4}).mensaje === null,
      'y si no manda message, se dice null en vez de inventar un texto');
 
-  bloque('Traducir /track — el árbol de 7 ramas');
+  bloque('Traducir /track (API nueva) — el paso más avanzado con fecha');
 
   const tt = P.traducirTrack;
-  // La forma REAL, tal como la midió `esquema` contra la API el 13 sep 2026.
-  const arbolReal = (extra) => ({statuses: {success: true, message: 'ok',
-    data: Object.assign({
-      registrado: {fecha: '2026-09-05 10:00'},
-      origen: {fecha: '2026-09-05 12:00'},
-      transito: {fecha: '2026-09-06 08:00', carguero: 'X', completo: true,
-        cargueros: ['a', 'b']},
-      destino: {fecha: '2026-09-07 09:00'},
+  const real = (etapas, extra) => Object.assign({numero: '102891097', codigo: 'WJ3C', ose_id: 123456,
+    estado: 'Entregado', entregado: true, ultima_fecha: '2026-09-08T15:30:00+00:00', orden: {ose_id: 123456},
+    etapas: Object.assign({
+      registrado: {fecha: '2026-09-05T10:00:00+00:00'},
+      origen: {fecha: '2026-09-05T12:00:00+00:00'},
+      transito: {fecha: '2026-09-06T08:00:00+00:00'},
+      destino: {fecha: '2026-09-07T09:00:00+00:00'},
       reparto: null,
-      entregado: {fecha: '2026-09-08 15:30', completo: true,
-        cliente: {nombre: 'Ana', documento: '12345678'}},
-      demora: null
-    }, extra || {})}});
+      entregado: {fecha: '2026-09-08T15:30:00+00:00', cliente: {nombre: 'Ana', documento: '12345678'}},
+      demora: null,
+    }, etapas || {})}, extra || {});
 
   {
-    const r = tt(arbolReal());
-    ok(r.ok === true && r.estado === 'Entregado' && r.pasos === 3,
-       'gana el paso más avanzado que tenga fecha');
-    ok(r.fecha === '2026-09-08 15:30',
-       'la fecha se devuelve TAL CUAL: parsear un formato sin medir es como se ' +
-       'ordenan mal los historiales');
-    ok(r.recibio && r.recibio.nombre === 'Ana' && r.recibio.documento === '12345678',
-       'y quién recibió el paquete, que es lo que le dices al cliente que reclama');
-    ok(Object.keys(r.arbol).length === 4,
-       'el árbol completo queda para el historial, sin las ramas que no pasaron');
-    ok(r.arbol.registrado === undefined,
-       'y `registrado` no está en el árbol de pasos: no es un paso del paquete');
-    ok(r.registrado && r.registrado.fecha === '2026-09-05 10:00',
-       'viaja aparte, como la demora — el dato no se pierde, deja de decidir');
+    const r = tt(real());
+    ok(r.ok === true && r.estado === 'Entregado' && r.pasos === 3, 'gana el paso más avanzado que tenga fecha');
+    ok(r.fecha === '2026-09-08T15:30:00+00:00', 'la fecha se devuelve TAL CUAL');
+    ok(r.recibio && r.recibio.nombre === 'Ana' && r.recibio.documento === '12345678', 'y quién recibió el paquete');
+    ok(Object.keys(r.arbol).length === 4 && r.arbol.registrado === undefined, 'el árbol tiene los pasos reales; `registrado` no es un paso');
+    ok(r.registrado && r.registrado.fecha === '2026-09-05T10:00:00+00:00', 'el registro viaja aparte');
+    ok(tt({success: true, data: real()}).estado === 'Entregado' && tt({tracking: real()}).estado === 'Entregado',
+       'se entiende también envuelto en data o tracking');
+    ok(tt(real({}, {etapas: [{etapa: 'origen', fecha: 'a'}, {etapa: 'En tránsito', fecha: 'b'}], estado: 'En tránsito', entregado: false})).estado === 'En tránsito',
+       'y con las etapas como lista');
+  }
+  {
+    const r = tt(real({demora: {fecha: '2026-09-06T20:00:00+00:00'}}));
+    ok(r.estado === 'Entregado' && r.demora && r.demora.fecha === '2026-09-06T20:00:00+00:00',
+       '⚠️ con demora Y entregado sigue siendo Entregado; la demora viaja aparte');
+    ok(P.PASOS.every((p) => p.clave !== 'demora' && p.clave !== 'registrado'), 'demora y registrado NO son pasos');
+    const t = tt(real({entregado: null, destino: null, demora: {fecha: 'x'}}, {estado: 'Demora de envíos', entregado: false}));
+    ok(t.estado === 'En tránsito' && t.pasos === 1 && t.demora !== null, 'sin entregar, la demora tampoco reemplaza al paso real, pero se avisa');
+    ok(tt(real({entregado: null, destino: null}, {estado: 'En tránsito', entregado: false, delayed: true})).demora !== null, 'delayed:true también avisa demora');
+  }
+  {
+    ok(tt(real({entregado: null, reparto: {fecha: 'r'}}, {estado: 'En reparto', entregado: false})).estado === 'En reparto',
+       'reparto va después de destino aunque compartan paso');
+    ok(tt(real({entregado: null}, {estado: 'En destino', entregado: false})).estado === 'En destino', 'sin reparto se queda en destino');
+    const solo = tt({estado: 'En destino', ultima_fecha: '2026-09-07T09:00:00+00:00', entregado: false, etapas: {}});
+    ok(solo.ok && solo.estado === 'En destino' && solo.fecha === '2026-09-07T09:00:00+00:00', 'sin etapas, el estado en texto basta, con la última fecha');
+    ok(tt({estado: 'En destino', entregado: true, ultima_fecha: 'z', etapas: {}}).estado === 'Entregado', 'entregado:true manda aunque el texto diga otra cosa');
   }
 
-  {
-    // LA PRUEBA QUE EXISTE POR EL BUG MÁS CARO DE ESTE PROYECTO.
-    // Un paquete ENTREGADO se mostraba como "Demora de envíos": el envío
-    // desandaba el camino y había que explicárselo al cliente.
-    const r = tt(arbolReal({demora: {fecha: '2026-09-06 20:00'}}));
-    ok(r.estado === 'Entregado',
-       'con demora Y entregado, el estado sigue siendo Entregado');
-    ok(r.demora && r.demora.fecha === '2026-09-06 20:00',
-       'la demora no se pierde: viaja aparte, como bandera');
-    ok(P.PASOS.every((p) => p.clave !== 'demora'),
-       'y demora NO está en la lista de pasos — no es que el bug esté ' +
-       'arreglado, es que no se puede escribir');
-  }
-  {
-    const r = tt(arbolReal({entregado: null, destino: null, reparto: null,
-      demora: {fecha: '2026-09-06 20:00'}}));
-    ok(r.estado === 'En tránsito' && r.pasos === 1,
-       'sin entregar, la demora tampoco reemplaza al paso real');
-    ok(r.demora !== null, 'pero se avisa igual');
-  }
+  bloque('`registrado` no es `origen` — la distinción que costó un pedido (API nueva)');
 
   {
-    const r = tt(arbolReal({entregado: null, reparto: {fecha: '2026-09-08 08:00'}}));
-    ok(r.estado === 'En reparto' && r.pasos === 2,
-       'reparto va DESPUÉS de destino aunque compartan paso: manda el orden, ' +
-       'no el número');
-  }
-  {
-    const r = tt(arbolReal({entregado: null, reparto: null}));
-    ok(r.estado === 'En destino', 'sin reparto se queda en destino');
-  }
-  bloque('`registrado` no es `origen` — la distinción que costó un pedido');
-
-  {
-    /* ⚠️ ESTA PRUEBA AFIRMABA LO CONTRARIO, y lo contrario costó un pedido.
-       Decía: «una guía recién registrada» → estado 'En origen', pasos 0. Con
-       eso, la PRIMERA consulta después de registrar movía la etiqueta a
-       ENVIADO — con el paquete todavía en la tienda y 24 h de plazo
-       corriendo. Shalom nunca dijo que el paquete estuviera en la agencia:
-       dijo que la guía existía. Lo demás lo inventó la traducción. */
-    const r = tt({statuses: {success: true, data: {registrado: {fecha: 'x'},
-      origen: null, transito: null, destino: null, reparto: null,
-      entregado: null, demora: null}}});
-    ok(r.ok === false && r.motivo === 'SOLO_REGISTRADO',
-       'la guía existe pero el paquete no ha entrado a ninguna agencia: ' +
-       'eso NO es un paso del envío');
-    ok(r.registrado && r.registrado.fecha === 'x',
-       'y se dice cuándo nació la guía, que es de donde sale el plazo de 24 h');
-    ok(r.estado === undefined && r.pasos === undefined,
-       'sin paso no hay estado ni rango que nadie pueda usar para avanzar');
-  }
-  {
-    const r = tt({statuses: {success: true, data: {registrado: {fecha: 'x'},
-      origen: {fecha: '2026-10-02 09:00'}, transito: null, destino: null,
-      reparto: null, entregado: null, demora: null}}});
-    ok(r.ok === true && r.estado === 'En origen' && r.pasos === 0,
-       'con `origen` CON FECHA sí: el paquete entró a la agencia, y eso es ' +
-       'exactamente "ya lo dejé en Shalom"');
-    ok(r.fecha === '2026-10-02 09:00',
-       'y la fecha es la del ingreso a la agencia, no la del registro');
-  }
-  {
-    ok(P.PASOS.every((p) => p.clave !== 'registrado'),
-       '`registrado` NO está en la lista de pasos — igual que `demora`, no es ' +
-       'que el bug esté arreglado: es que no se puede escribir');
-  }
-  {
-    /* Dos "no hay dato" que no son el mismo problema: uno te manda a la
-       agencia, el otro a revisar el número de guía. Confundirlos ya costó
-       días una vez (ver NO_ENCONTRADO vs FORMATO_DESCONOCIDO). */
-    const vacio = tt({statuses: {success: true, data: {registrado: null,
-      origen: null, transito: null, destino: null, reparto: null,
-      entregado: null, demora: null}}});
-    ok(vacio.motivo === 'SIN_DATO',
-       'sin NI el registro, Shalom no sabe nada de esa guía: SIN_DATO');
-    ok(vacio.motivo !== 'SOLO_REGISTRADO',
-       'y no se confunde con la guía que sí existe pero no se ha dejado');
+    const r = tt({estado: 'Registrado', entregado: false, ultima_fecha: 'x', etapas: {registrado: {fecha: 'x'}, origen: null}});
+    ok(r.ok === false && r.motivo === 'SOLO_REGISTRADO' && r.registrado.fecha === 'x', '⚠️ guía registrada sin entrar a la agencia: SOLO_REGISTRADO');
+    ok(r.estado === undefined && r.pasos === undefined, 'sin paso no hay estado que nadie use para avanzar');
+    ok(tt({estado: 'Registrado', etapas: {}}).motivo === 'SOLO_REGISTRADO', 'también si solo lo dice el texto');
+    const o = tt({estado: 'En origen', etapas: {registrado: {fecha: 'x'}, origen: {fecha: '2026-10-02T09:00:00Z'}}});
+    ok(o.ok && o.estado === 'En origen' && o.pasos === 0 && o.fecha === '2026-10-02T09:00:00Z', 'con origen CON FECHA sí: el paquete entró a la agencia');
+    ok(tt({estado: 'En origen', ultima_fecha: 'u', etapas: {}}).estado === 'En origen', 'o con el texto «En origen»');
+    ok(tt({estado: '', etapas: {registrado: null, origen: null}}).motivo === 'SIN_DATO', 'sin nada: SIN_DATO, no SOLO_REGISTRADO');
   }
 
-  bloque('/track — jamás ok:true sin dato real');
+  bloque('/track — jamás ok:true sin dato real (API nueva)');
 
-  ok(tt({statuses: {success: true, data: {registrado: null, origen: null,
-    transito: null, destino: null, reparto: null, entregado: null,
-    demora: null}}}).motivo === 'SIN_DATO',
-     'el árbol entero en null no es un éxito: es una guía que Shalom no registró');
-  ok(tt({statuses: {success: true, data: {origen: {fecha: '   '}}}}).motivo ===
-     'SIN_DATO', 'una fecha en blanco tampoco cuenta como paso');
-  ok(tt({statuses: {success: false, message: 'no existe'}}).motivo ===
-     'NO_ENCONTRADO', 'success:false es una guía que no existe');
+  ok(tt({estado: '', etapas: {origen: {fecha: '   '}}}).motivo === 'SIN_DATO', 'una fecha en blanco no cuenta como paso');
+  ok(tt({success: false, message: 'No se encontró información'}).motivo === 'NO_ENCONTRADO' &&
+     tt({success: false, message: 'No se encontró información'}).detalle === 'No se encontró información',
+     'success:false es una guía sin seguimiento, con lo que dijo Shalom');
+  ok(tt({message: 'Guía no encontrada'}).motivo === 'NO_ENCONTRADO', 'un mensaje de «no encontrada» sin estado también');
+  ok(tt({}).motivo === 'FORMATO_DESCONOCIDO' && tt(null).motivo === 'FORMATO_DESCONOCIDO' && tt([{}]).motivo === 'FORMATO_DESCONOCIDO' &&
+     tt({statuses: {data: {origen: {fecha: 'x'}}}}).motivo === 'FORMATO_DESCONOCIDO',
+     'lo que no tiene estado ni etapas no se adivina (ni la forma de la API anterior)');
+  ok(tt(real({entregado: {fecha: 'f'}})).recibio === null, 'entregado sin datos del cliente: no se inventa quién');
+  ok(tt(real({entregado: null}, {estado: 'En destino', entregado: false})).recibio === null, 'y si no se entregó, no hay quién recibió');
+
+  bloque('Rastreo en lote: 50 por llamada, en orden, sin repetidos');
+
   {
-    /* LA FORMA REAL de una guía sin seguimiento, medida con 94578959 (un
-       retorno a origen): statuses viene null y search solo trae message y
-       success, sin data. */
-    const r = tt({search: {message: 'No se encontró información', success: false},
-      statuses: null});
-    ok(r.motivo === 'NO_ENCONTRADO',
-       'statuses:null es "no tengo seguimiento de esa guía", no una respuesta rara');
-    ok(r.motivo !== 'FORMATO_DESCONOCIDO',
-       'y la diferencia importa: uno manda a revisar la guía, el otro la integración');
-    ok(r.detalle === 'No se encontró información',
-       'con lo que dijo Shalom, que es lo que le explicas al cliente');
-    ok(r.ok === false, 'y sin estado: nada que escribir encima de lo que ya había');
+    const muchos = Array.from({length: 120}, (_, i) => ({orderNumber: String(102000000 + i), orderCode: 'ab' + (i % 10) + 'c'}));
+    const lotes = P.prepararLote(muchos.concat([muchos[0], {orderNumber: '12', orderCode: 'X'}, null]));
+    ok(P.LOTE_MAX === 50 && lotes.length === 3 && lotes[0].length === 50 && lotes[2].length === 20, '120 guías: 3 llamadas (50, 50, 20)');
+    ok(lotes[0][0].numero === '102000000' && lotes[0][0].codigo === 'AB0C', 'en el formato nuevo (numero/codigo, código en mayúsculas)');
+    ok(lotes.flat().length === 120, 'sin repetidos ni guías mal formadas');
+    ok(P.PERMITIDAS.trackLote.ruta === '/track/batch' && P.PERMITIDAS.trackLote.soloServidor === true &&
+       P.PERMITIDAS.trackLote.cuerpoCampos.join() === 'envios', 'POST /track/batch, solo desde el servidor');
+    const env = [{numero: '102891097', codigo: 'WJ3C'}, {numero: '102891098', codigo: 'AAAA'}, {numero: '102891099', codigo: 'BBBB'}];
+    const partes = P.partirLote({results: [{numero: '102891097', estado: 'En destino', etapas: {}},
+      {error: 'No se encontró', status: 404}, {status: 500, error: 'buscar returned status 403'}]}, env);
+    ok(partes[0].ok && P.traducirTrack(partes[0].json).estado === 'En destino', 'cada resultado se traduce como un /track');
+    ok(partes[1].ok === false && partes[1].motivo === 'NO_ENCONTRADO', 'una guía que falla trae su motivo');
+    ok(partes[2].motivo === 'SHALOM_SIN_RESPUESTA', 'y la falla del servicio se reconoce (va al respaldo)');
+    ok(P.partirLote([{estado: 'x'}], env).every((x) => x.motivo === 'FORMATO_DESCONOCIDO'), '⚠️ si vuelven menos de los enviados, nada se asigna a ciegas');
+    ok(P.partirLote({data: [{numero: '102891098'}, {}, {}]}, env)[0].motivo === 'FORMATO_DESCONOCIDO', 'ni si vuelven en otro orden');
+    ok(P.partirLote({data: [{}, {}, {}]}, env).every((x) => x.ok), 'y se acepta como lista directa o dentro de data');
+    const idx = E.leer('functions/index.js');
+    const loop = idx.slice(idx.indexOf('const sel = barrido.aConsultar'), idx.indexOf('let escritas = 0;'));
+    ok(/_porLaPuerta\("trackLote", \{envios: lotes\[li\]\}\)/.test(loop) && !/_porLaPuerta\("track",/.test(loop),
+       'los horarios consultan por lote, no guía por guía');
   }
-  ok(tt({search: {message: 'x', success: false}}).motivo === 'NO_ENCONTRADO',
-     'igual si statuses ni siquiera viene');
-  ok(tt({statuses: {success: true, data: null, message: 'sin datos'}}).motivo ===
-     'NO_ENCONTRADO', 'y si falta el árbol un nivel más abajo');
-  ok(tt({statuses: 'raro'}).motivo === 'FORMATO_DESCONOCIDO',
-     'pero un statuses que es TEXTO sí es no entender la respuesta');
-  ok(tt({statuses: {success: true, data: 'raro'}}).motivo === 'FORMATO_DESCONOCIDO',
-     'y un árbol que es texto también');
-  ok(tt({}).motivo === 'FORMATO_DESCONOCIDO',
-     'un cuerpo vacío no dice "no encontrado": no dice nada, y afirmarlo sería inventar');
-  ok(tt({statuses: [{}]}).motivo === 'FORMATO_DESCONOCIDO',
-     'y si llegara como ARRAY —que es lo que dice la documentación— tampoco: ' +
-     'lo medido es un objeto, y aceptar las dos formas es adivinar');
-  ok(tt(null).motivo === 'FORMATO_DESCONOCIDO', 'ni con null');
+
+  bloque('Lista de seguimiento de la cuenta (respaldo)');
+
   {
-    const r = tt(arbolReal({entregado: {fecha: '2026-09-08 15:30'}}));
-    ok(r.ok === true && r.recibio === null,
-       'entregado sin datos del cliente: se entregó, pero no se inventa quién');
-  }
-  {
-    const r = tt(arbolReal({entregado: null}));
-    ok(r.recibio === null, 'y si no se entregó, no hay quién recibió');
+    ok(P.ultimaPagina({meta: {last_page: 3}}) === 3 && P.ultimaPagina({data: {meta: {lastPage: 2}}}) === 2 &&
+       P.ultimaPagina({totalPages: 4}) === 4 && P.ultimaPagina({}) === 1, 'reconoce la última página en varias formas');
+    const filas = [{numero: '103379262', estado: 'En tránsito'}, {guideNumber: '100000001', packageDelivered: true},
+      {orderNumber: '100000002', status: 'Registrado'}];
+    ok(P.deSeguimientoPro(filas, '103379262').estado === 'En tránsito' && P.deSeguimientoPro(filas, '100000001').estado === 'Entregado',
+       'encuentra la guía con los nombres de campo nuevos y viejos');
+    ok(P.deSeguimientoPro(filas, '100000002') === null && P.deSeguimientoPro(filas, '999') === null, 'registrado o ausente: no afirma nada');
+    ok(P.PERMITIDAS.trackingList.consulta.per_page.test('100'), 'pide 100 por página');
   }
 
   bloque('El esquema describe la forma, sin un solo valor');

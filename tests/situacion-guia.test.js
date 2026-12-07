@@ -291,11 +291,11 @@ module.exports = async ({bloque, ok}) => {
     const idx = fs.readFileSync(path.join(__dirname, '..', 'functions', 'index.js'), 'utf8');
     const gen = idx.slice(idx.indexOf('const r = await _porLaPuerta(destino, paso.datos, diagnostico);'));
     ok(/r\.motivo === "SHALOM_SIN_RESPUESTA"\) \{\s*const pro = await _seguimientoPro\([\s\S]{0,80}\);\s*if \(pro\) \{\s*res\.status\(200\)\.json\(pro\);\s*return;/.test(gen),
-       'Consultar: si shalom-api no puede leerla, va al Seguimiento de tu Shalom Pro');
+       'Consultar: si la API no puede leerla, va al Seguimiento de tu Shalom Pro');
     const loop = idx.slice(idx.indexOf('const sel = barrido.aConsultar'), idx.indexOf('let escritas = 0;'));
     ok(/_seguimientoPro\(item\.guia, memoPro\)/.test(loop) && /const traducido = pro \|\|/.test(loop) && /if \(!r\.ok && !pro\)/.test(loop),
        'los horarios también, y una guía rescatada NO cuenta como fallida');
-    ok(/const memoPro = \{\}/.test(idx) && /pg <= 10/.test(idx), 'la lista se baja UNA vez por corrida (máx. 10 páginas)');
+    ok(/const memoPro = \{\}/.test(idx) && /pg <= 5/.test(idx) && /per_page: "100"/.test(idx), 'la lista se baja UNA vez por corrida (máx. 5 páginas de 100)');
     ok(/porPro: porPro/.test(idx), 'el informe dice cuántas salieron de tu Shalom Pro');
     ok(!/btnMedirPro|medirShalomPro/.test(E_index()), 'el botón temporal de medir ya no está');
   }

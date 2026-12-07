@@ -8,7 +8,11 @@ const PROF_MAX = 8;
 
 const PERMITIDAS = {
   validate: {metodo: "GET", ruta: "/validate"},
-  track: {metodo: "POST", ruta: "/track"},
+  track: {metodo: "POST", ruta: "/track",
+    renombrar: {orderNumber: "numero", orderCode: "codigo"},
+    cuerpoCampos: ["numero", "codigo"]},
+  trackLote: {metodo: "POST", ruta: "/track/batch", soloServidor: true,
+    cuerpoCampos: ["envios"]},
   instanceList: {metodo: "GET", ruta: "/instance/list", soloServidor: true},
   instanceMe: {metodo: "GET", ruta: "/instance/me", soloServidor: true,
     consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/}},
@@ -34,7 +38,8 @@ const PERMITIDAS = {
     cuerpoCampos: ["url", "rotateSecret"]},
   trackingList: {metodo: "GET", ruta: "/account/tracking-list",
     soloServidor: true,
-    consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/, page: /^[0-9]{1,3}$/}},
+    consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/, page: /^[0-9]{1,3}$/,
+      per_page: /^[0-9]{1,3}$/}},
 };
 
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
@@ -144,7 +149,14 @@ function traducirValidate(j) {
 
 function filtrarCuerpo(def, cuerpo) {
   if (!def.cuerpoCampos) return cuerpo || {};
-  const dentro = (cuerpo && typeof cuerpo === "object") ? cuerpo : {};
+  const crudo = (cuerpo && typeof cuerpo === "object") ? cuerpo : {};
+  const dentro = Object.assign({}, crudo);
+  Object.keys(def.renombrar || {}).forEach((viejo) => {
+    if (Object.prototype.hasOwnProperty.call(crudo, viejo) &&
+        !Object.prototype.hasOwnProperty.call(crudo, def.renombrar[viejo])) {
+      dentro[def.renombrar[viejo]] = crudo[viejo];
+    }
+  });
   const out = {};
   def.cuerpoCampos.forEach((k) => {
     if (Object.prototype.hasOwnProperty.call(dentro, k)) out[k] = dentro[k];
@@ -250,66 +262,219 @@ const PASOS = [
   {clave: "entregado", texto: "Entregado", pasos: 3},
 ];
 
+const ALIAS_ETAPA = {
+  origen: "origen", en_origen: "origen", origin: "origen",
+  transito: "transito", en_transito: "transito", transit: "transito",
+  in_transit: "transito", camino: "transito", en_camino: "transito",
+  ruta: "transito", en_ruta: "transito",
+  destino: "destino", en_destino: "destino", destination: "destino",
+  at_destination: "destino",
+  reparto: "reparto", en_reparto: "reparto", out_for_delivery: "reparto",
+  delivery: "reparto",
+  entregado: "entregado", delivered: "entregado", entrega: "entregado",
+  registrado: "registrado", registro: "registrado", registered: "registrado",
+  demora: "demora", retraso: "demora", delayed: "demora",
+};
+
+function _claveEtapa(k) {
+  const n = String(k || "").toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+  return ALIAS_ETAPA[n] || "";
+}
+
 function _fechaDe(rama) {
+  if (typeof rama === "string") {
+    return rama.trim() && isFinite(Date.parse(rama)) ? rama.trim() : null;
+  }
   if (!rama || typeof rama !== "object" || Array.isArray(rama)) return null;
-  const f = rama.fecha;
+  const f = _primero(rama, ["fecha", "date", "at", "fecha_hora"]);
   return (typeof f === "string" && f.trim()) ? f.trim() : null;
+}
+
+function _etapasDe(o) {
+  const e = _primero(o, ["etapas", "stages", "statuses"]);
+  const out = {};
+  const poner = (k, rama) => {
+    const c = _claveEtapa(k);
+    const f = _fechaDe(rama);
+    if (c && f && !out[c]) out[c] = {fecha: f, rama: rama};
+  };
+  if (Array.isArray(e)) {
+    e.forEach((x) => {
+      if (x && typeof x === "object") {
+        poner(_primero(x, ["etapa", "nombre", "name", "clave", "estado"]), x);
+      }
+    });
+  } else if (e && typeof e === "object") {
+    const fuente = (e.data && typeof e.data === "object" &&
+      !Array.isArray(e.data)) ? e.data : e;
+    Object.keys(fuente).forEach((k) => poner(k, fuente[k]));
+  }
+  return out;
+}
+
+function _nucleoTrack(j) {
+  const d = j && j.data;
+  const cands = [j, d, j && j.tracking, d && d.tracking, j && j.result,
+    j && j.resultado];
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i];
+    if (c && typeof c === "object" && !Array.isArray(c) &&
+        (typeof c.estado === "string" || c.etapas || c.stages)) {
+      return c;
+    }
+  }
+  return null;
+}
+
+function _recibioDe(n, etapas) {
+  const ent = etapas.entregado && etapas.entregado.rama;
+  const orden = (n.orden && typeof n.orden === "object") ? n.orden : {};
+  const cands = [ent && ent.cliente, ent && ent.recibio, orden.recibio,
+    orden.destinatario, orden.cliente_destino];
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i];
+    if (c && typeof c === "object" && !Array.isArray(c)) {
+      const nombre = _primero(c, ["nombre", "name", "nombres"]);
+      const doc = _primero(c, ["documento", "dni", "document_number"]);
+      if (typeof nombre === "string" || typeof doc === "string") {
+        return {nombre: typeof nombre === "string" ? nombre : null,
+          documento: typeof doc === "string" ? doc : null};
+      }
+    }
+  }
+  return null;
 }
 
 function traducirTrack(j) {
   const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
   if (!j || typeof j !== "object" || Array.isArray(j)) return raro;
-  const st = j.statuses;
+  const msj = sanear(_primero(j, ["message", "mensaje", "error", "detail"]));
+  if (j.success === false || j.found === false || j.encontrado === false) {
+    return {ok: false, motivo: "NO_ENCONTRADO", detalle: msj};
+  }
+  const n = _nucleoTrack(j);
+  if (!n) {
+    return /no (se )?encontr|not found|no existe|sin resultado/i.test(msj) ?
+      {ok: false, motivo: "NO_ENCONTRADO", detalle: msj} : raro;
+  }
 
-  if (st === null || st === undefined) {
-    const bus = j.search;
-    if (!bus || typeof bus !== "object" || Array.isArray(bus)) return raro;
-    return {ok: false, motivo: "NO_ENCONTRADO", detalle: sanear(bus.message)};
-  }
-  if (typeof st !== "object" || Array.isArray(st)) return raro;
-  if (st.success === false) {
-    return {ok: false, motivo: "NO_ENCONTRADO", detalle: sanear(st.message)};
-  }
-  const d = st.data;
-  if (d === null || d === undefined) {
-    return {ok: false, motivo: "NO_ENCONTRADO", detalle: sanear(st.message)};
-  }
-  if (typeof d !== "object" || Array.isArray(d)) return raro;
-
+  const etapas = _etapasDe(n);
   const arbol = {};
   let alcanzado = null;
   PASOS.forEach((p) => {
-    const f = _fechaDe(d[p.clave]);
-    if (f) {
-      arbol[p.clave] = f;
+    if (etapas[p.clave]) {
+      arbol[p.clave] = etapas[p.clave].fecha;
       alcanzado = p;
     }
   });
-  const reg = _fechaDe(d.registrado);
-  if (!alcanzado) {
-    return reg ?
-      {ok: false, motivo: "SOLO_REGISTRADO", registrado: {fecha: reg}} :
-      {ok: false, motivo: "SIN_DATO"};
+  const textoEstado = typeof n.estado === "string" ? n.estado.trim() : "";
+  const ultima = _fechaDe(_primero(n, ["ultima_fecha", "ultimaFecha",
+    "last_update", "statusAt"]));
+  const r = shalomEstado.rango(textoEstado);
+  if (r !== null && r > 0) {
+    const porTexto = PASOS.find((p) => p.pasos === r &&
+      (r !== 2 || (p.clave === "reparto") === shalomEstado.fase(textoEstado)
+          .reparto));
+    if (porTexto && (!alcanzado || porTexto.pasos > alcanzado.pasos)) {
+      alcanzado = porTexto;
+      if (!arbol[porTexto.clave] && ultima) arbol[porTexto.clave] = ultima;
+    }
   }
-
-  const ent = d.entregado;
-  const cli = (ent && typeof ent === "object") ? ent.cliente : null;
-  const recibio = (cli && typeof cli === "object" && !Array.isArray(cli)) ? {
-    nombre: typeof cli.nombre === "string" ? cli.nombre : null,
-    documento: typeof cli.documento === "string" ? cli.documento : null,
-  } : null;
-  const demora = _fechaDe(d.demora);
+  if (n.entregado === true && (!alcanzado || alcanzado.pasos < 3)) {
+    alcanzado = PASOS[4];
+    if (!arbol.entregado && ultima) arbol.entregado = ultima;
+  }
+  if (!alcanzado && r === 0 && /ORIGEN/i.test(textoEstado.normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, ""))) {
+    alcanzado = PASOS[0];
+    if (!arbol.origen && ultima) arbol.origen = ultima;
+  }
+  const reg = etapas.registrado ? etapas.registrado.fecha :
+    (/REGISTR/i.test(textoEstado) ? ultima : null);
+  if (!alcanzado) {
+    if (reg || /REGISTR/i.test(textoEstado)) {
+      return {ok: false, motivo: "SOLO_REGISTRADO",
+        registrado: {fecha: reg || null}};
+    }
+    return {ok: false, motivo: "SIN_DATO", detalle: sanear(textoEstado)};
+  }
+  const demoraF = etapas.demora ? etapas.demora.fecha : null;
+  const hayDemora = !!demoraF || n.delayed === true || n.demora === true ||
+    shalomEstado.esDemora(textoEstado);
 
   return {
     ok: true,
     estado: alcanzado.texto,
     pasos: alcanzado.pasos,
-    fecha: arbol[alcanzado.clave],
-    demora: demora ? {fecha: demora} : null,
+    fecha: arbol[alcanzado.clave] || ultima || null,
+    demora: hayDemora ? {fecha: demoraF || ultima || null} : null,
     registrado: reg ? {fecha: reg} : null,
-    recibio: alcanzado.clave === "entregado" ? recibio : null,
+    recibio: alcanzado.clave === "entregado" ? _recibioDe(n, etapas) : null,
     arbol: arbol,
   };
+}
+
+const LOTE_MAX = 50;
+
+function prepararLote(items) {
+  const unicos = [];
+  const visto = {};
+  (Array.isArray(items) ? items : []).forEach((x) => {
+    const numero = String((x && (x.numero || x.orderNumber)) || "")
+        .replace(/\D/g, "");
+    const codigo = String((x && (x.codigo || x.orderCode)) || "").trim()
+        .toUpperCase();
+    if (!/^[0-9]{8,12}$/.test(numero) || !/^[A-Z0-9]{3,8}$/.test(codigo)) {
+      return;
+    }
+    const k = numero + "|" + codigo;
+    if (visto[k]) return;
+    visto[k] = true;
+    unicos.push({numero: numero, codigo: codigo});
+  });
+  const lotes = [];
+  for (let i = 0; i < unicos.length; i += LOTE_MAX) {
+    lotes.push(unicos.slice(i, i + LOTE_MAX));
+  }
+  return lotes;
+}
+
+function partirLote(j, enviados) {
+  const n = Array.isArray(enviados) ? enviados.length : 0;
+  const todos = (m) => enviados.map(() => ({ok: false, motivo: m}));
+  const cands = [j, j && j.results, j && j.resultados, j && j.data,
+    j && j.envios, j && j.items, j && j.data && j.data.results];
+  let lista = null;
+  for (let i = 0; i < cands.length; i++) {
+    if (Array.isArray(cands[i])) {
+      lista = cands[i];
+      break;
+    }
+  }
+  if (!lista || lista.length !== n) return todos("FORMATO_DESCONOCIDO");
+  return lista.map((x, i) => {
+    if (!x || typeof x !== "object" || Array.isArray(x)) {
+      return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+    }
+    const num = String(_primero(x, ["numero", "orderNumber"]) || "")
+        .replace(/\D/g, "");
+    if (num && num !== enviados[i].numero) {
+      return {ok: false, motivo: "FORMATO_DESCONOCIDO",
+        detalle: "el lote volvió en otro orden"};
+    }
+    const err = _primero(x, ["error", "errores"]);
+    const st = Number(_primero(x, ["status", "http", "statusCode"]));
+    if (err || (isFinite(st) && st >= 400)) {
+      const txt = typeof err === "string" ? err :
+        (err && typeof err === "object" ? (err.message || err.detail || "") :
+          "");
+      return {ok: false, motivo: motivoDeHttp(isFinite(st) ? st : 500, txt),
+        http: isFinite(st) ? st : null, detalle: sanear(txt)};
+    }
+    return {ok: true, json: x};
+  });
 }
 
 function esAdminDe(usuario, admins) {
@@ -731,17 +896,33 @@ function filasDe(j) {
   return [];
 }
 
+function ultimaPagina(j) {
+  const lugares = [j, j && j.meta, j && j.data && j.data.meta,
+    j && j.pagination, j && j.data];
+  for (let i = 0; i < lugares.length; i++) {
+    const o = lugares[i];
+    if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+    const v = Number(_primero(o, ["last_page", "lastPage", "totalPages",
+      "total_pages", "pages"]));
+    if (isFinite(v) && v >= 1) return v;
+  }
+  return 1;
+}
+
+const _GUIA_FILA = ["guideNumber", "numero", "guia", "orderNumber",
+  "order_number", "service_order_guia_empresarial", "nro_orden"];
+
 function deSeguimientoPro(filas, guia) {
   const g = String(guia || "").replace(/\D/g, "");
   if (!g || !Array.isArray(filas)) return null;
   const f = filas.find((x) => x && typeof x === "object" &&
-    String(x.guideNumber || "").replace(/\D/g, "") === g);
+    String(_primero(x, _GUIA_FILA) || "").replace(/\D/g, "") === g);
   if (!f) return null;
   const fuente = "seguimientoPro";
-  if (f.packageDelivered === true) {
+  if (_primero(f, ["packageDelivered", "entregado", "delivered"]) === true) {
     return {ok: true, estado: "Entregado", pasos: 3, fuente};
   }
-  const txt = String(f.status || "");
+  const txt = String(_primero(f, ["status", "estado", "state"]) || "");
   const u = txt.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (!u.trim() || /REGISTR|PENDIENT/.test(u)) return null;
   const etapa = shalomEstado.rango(txt);
@@ -751,30 +932,45 @@ function deSeguimientoPro(filas, guia) {
   return {ok: true, estado: textos[etapa], pasos: etapa, fuente};
 }
 
-function sondas(cfg) {
+function sondas(cfg, datos) {
   const c = (cfg && typeof cfg === "object") ? cfg : {};
+  const d = (datos && typeof datos === "object") ? datos : {};
   const inst = (c.shalomInstancia && typeof c.shalomInstancia === "object") ?
     c.shalomInstancia : {};
   const id = typeof inst.id === "string" && INSTANCIA_FORMA.test(inst.id) ?
     inst.id : "";
   const out = [{de: "validate", datos: {}}, {de: "instanceList", datos: {}}];
   if (id) out.push({de: "instanceMe", datos: {instanceId: id}});
+  const lote = prepararLote([{orderNumber: d.guia, orderCode: d.codigo}]);
+  if (lote.length) {
+    out.push({de: "track", datos: {orderNumber: lote[0][0].numero,
+      orderCode: lote[0][0].codigo}});
+    out.push({de: "trackLote", datos: {envios: lote[0]}});
+  }
+  if (id) {
+    out.push({de: "trackingList", datos: {instanceId: id, page: "1",
+      per_page: "5"}});
+  }
   return out;
 }
 
-function medida(de, r) {
+function medida(de, r, datos) {
   const x = r || {};
   if (!x.ok) {
     return {de: de, ok: false, motivo: x.motivo || "ERROR_SHALOM",
       http: x.http || null, detalle: sanear(x.detalle)};
   }
-  const t = traducir(de, x.json);
+  const t = de === "trackLote" ?
+    {ok: partirLote(x.json, (datos && datos.envios) || []).every((p) => p.ok)} :
+    (de === "trackingList" ? {ok: filasDe(x.json).length > 0} :
+      traducir(de, x.json));
   return {de: de, ok: true, forma: forma(x.json),
     traduce: !!(t && (t.ok || (t.motivo && t.motivo !== "FORMATO_DESCONOCIDO" &&
       t.motivo !== "SIN_TRADUCTOR")))};
 }
 
 module.exports = {
+  ultimaPagina,
   sondas,
   medida,
   deSeguimientoPro,
@@ -793,6 +989,9 @@ module.exports = {
   forma,
   traducirValidate,
   traducirTrack,
+  prepararLote,
+  partirLote,
+  LOTE_MAX,
   traducirInstancias,
   traducirAgencias,
   traducirInstanceMe,

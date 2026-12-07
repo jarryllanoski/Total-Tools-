@@ -2,14 +2,19 @@
 
 const GUIA = /^[0-9]{8,12}$/;
 const GUIA_PANEL = /^(?:[0-9]{8}|1[0-9]{8})$/;
-const CODIGO = /^[A-Za-z0-9]{4}$/;
+const CODIGO = /^[A-Za-z0-9]{4,8}$/;
+const EVENTO_ID = /^[A-Za-z0-9._:-]{8,160}$/;
 const FIRMA = /(?:^|,)\s*t=\d{1,15}\s*,\s*v1=[0-9a-f]{64}\s*(?:,|$)/i;
 
 const POR_CODIGO = {
   EN_ORIGIN: ["En origen", 0],
+  IN_ORIGIN: ["En origen", 0],
+  AT_ORIGIN: ["En origen", 0],
   IN_TRANSIT: ["En tránsito", 1],
   AT_DESTINATION: ["En destino", 2],
+  IN_DESTINATION: ["En destino", 2],
   OUT_FOR_DELIVERY: ["En reparto", 2],
+  IN_DELIVERY: ["En reparto", 2],
   DELIVERED: ["Entregado", 3],
 };
 
@@ -68,4 +73,15 @@ function porSuscribir(pedidos, max) {
   return out;
 }
 
-module.exports = {POR_CODIGO, buscarFirma, leer, esDelPedido, porSuscribir};
+function idDelEvento(cabeceras, cuerpo) {
+  const c = cabeceras && typeof cabeceras === "object" ? cabeceras : {};
+  let v = c["x-shalom-event-id"];
+  if (Array.isArray(v)) v = v[0];
+  if (!v && cuerpo && typeof cuerpo === "object") v = cuerpo.eventId;
+  const t = _txt(v);
+  if (!EVENTO_ID.test(t)) return "";
+  return "ev_" + t.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 140);
+}
+
+module.exports = {POR_CODIGO, buscarFirma, leer, esDelPedido, porSuscribir,
+  idDelEvento};

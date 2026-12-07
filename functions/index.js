@@ -127,14 +127,13 @@ async function _seguimientoPro(guia, memo) {
       const cfg = c.exists ? c.data() : {};
       const id = (cfg.shalomInstancia && cfg.shalomInstancia.id) || "";
       const filas = [];
-      for (let pg = 1; id && pg <= 10; pg++) {
+      for (let pg = 1; id && pg <= 5; pg++) {
         const r = await _porLaPuerta("trackingList",
-            {instanceId: id, page: String(pg)});
+            {instanceId: id, page: String(pg), per_page: "100"});
         if (!r || !r.ok) break;
         const f = shalomPuerta.filasDe(r.json);
         f.forEach((x) => filas.push(x));
-        const meta = (r.json && r.json.data && r.json.data.meta) || {};
-        if (!f.length || pg >= (Number(meta.last_page) || 1)) break;
+        if (!f.length || pg >= shalomPuerta.ultimaPagina(r.json)) break;
       }
       m.filas = filas;
     } catch (e) {
@@ -1606,19 +1605,19 @@ const _shalomWebhook = onRequest({
     return;
   }
 
-  const id = webhook.idDeEvento(firma);
-  try {
-    await db.doc(WEB_COL + "/" + id).create({recibido: Date.now()});
-  } catch (e) {
-    res.status(200).send("ok");
-    return;
-  }
-
   let cuerpo = null;
   try {
     cuerpo = JSON.parse(crudo.toString("utf8"));
   } catch (e) {
     cuerpo = null;
+  }
+  const id = avisosShalom.idDelEvento(req.headers, cuerpo) ||
+    webhook.idDeEvento(firma);
+  try {
+    await db.doc(WEB_COL + "/" + id).create({recibido: Date.now()});
+  } catch (e) {
+    res.status(200).send("ok");
+    return;
   }
   const aviso = avisosShalom.leer(cuerpo);
   let aplicados = 0;
@@ -1697,13 +1696,35 @@ async function _correrBarrido(forzado) {
   let porPro = 0;
   let porDejar = 0;
   const motivos = {};
-  for (const item of sel.consultar) {
+  const respuestas = {};
+  const lotes = shalomPuerta.prepararLote(sel.consultar.map((x) =>
+    ({orderNumber: x.guia, orderCode: x.codigo})));
+  for (let li = 0; li < lotes.length; li++) {
     if (Date.now() - arranque > TOPE_MS) {
       cortado = "se acabo el tiempo";
       break;
     }
-    const r = await _porLaPuerta("track",
-        {orderNumber: item.guia, orderCode: item.codigo});
+    const rl = await _porLaPuerta("trackLote", {envios: lotes[li]});
+    const partes = rl && rl.ok ? shalomPuerta.partirLote(rl.json, lotes[li]) :
+      lotes[li].map(() => ({ok: false, motivo: (rl && rl.motivo) ||
+        "ERROR_SHALOM", http: rl && rl.http}));
+    lotes[li].forEach((e, k) => {
+      respuestas[e.numero + "|" + e.codigo] = partes[k];
+    });
+    if (rl && (rl.motivo === "PUERTA_CERRADA" || rl.motivo === "APAGADA")) {
+      cortado = rl.motivo;
+      break;
+    }
+    if (li < lotes.length - 1) {
+      await new Promise((res) => setTimeout(res, PAUSA_MS));
+    }
+  }
+  for (const item of sel.consultar) {
+    const clave = String(item.guia || "").replace(/\D/g, "") + "|" +
+      String(item.codigo || "").trim().toUpperCase();
+    const r = respuestas[clave] || {ok: false, motivo: cortado ?
+      "SIN_CONSULTAR" : "SIN_DATO"};
+    if (r.motivo === "SIN_CONSULTAR") continue;
     consultadas++;
     const pro = (!r.ok && r.motivo === "SHALOM_SIN_RESPUESTA") ?
       await _seguimientoPro(item.guia, memoPro) : null;
@@ -1711,7 +1732,6 @@ async function _correrBarrido(forzado) {
     if (sinRastro && (item.porDejar ||
         await _esPendiente(item.guia, memoPend) === true)) {
       porDejar++;
-      await new Promise((res) => setTimeout(res, PAUSA_MS));
       continue;
     }
     if (sinRastro && item.conMovimiento) await _contarFalloDeServicio();
@@ -1719,11 +1739,6 @@ async function _correrBarrido(forzado) {
       fallidas++;
       const m = r.motivo || "DESCONOCIDO";
       motivos[m] = (motivos[m] || 0) + 1;
-      if (r.motivo === "PUERTA_CERRADA" || r.motivo === "APAGADA") {
-        cortado = r.motivo;
-        break;
-      }
-      await new Promise((res) => setTimeout(res, PAUSA_MS));
       continue;
     }
     if (pro) porPro++;
@@ -1742,7 +1757,6 @@ async function _correrBarrido(forzado) {
         });
       }
     }
-    await new Promise((res) => setTimeout(res, PAUSA_MS));
   }
 
   let suscripcion = null;
@@ -2036,7 +2050,7 @@ exports.shalomPuerta = onRequest(
           const salida6 = [];
           for (let i = 0; i < lista.length; i++) {
             const r6 = await _porLaPuerta(lista[i].de, lista[i].datos, true);
-            salida6.push(shalomPuerta.medida(lista[i].de, r6));
+            salida6.push(shalomPuerta.medida(lista[i].de, r6, lista[i].datos));
           }
           res.status(200).json({ok: true, base: shalomPuerta.BASE,
             medidas: salida6});

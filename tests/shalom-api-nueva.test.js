@@ -54,7 +54,7 @@ module.exports = async ({bloque, ok}) => {
     const sinCuenta = P.sondas({});
     ok(sinCuenta.map((x) => x.de).join() === 'validate,instanceList', 'sin cuenta guardada: valida la clave y lista las instancias');
     const conCuenta = P.sondas({shalomInstancia: {id: 'inst-12345678'}});
-    ok(conCuenta.map((x) => x.de).join() === 'validate,instanceList,instanceMe' && conCuenta[2].datos.instanceId === 'inst-12345678',
+    ok(conCuenta.map((x) => x.de).join() === 'validate,instanceList,instanceMe,trackingList' && conCuenta[2].datos.instanceId === 'inst-12345678',
        'con cuenta: también mira su sesión');
     ok(P.sondas({shalomInstancia: {id: '../x'}}).length === 2, 'un id raro guardado no se manda');
     const m = P.medida('instanceList', {ok: true, json: {instances: [{instanceId: 'abc-123', username: 'maria@ejemplo.pe', isLoggedIn: true}]}});
@@ -70,12 +70,29 @@ module.exports = async ({bloque, ok}) => {
     ok(P.ORQUESTADAS.medirApi === true, 'medirApi es una operación del servidor, para administradores');
   }
 
+  bloque('«Medir la API» también mide el rastreo, con una guía tuya');
+  {
+    const l = P.sondas({shalomInstancia: {id: 'inst-12345678'}}, {guia: '102891097', codigo: 'wj3c'});
+    ok(l.map((x) => x.de).join() === 'validate,instanceList,instanceMe,track,trackLote,trackingList', 'con guía: /track, el lote y la lista de seguimiento');
+    ok(l[3].datos.orderNumber === '102891097' && l[3].datos.orderCode === 'WJ3C' && l[4].datos.envios.length === 1 && l[5].datos.per_page === '5',
+       'una sola guía, y la lista con 5 filas (gasta lo mínimo)');
+    ok(P.sondas({}, {guia: '12', codigo: 'x'}).length === 2, 'una guía mal escrita no se manda');
+    const lote = P.medida('trackLote', {ok: true, json: {results: [{numero: '102891097', estado: 'En destino'}]}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]});
+    ok(lote.ok && lote.traduce === true, 'el lote se reconoce si vuelve un resultado por guía');
+    ok(P.medida('trackLote', {ok: true, json: {nada: 1}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]}).traduce === false, 'y avisa si no');
+    ok(P.medida('trackingList', {ok: true, json: {data: [{numero: '1'}]}}).traduce === true && P.medida('trackingList', {ok: true, json: {}}).traduce === false,
+       'la lista se reconoce si trae filas');
+    const c = E.leerReal('panel/shalom/shalom-cuenta.js');
+    ok(/Shalom\.medir\(muestra && \(muestra\.trackingOrderNumber \|\| muestra\.shalomGuia\)/.test(c), 'el panel usa la guía de un pedido de Shalom que ya tengas');
+    ok(/shalomPuerta\.medida\(lista\[i\]\.de, r6, lista\[i\]\.datos\)/.test(E.leer('functions/index.js')), 'el servidor pasa la guía a la medida');
+  }
+
   bloque('«Medir la API» en Configuración');
   {
     const c = E.leerReal('panel/shalom/shalom-cuenta.js');
-    ok(/class="medir-api" onclick="cuentaShalomMedir\(\)"/.test(c) && /Shalom\.medir\(\)/.test(c), 'botón en Configuración → Shalom');
+    ok(/class="medir-api" onclick="cuentaShalomMedir\(\)"/.test(c) && /await Shalom\.medir\(/.test(c), 'botón en Configuración → Shalom');
     ok(/escH\(txt\)/.test(c), 'el resultado se escapa antes de mostrarlo');
-    ok(/medir: function \(\) \{ return _pedir\(\{op: 'medirApi'\}\); \}/.test(E.leerReal('panel/shalom/shalom.js')), 'pide la operación al servidor');
+    ok(/return _pedir\(\{op: 'medirApi', datos: d\}\);/.test(E.leerReal('panel/shalom/shalom.js')), 'pide la operación al servidor');
     const vm = require('vm');
     const ctx = vm.createContext({window: {}, Shalom: {textoMotivo: (x) => 'motivo ' + x}});
     vm.runInContext(c.slice(c.indexOf('function _medidaTexto'), c.indexOf('async function cuentaShalomMedir')) + ';this.f=_medidaTexto;', ctx);
@@ -103,5 +120,40 @@ module.exports = async ({bloque, ok}) => {
     const k = await C.conectar(deps, {usuario: 'demo@ejemplo.pe', clave: 'x', idGuardado: 'vieja-12345678'});
     ok(k.ok && k.id === 'nueva-1234' && v.crear === 1 && v.entrar === 1 && v.id === 'nueva-1234', 'crea una, entra y guarda el id nuevo');
     ok(!/shalom-api\.lat/.test(E.leer('functions/cuentaShalom.js')), 'los mensajes ya no nombran la API anterior');
+  }
+  bloque('Rastreo nuevo: casos de borde');
+  {
+    const tt = P.traducirTrack;
+    ok(tt({estado: 'En tránsito', etapas: {origen: {fecha: 'a'}, destino: {fecha: 'b'}}}).estado === 'En destino',
+       '⚠️ si las etapas ya muestran destino, un texto más atrasado no hace retroceder');
+    ok(tt({estado: 'En destino', entregado: 'false', ultima_fecha: 'u', etapas: {}}).estado === 'En destino',
+       'entregado en TEXTO «false» no marca entregado');
+    ok(tt({success: false, estado: 'En destino', etapas: {destino: {fecha: 'x'}}}).motivo === 'NO_ENCONTRADO',
+       'success:false manda aunque traiga un estado');
+    ok(tt({estado: 'En destino', orden: {destinatario: {nombre: 'Ana'}}, etapas: {destino: {fecha: 'x'}}}).recibio === null,
+       'antes de entregar no hay «quién recibió», aunque la orden traiga destinatario');
+    ok(tt({estado: 'Entregado', entregado: true, orden: {destinatario: {nombre: 'Ana', documento: '1'}}, etapas: {entregado: {fecha: 'x'}}}).recibio.nombre === 'Ana',
+       'y al entregar sí');
+    const env = [{numero: '102891097', codigo: 'WJ3C'}];
+    ok(P.partirLote([{status: 404}], env)[0].motivo === 'NO_ENCONTRADO', 'un resultado con status 404 y sin texto de error también falla');
+    ok(P.ultimaPagina({meta: {last_page: 0}}) === 1, 'una última página 0 se toma como 1');
+    ok(P.deSeguimientoPro([{numero: '100000001', entregado: true}], '100000001').estado === 'Entregado', 'entregado:true en la lista nueva = Entregado');
+    const idx = E.leer('functions/index.js');
+    ok(/if \(rl && \(rl\.motivo === "PUERTA_CERRADA" \|\| rl\.motivo === "APAGADA"\)\) \{\s*cortado = rl\.motivo;\s*break;/.test(idx),
+       'si la puerta se cierra o está apagada, el lote para y no sigue gastando');
+  }
+
+  bloque('Webhook nuevo: códigos y repetidos');
+  {
+    const A = require('../functions/avisosShalom.js');
+    const ev = (code) => ({event: 'tracking.status_changed', data: {orderNumber: '102891097', orderCode: 'WJ3C', status: 'x', statusCode: code, statusAt: '2026-12-04T14:15:00+00:00'}});
+    ok(A.leer(ev('IN_ORIGIN')).res.estado === 'En origen' && A.leer(ev('AT_ORIGIN')).res.pasos === 0 && A.leer(ev('IN_DELIVERY')).res.estado === 'En reparto',
+       'acepta las variantes de código de origen y reparto');
+    ok(A.leer(ev('AT_DESTINATION')).res.estado === 'En destino' && A.leer(ev('AT_DESTINATION')).codigo === 'WJ3C', 'el ejemplo de la documentación se aplica');
+    ok(A.idDelEvento({'x-shalom-event-id': 'tracking.status_changed:abc123:2'}, {}) === 'ev_tracking_status_changed_abc123_2', 'el id del evento sale de la cabecera');
+    ok(A.idDelEvento({}, {eventId: 'tracking.status_changed:abc123:2'}) === 'ev_tracking_status_changed_abc123_2', 'o del cuerpo');
+    ok(A.idDelEvento({'x-shalom-event-id': '../../x y'}, {}) === '' && A.idDelEvento({}, {eventId: 'corto'}) === '' && A.idDelEvento(null, null) === '',
+       'un id raro o corto no se usa (cae a la firma)');
+    ok(A.idDelEvento({'x-shalom-event-id': ['tracking.a:b:1', 'otro']}, {}) === 'ev_tracking_a_b_1', 'si la cabecera viene repetida, toma la primera');
   }
 };

@@ -139,7 +139,11 @@ async function cuentaShalomMedir(){
   sal.style.display = 'block';
   sal.innerHTML = '<div class="medir-espera">Midiendo… (solo nombres de campos, ningún dato)</div>';
   let r = null;
-  try{ r = await Shalom.medir(); }catch(e){ r = null; }
+  const muestra = ((window.S && S.shipments) || []).find(function(x){
+    return x && /SHALOM/i.test(String(x.courier || '')) && (x.trackingOrderNumber || x.shalomGuia) && (x.trackingOrderCode || x.shalomCodigo);
+  });
+  try{ r = await Shalom.medir(muestra && (muestra.trackingOrderNumber || muestra.shalomGuia),
+    muestra && (muestra.trackingOrderCode || muestra.shalomCodigo)); }catch(e){ r = null; }
   const txt = _medidaTexto(r);
   sal.innerHTML = '<textarea class="fi medir-salida" readonly aria-label="Resultado de la medición">' + escH(txt) + '</textarea>' +
     '<button type="button" class="medir-api" onclick="copiarMedida()">📋 Copiar para enviar</button>';
