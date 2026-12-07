@@ -15,6 +15,7 @@ html[data-estilo="clasico"][data-modo="oscuro"] .ic::before{content:attr(data-e)
 html[data-estilo="clasico"][data-modo="oscuro"] #sPend+.stat-l::before{content:"\1F7E1  " / ""}
 html[data-estilo="clasico"][data-modo="oscuro"] #sEnv+.stat-l::before{content:"\1F535  " / ""}
 html[data-estilo="clasico"][data-modo="oscuro"] #sEnt+.stat-l::before{content:"\2705  " / ""}
+html[data-estilo="clasico"][data-modo="oscuro"] .tema-sel button[aria-pressed="true"]{background:var(--blue-fill);color:#fff}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr{background:var(--bg2);border-bottom:1px solid var(--bd)}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr-logo{background:linear-gradient(135deg,var(--green),#1a7f37);color:#fff}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr-badge{background:#1a3a6b;border:1px solid var(--blue);color:var(--blue)}

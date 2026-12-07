@@ -24,9 +24,9 @@ function _doOpenStatus(id){
     const canJump=all[curIdx]==='NUEVO PEDIDO' && st==='POR ALISTAR';
     const libre=curIdx<0;
     const ok=libre||canFwd||canBck||canJump;
-    return`<button class="sopt ${stSoptClass(st)}"
+    return`<button class="sopt ${stSoptClass(st)}${isCur?' sopt-actual':''}"
       style="
-        ${isCur?'border-width:3px;opacity:1;filter:brightness(1.3);box-shadow:0 0 0 3px rgba(255,255,255,.1)':''}
+        ${isCur?'opacity:1':''}
         ${!isCur&&!ok?'opacity:.2;cursor:not-allowed':''}
         ${!isCur&&ok?'opacity:.65':''}
       "

@@ -55,6 +55,9 @@ traduce (`MOVIDOS`).
 | `datos/estado.js` | `S`, guardar, sucios, mezcla con la nube, `_initFirebase` | index.html |
 | `pantalla/navegacion.js` | avisos, velo «sincronizando», pestañas, ventanas | index.html |
 | `pantalla/lista.js` | estadísticas, búsqueda, chips, tarjetas, selección | index.html |
+| `pantalla/tema.js` | tema (Automático / Oscuro / Claro) y estilo (Clásico / Total); marca `data-modo` y `data-estilo` antes de pintar | index.html |
+| `pantalla/tema.css` | paleta en tokens (claro y oscuro del estilo Total) | index.html |
+| `pantalla/clasico.css` | oscuro del estilo Clásico (el de por defecto): paleta y colores de antes del rediseño y emojis. **Generado** con `python3 herramientas/clasico.py` desde la versión `7b12785` y `herramientas/clasico-paleta.css`; no se edita a mano | index.html |
 | `shalom/shalom-ajustes.js` | Shalom en Config: barrido, puerta, seguimiento, cuentas | index.html |
 | `config/recursos-ui.js` | pantalla del centro de recursos | index.html |
 | `pantalla/acciones.js` | resaltar, pegar, copiar, dictado, mensajes rápidos | index.html |

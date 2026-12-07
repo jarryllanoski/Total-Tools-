@@ -154,6 +154,10 @@ module.exports = async ({bloque: b, ok}) => {
        /\.ic::before\{content:attr\(data-e\) "\\FE0F"\}/.test(c), 'emojis de colores en el oscuro clásico (el emoji original de cada ícono)');
     ok(/#sPend\+\.stat-l::before\{content:"\\1F7E1  " \/ ""\}/.test(c) && /#sEnt\+\.stat-l::before/.test(c), 'y los puntos de color junto a los números, como antes (sin que el lector de pantalla los lea)');
     ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(c), 'sin emojis escritos en el código: se usan sus códigos');
+    ok(/\.tema-sel button\[aria-pressed="true"\]\{background:var\(--blue-fill\);color:#fff\}/.test(c), 'en Apariencia, la opción elegida se ve (azul) en el oscuro clásico');
+    const ep = E.leerReal('panel/pedidos/estados-papelera.js');
+    ok(/\$\{isCur\?' sopt-actual':''\}/.test(ep) && !/brightness\(1\.3\)/.test(ep) && /\.sopt\.sopt-actual\{border-width:3px;border-color:var\(--accion\)/.test(E.leerReal('panel.css')),
+       '⚠️ la etiqueta actual se marca con el color de acción (antes, en claro, su borde desaparecía)');
     const pares = [['texto', 'fondo', 7], ['texto', 'superficie', 7], ['texto-2', 'superficie', 4.5], ['texto-2', 'fondo', 4.5],
       ['accion-texto', 'superficie', 4.5], ['sobre-accion', 'accion', 4.5], ['peligro-texto', 'superficie', 4.5]];
     pares.forEach(([x, y, min]) => {
