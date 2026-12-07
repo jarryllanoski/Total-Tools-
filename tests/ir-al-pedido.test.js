@@ -75,8 +75,8 @@ module.exports = async ({bloque, ok}) => {
   {
     const iR = sinCom.indexOf('function _renderAhora');
     const ra = sinCom.slice(iR, sinCom.indexOf('function escH', iR));
-    const pinta = ra.indexOf('area.innerHTML=');
-    const scroll = ra.indexOf('_scrollPendiente');
+    const pinta = ra.indexOf('area.innerHTML=Object.entries');
+    const scroll = ra.indexOf('if(_scrollPendiente)');
     ok(pinta > 0 && scroll > pinta,
        '⚠️ se desplaza DESPUES de escribir las tarjetas. Antes se hacia ' +
        'antes, dentro de la lista vieja, y la posicion acababa apuntando a ' +

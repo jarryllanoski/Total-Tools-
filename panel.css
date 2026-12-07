@@ -199,7 +199,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:400;align-items:flex-end;justify-content:center}
 .overlay.open{display:flex}
-.sheet{background:var(--bg2);border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:480px;border:1px solid var(--bd);animation:up .2s ease;max-height:90vh;overflow-y:auto}
+.sheet{background:var(--bg2);border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:480px;border:1px solid var(--bd);animation:up var(--t-lento) var(--curva-entra);max-height:90vh;overflow-y:auto}
+.overlay.open{animation:velo var(--t-medio) var(--curva)}
+@keyframes velo{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .sheet-handle{width:36px;height:4px;background:var(--bd);border-radius:2px;margin:0 auto 14px}
 .sheet-title{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:14px}
@@ -573,3 +575,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .paleta-item kbd{font:inherit;font-size:11px;color:var(--texto-2);border:1px solid var(--borde-fuerte);border-radius:6px;padding:1px 6px}
 .paleta-vacio{padding:18px;text-align:center;color:var(--texto-2);font-size:13px}
 .paleta-pie{padding:8px 14px;border-top:1px solid var(--borde);font-size:11px;color:var(--texto-3)}
+
+.card.entra{animation:cardEntra var(--t-medio) var(--curva-entra) both}
+@keyframes cardEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mas-tanda{display:flex;justify-content:center;padding:14px 0 4px}
+.siluetas{padding:8px 0}
+.silueta{padding:14px;border-bottom:1px solid var(--borde)}
+.silueta i{display:block;height:12px;border-radius:6px;background:var(--superficie-2);margin:8px 0;animation:siluetaLatido 1.2s ease-in-out infinite}
+.silueta i:nth-child(1){width:45%;height:14px}
+.silueta i:nth-child(2){width:75%}
+.silueta i:nth-child(3){width:30%}
+@keyframes siluetaLatido{0%,100%{opacity:1}50%{opacity:.45}}

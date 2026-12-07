@@ -323,6 +323,51 @@ function visibleShipments(){
 }
 
 let _renderPedido = false;
+const TANDA=50;
+let _limite=TANDA;
+let _firmaAnterior='';
+let _pintadas=new Set();
+let _esperaNube=null;
+let _observaMas=null;
+function _firmaVista(){
+  const at=(typeof Atencion!=='undefined'&&Atencion.activo())||'';
+  const q=(typeof document!=='undefined'&&$('fSearch'))?$('fSearch').value.trim().toLowerCase():'';
+  return JSON.stringify([_filt,q,_advActive?_adv:0,at,(_qrMove.on&&_qrMove.shown)||'']);
+}
+function _tanda(data,limite,pendiente){
+  let tope=Math.max(TANDA,limite|0);
+  if(pendiente){
+    const i=data.findIndex(x=>x&&x.id===pendiente);
+    if(i>=tope) tope=Math.ceil((i+1)/TANDA)*TANDA;
+  }
+  return {mostrar:data.slice(0,tope),limite:tope,quedan:Math.max(0,data.length-tope)};
+}
+function verMas(){ _limite+=TANDA; renderYa(); }
+function _pieMas(quedan){
+  if(!quedan) return '';
+  return `<div class="mas-tanda" id="masTanda"><button class="tb-btn" onclick="verMas()">Ver ${Math.min(quedan,TANDA)} más · quedan ${quedan}</button></div>`;
+}
+function _vigilarMas(area){
+  if(_observaMas){ _observaMas.disconnect(); _observaMas=null; }
+  const el=area.querySelector('#masTanda');
+  if(!el||typeof IntersectionObserver==='undefined') return;
+  _observaMas=new IntersectionObserver((e)=>{ if(e.some(x=>x.isIntersecting)){ _observaMas.disconnect(); _observaMas=null; verMas(); } },{rootMargin:'600px 0px'});
+  _observaMas.observe(el);
+}
+function _marcarNuevas(area){
+  const antes=_pintadas;
+  const ahora=new Set();
+  area.querySelectorAll('.card[data-id]').forEach(c=>{
+    const id=c.getAttribute('data-id');
+    ahora.add(id);
+    if(antes.size&&!antes.has(id)) c.classList.add('entra');
+  });
+  _pintadas=ahora;
+}
+function _siluetas(){
+  const una='<div class="silueta" aria-hidden="true"><i></i><i></i><i></i></div>';
+  return `<div class="siluetas" role="status" aria-label="Cargando pedidos">${una}${una}${una}</div>`;
+}
 
 let _pedidoMarcado = '';
 let _scrollPendiente = '';
@@ -366,9 +411,20 @@ function _renderAhora(){
   if(_qrMove.on && _qrMove.shown){
     data = data.filter(x=>x.id===_qrMove.shown);
   }
+  const firma=_firmaVista();
+  if(firma!==_firmaAnterior){ _firmaAnterior=firma; _limite=TANDA; _pintadas=new Set(); }
+  const tanda=_tanda(data,_limite,_scrollPendiente);
+  _limite=tanda.limite;
+  const totales={};
+  data.forEach(x=>{const k=_txtOrden(x.courier);totales[k]=(totales[k]||0)+1});
   const groups={};
-  data.forEach(x=>{const k=_txtOrden(x.courier);if(!groups[k])groups[k]=[];groups[k].push(x)});
+  tanda.mostrar.forEach(x=>{const k=_txtOrden(x.courier);if(!groups[k])groups[k]=[];groups[k].push(x)});
   const area=$('cardsArea');
+  if(!data.length && !S.shipments.length && !window._nubeLista && _esperaNube!=='vencida'){
+    area.innerHTML=_siluetas();
+    if(!_esperaNube) _esperaNube=setTimeout(()=>{ _esperaNube='vencida'; render(); },8000);
+    return;
+  }
   if(!data.length){
     const fin = _soloActivos()
       ? S.shipments.filter(x=>x.status==='FINALIZADO').length : 0;
@@ -392,9 +448,11 @@ function _renderAhora(){
     : '';
   area.innerHTML=Object.entries(groups).map(([courier,items])=>`
     <div class="cgroup">
-      <div class="cgroup-hdr"><div class="cgroup-bar"></div><span>${_courierIcon(courier)}</span><div class="cgroup-name">${escH(courier||'Sin courier')}</div><div class="cgroup-spacer"></div><button class="cgroup-btn" title="Imprimir ${escH(courier)}" onclick="printGroup('${escJs(courier)}')">🖨️</button><div class="cgroup-spacer"></div><div class="cgroup-actions"><button class="cgroup-btn" title="Tarjeta anterior" onclick="scrollCard(-1)">▲</button><button class="cgroup-btn" title="Tarjeta siguiente" onclick="scrollCard(1)">▼</button></div><div class="cgroup-cnt">${items.length}</div></div>
+      <div class="cgroup-hdr"><div class="cgroup-bar"></div><span>${_courierIcon(courier)}</span><div class="cgroup-name">${escH(courier||'Sin courier')}</div><div class="cgroup-spacer"></div><button class="cgroup-btn" title="Imprimir ${escH(courier)}" onclick="printGroup('${escJs(courier)}')">🖨️</button><div class="cgroup-spacer"></div><div class="cgroup-actions"><button class="cgroup-btn" title="Tarjeta anterior" onclick="scrollCard(-1)">▲</button><button class="cgroup-btn" title="Tarjeta siguiente" onclick="scrollCard(1)">▼</button></div><div class="cgroup-cnt">${totales[courier]}</div></div>
       ${items.map(s=>cardHTML(s)).join('')}
-    </div>`).join('') + _pieOcultos;
+    </div>`).join('') + _pieMas(tanda.quedan) + _pieOcultos;
+  _marcarNuevas(area);
+  _vigilarMas(area);
 
   if(_scrollPendiente){
     const _c = area.querySelector('.card[data-id="' +
