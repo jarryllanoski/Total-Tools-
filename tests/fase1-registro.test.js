@@ -219,11 +219,32 @@ module.exports = async ({bloque, ok}) => {
        P.PERMITIDAS.borrarPendiente.metodo === 'DELETE', 'borrar es solo del servidor (el navegador no lo alcanza)');
     const fetchReal = global.fetch; let pedido = null;
     global.fetch = async (url, o) => { pedido = o; return {ok: true, status: 200, text: async () => '{"success":true}'}; };
-    try { await P.llamar('borrarPendiente', 'sk_prueba', {instanceId: 'abc', guia: '103100000', otro: 'x'}); } finally { global.fetch = fetchReal; }
-    ok(pedido && pedido.method === 'DELETE' && pedido.body === '{"instanceId":"abc","guia":"103100000"}',
-       'DELETE con cuerpo, y solo instanceId y guia');
+    try { await P.llamar('borrarPendiente', 'sk_prueba', {instanceId: 'abc', guias: ['103100000'], simular: true, todos: true, otro: 'x'}); } finally { global.fetch = fetchReal; }
+    ok(pedido && pedido.method === 'DELETE' && pedido.body === '{"instanceId":"abc","guias":["103100000"],"simular":true}',
+       'DELETE con cuerpo: instanceId, guias y simular — «todos» nunca sale');
     const srv = E.leer('functions/index.js');
-    ok(/borrarPendiente: \(guia\) => _porLaPuerta\("borrarPendiente", \{/.test(srv), 'el servidor se lo da a orquestar');
+    ok(/borrarPendiente: \(guia\) => shalomPuerta\.borrarSeguro\(/.test(srv), 'el servidor se lo da a orquestar, por el borrado seguro');
+    {
+    const pasos = [];
+    const llamarB = (resps) => async (c) => { pasos.push(c.simular); return resps.shift(); };
+    let rb = await P.borrarSeguro(llamarB([{ok: true, json: {eliminados: ['103100000']}}, {ok: true, json: {eliminados: [{guia: '103100000'}]}}]), 'abc', '103100000');
+    ok(rb.ok === true && pasos.join() === 'true,false', '⚠️ primero simula y recién después borra de verdad');
+    pasos.length = 0;
+    rb = await P.borrarSeguro(llamarB([{ok: true, json: {no_encontrados: ['103100000']}}]), 'abc', '103100000');
+    ok(rb.motivo === 'NO_ENCONTRADO' && pasos.join() === 'true', 'si la simulación dice que no está pendiente, no se borra nada');
+    pasos.length = 0;
+    rb = await P.borrarSeguro(llamarB([{ok: true, json: {raro: 1}}]), 'abc', '103100000');
+    ok(rb.motivo === 'FORMATO_DESCONOCIDO' && pasos.join() === 'true', 'si la simulación no se entiende, tampoco se borra');
+    pasos.length = 0;
+    rb = await P.borrarSeguro(llamarB([{ok: false, motivo: 'SIN_RED'}]), 'abc', '103100000');
+    ok(rb.motivo === 'SIN_RED' && pasos.length === 1, 'si la simulación falla, se para');
+    pasos.length = 0;
+    rb = await P.borrarSeguro(llamarB([]), 'abc', '12');
+    ok(rb.motivo === 'SIN_DATO' && pasos.length === 0, 'una guía mal escrita no llama a nada');
+    pasos.length = 0;
+    rb = await P.borrarSeguro(llamarB([{ok: true, json: {eliminados: ['103100000']}}, {ok: true, json: {no_eliminados: ['103100000']}}]), 'abc', '103100000');
+    ok(rb.ok === false && rb.motivo === 'ERROR_SHALOM', 'si Shalom no pudo borrarla, se dice (no «borrada»)');
+    }
     const reg = E.leer('panel/shalom/shalom-registro.js');
     ok(/la guía vencida se borró de tu Shalom Pro/.test(reg) && /bórrala en pro\.shalom\.pe/.test(reg), 'el panel dice que paso');
   }

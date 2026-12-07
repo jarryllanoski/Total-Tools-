@@ -216,7 +216,7 @@
           (d.quote !== undefined ? d.quote :
             (j.costo !== undefined ? j.costo : d.costo)));
     return {
-      guia: buscar(["guia", "orderNumber", "tracking_number",
+      guia: buscar(["guia", "numero", "orderNumber", "tracking_number",
         "service_order_guia_empresarial"]),
       codigo: buscar(["codigo", "orderCode", "tracking_code",
         "code_service_order_empresarial"]),
@@ -263,9 +263,12 @@
       if (fuera.length && fuera.indexOf(_txt(x.service_order_guia_empresarial ||
           x.guia || x.orderNumber)) >= 0) return false;
       const est = (x.destination_station && typeof x.destination_station ===
-        "object") ? x.destination_station : {};
-      return _dig(x.code_val) === clave &&
-        parseInt(est.ter_id, 10) === destino;
+        "object") ? x.destination_station :
+        ((x.destino && typeof x.destino === "object") ? x.destino : {});
+      const dest = est.ter_id !== undefined ? est.ter_id :
+        (x.destino_id !== undefined ? x.destino_id : x.destino);
+      return _dig(x.code_val !== undefined ? x.code_val : x.clave) === clave &&
+        parseInt(dest, 10) === destino;
     });
     return casan.length === 1 ? casan[0] : null;
   }

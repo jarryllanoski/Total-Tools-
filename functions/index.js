@@ -153,7 +153,7 @@ async function _esPendiente(guia, memo) {
       const id = (cfg.shalomInstancia && cfg.shalomInstancia.id) || "";
       if (id) {
         const pr = await _porLaPuerta("pendientes", {instanceId: id});
-        m.lista = (pr && pr.ok && pr.json) || null;
+        m.lista = (pr && pr.ok) ? shalomPuerta.listaPendientes(pr.json) : null;
       }
     } catch (e) {
       console.warn("pendientes:", e && e.message);
@@ -648,7 +648,7 @@ async function handleReniec(req, res) {
     try {
       return reniecPublico.resultado(
           await shalomPuerta.llamar("dni", SHALOM_API_KEY.value(), {dni: dni}),
-          (j) => shalomPuerta.traducir("dni", j));
+          (j) => shalomPuerta.traducirCon("dni", j, {dni: dni}));
     } catch (e) {
       console.error("reniec: llamada falló:", e && e.message);
       return {ok: false, motivo: "SIN_RED"};
@@ -1941,12 +1941,13 @@ exports.shalomPuerta = onRequest(
               const pr = await _porLaPuerta("pendientes", {
                 instanceId: (cfgDoc.shalomInstancia &&
                   cfgDoc.shalomInstancia.id) || ""});
-              return (pr && pr.ok && pr.json) || null;
+              return (pr && pr.ok) ? shalomPuerta.listaPendientes(pr.json) :
+                null;
             },
-            borrarPendiente: (guia) => _porLaPuerta("borrarPendiente", {
-              instanceId: (cfgDoc.shalomInstancia &&
-                cfgDoc.shalomInstancia.id) || "",
-              guia: guia}),
+            borrarPendiente: (guia) => shalomPuerta.borrarSeguro(
+                (c) => _porLaPuerta("borrarPendiente", c),
+                (cfgDoc.shalomInstancia && cfgDoc.shalomInstancia.id) || "",
+                guia),
             guardar: (campos) => ref.set(_conMts(campos), {merge: true}),
             rastrear: async (guia, codigo) => {
               const rt = await _porLaPuerta("track",
@@ -2190,7 +2191,8 @@ exports.shalomPuerta = onRequest(
             forma: shalomPuerta.forma(r.json)});
           return;
         }
-        res.status(200).json(shalomPuerta.traducir(destino, r.json));
+        res.status(200).json(
+            shalomPuerta.traducirCon(destino, r.json, paso.datos));
       } catch (e) {
         console.error("shalomPuerta error:", e);
         res.status(200).json({

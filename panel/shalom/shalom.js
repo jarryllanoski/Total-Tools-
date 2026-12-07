@@ -118,9 +118,10 @@
 
     validar: function () { return _pedir({op: 'validate'}); },
 
-    medir: function (guia, codigo) {
+    medir: function (guia, codigo, dni) {
       var d = {};
       if (guia && codigo) { d.guia = String(guia).trim(); d.codigo = String(codigo).trim(); }
+      if (dni) d.dni = String(dni).replace(/\D/g, '');
       return _pedir({op: 'medirApi', datos: d});
     },
 

@@ -16,9 +16,12 @@ const PERMITIDAS = {
   instanceList: {metodo: "GET", ruta: "/instance/list", soloServidor: true},
   instanceMe: {metodo: "GET", ruta: "/instance/me", soloServidor: true,
     consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/}},
-  agencies: {metodo: "GET", ruta: "/public/agencies", publico: true},
-  dni: {metodo: "GET", ruta: "/account/dni/{dni}",
-    rutaParam: {dni: /^[0-9]{8}$/}},
+  agencies: {metodo: "GET", ruta: "/agencies",
+    consulta: {q: /^[A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .-]{1,60}$/}},
+  dni: {metodo: "POST", ruta: "/account/person/search",
+    renombrar: {dni: "documento"}, fijos: {tipo_documento: "DNI"},
+    cuerpoForma: {documento: /^[0-9]{8}$/},
+    cuerpoCampos: ["documento", "tipo_documento"]},
   instanceLogin: {metodo: "POST", ruta: "/instance/login",
     soloServidor: true,
     cuerpoCampos: ["instanceId", "username", "password"]},
@@ -29,9 +32,13 @@ const PERMITIDAS = {
       "firstname", "lastname", "phone", "content", "cantidad", "clave",
       "declaracion_jurada"]},
   pendientes: {metodo: "POST", ruta: "/account/pending-shipments",
-    soloServidor: true, cuerpoCampos: ["instanceId"]},
+    soloServidor: true, fijos: {todas: true, completo: true},
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{1,64}$/},
+    cuerpoCampos: ["instanceId", "todas", "completo"]},
   borrarPendiente: {metodo: "DELETE", ruta: "/account/pending-shipments",
-    soloServidor: true, cuerpoCampos: ["instanceId", "guia"]},
+    soloServidor: true,
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{1,64}$/},
+    cuerpoCampos: ["instanceId", "guias", "simular"]},
   suscribir: {metodo: "POST", ruta: "/tracking/subscriptions",
     soloServidor: true, cuerpoCampos: ["orderNumber", "orderCode"]},
   avisosConfigurar: {metodo: "PUT", ruta: "/webhooks", soloServidor: true,
@@ -151,6 +158,9 @@ function filtrarCuerpo(def, cuerpo) {
   if (!def.cuerpoCampos) return cuerpo || {};
   const crudo = (cuerpo && typeof cuerpo === "object") ? cuerpo : {};
   const dentro = Object.assign({}, crudo);
+  Object.keys(def.fijos || {}).forEach((k) => {
+    dentro[k] = def.fijos[k];
+  });
   Object.keys(def.renombrar || {}).forEach((viejo) => {
     if (Object.prototype.hasOwnProperty.call(crudo, viejo) &&
         !Object.prototype.hasOwnProperty.call(crudo, def.renombrar[viejo])) {
@@ -167,24 +177,11 @@ function filtrarCuerpo(def, cuerpo) {
 async function llamar(op, clave, cuerpo) {
   const def = PERMITIDAS[op];
   if (!def) return {ok: false, motivo: "NO_PERMITIDO"};
-  if (!clave && !def.publico) {
+  if (!clave) {
     return {ok: false, motivo: "BLOQUEADO", detalle: "sin clave"};
   }
 
   let ruta = def.ruta;
-  if (def.rutaParam) {
-    const claves = Object.keys(def.rutaParam);
-    for (let i = 0; i < claves.length; i++) {
-      const k = claves[i];
-      const dato = (cuerpo && cuerpo[k] !== undefined && cuerpo[k] !== null) ?
-        String(cuerpo[k]).trim() : "";
-      if (!def.rutaParam[k].test(dato)) {
-        return {ok: false, motivo: "SIN_DATO",
-          detalle: sanear("el parametro '" + k + "' no tiene la forma pedida")};
-      }
-      ruta = ruta.split("{" + k + "}").join(dato);
-    }
-  }
   if (def.consulta) {
     const qs = [];
     const ks = Object.keys(def.consulta);
@@ -204,12 +201,24 @@ async function llamar(op, clave, cuerpo) {
   if (ruta.indexOf("{") >= 0 || ruta.indexOf("}") >= 0) {
     return {ok: false, motivo: "SIN_DATO", detalle: "ruta incompleta"};
   }
+  if (def.cuerpoForma) {
+    const listo = filtrarCuerpo(def, cuerpo);
+    const ks = Object.keys(def.cuerpoForma);
+    for (let i = 0; i < ks.length; i++) {
+      const v = listo[ks[i]];
+      if (v === undefined || v === null ||
+          !def.cuerpoForma[ks[i]].test(String(v).trim())) {
+        return {ok: false, motivo: "SIN_DATO",
+          detalle: sanear("el dato '" + ks[i] + "' no tiene la forma pedida")};
+      }
+    }
+  }
 
   let r;
   try {
     const opciones = {
       method: def.metodo,
-      headers: def.publico ? {} : {"x-api-key": clave},
+      headers: {"x-api-key": clave},
       signal: AbortSignal.timeout(TIEMPO_MAX_MS),
     };
     if (def.metodo !== "GET") {
@@ -639,37 +648,55 @@ function _txt(v) {
   return "";
 }
 
+function _listaDe(j, nombres) {
+  if (Array.isArray(j)) return j;
+  if (!j || typeof j !== "object") return null;
+  for (let i = 0; i < nombres.length; i++) {
+    const v = j[nombres[i]];
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      for (let k = 0; k < nombres.length; k++) {
+        if (Array.isArray(v[nombres[k]])) return v[nombres[k]];
+      }
+    }
+  }
+  return null;
+}
+
 function traducirAgencias(j) {
   const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
-  if (!j || typeof j !== "object" || Array.isArray(j)) return raro;
-  if (j.success !== true) return raro;
-  if (!Array.isArray(j.data)) return raro;
+  if (!j || typeof j !== "object") return raro;
+  if (j.success === false) return raro;
+  const lista = _listaDe(j, ["data", "agencias", "agencies", "items",
+    "results", "resultados"]);
+  if (!lista) return raro;
+  const t = (a, ks) => _txt(_primero(a, ks));
 
   const agencias = [];
   let sinId = 0;
-  j.data.forEach((a) => {
+  lista.forEach((a) => {
     if (!a || typeof a !== "object" || Array.isArray(a)) {
       sinId++;
       return;
     }
-    const id = _txt(a.ter_id);
+    const id = t(a, ["ter_id", "terId", "id", "agencia_id", "agenciaId"]);
     if (!id) {
       sinId++;
       return;
     }
     agencias.push({
       ter_id: id,
-      nombre: _txt(a.nombre) || _txt(a.lugar_over),
-      departamento: _txt(a.departamento),
-      provincia: _txt(a.provincia),
-      distrito: _txt(a.zona) || _txt(a.ter_zona),
-      direccion: _txt(a.direccion),
-      referencia: "",
-      telefono: _txt(a.telefono),
-      horario: _txt(a.hora_atencion),
-      horarioDom: "",
-      latitud: _txt(a.latitud),
-      longitud: _txt(a.longitud),
+      nombre: t(a, ["nombre", "name"]) || t(a, ["lugar_over", "lugar"]),
+      departamento: t(a, ["departamento", "department"]),
+      provincia: t(a, ["provincia", "province"]),
+      distrito: t(a, ["zona", "distrito", "district"]) || t(a, ["ter_zona"]),
+      direccion: t(a, ["direccion", "address"]),
+      referencia: t(a, ["referencia", "reference"]),
+      telefono: t(a, ["telefono", "phone"]),
+      horario: t(a, ["hora_atencion", "horario", "schedule"]),
+      horarioDom: t(a, ["hora_atencion_domingo", "horario_domingo"]),
+      latitud: t(a, ["latitud", "lat", "latitude"]),
+      longitud: t(a, ["longitud", "lng", "lon", "longitude"]),
     });
   });
 
@@ -681,24 +708,98 @@ function traducirAgencias(j) {
 function traducirDni(j) {
   const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
   if (!j || typeof j !== "object" || Array.isArray(j)) return raro;
-  if (j.success !== true) return raro;
-  const d = j.data;
-  if (!d || typeof d !== "object" || Array.isArray(d)) return raro;
+  if (j.success === false || j.found === false) {
+    return {ok: false, motivo: "NO_ENCONTRADO",
+      detalle: sanear(_primero(j, ["message", "mensaje", "error"]))};
+  }
+  const cands = [j.data, j.persona, j.person, j.result, j];
+  let d = null;
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i];
+    if (c && typeof c === "object" && !Array.isArray(c) &&
+        typeof _primero(c, ["nombres", "names", "nombre", "first_name"]) ===
+          "string") {
+      d = c;
+      break;
+    }
+  }
+  if (!d) return raro;
   const txt = (x) => (typeof x === "string" ? x.trim() : "");
-  const nombres = txt(d.nombres);
+  const nombres = txt(_primero(d, ["nombres", "names", "nombre",
+    "first_name"]));
   if (!nombres) return raro;
-  const pat = txt(d.apellidoPaterno);
-  const mat = txt(d.apellidoMaterno);
+  const pat = txt(_primero(d, ["apellidoPaterno", "apellido_paterno",
+    "apePaterno", "ape_paterno", "paternal_surname", "first_last_name"]));
+  const mat = txt(_primero(d, ["apellidoMaterno", "apellido_materno",
+    "apeMaterno", "ape_materno", "maternal_surname", "second_last_name"]));
   return {
     ok: true,
     persona: {
-      dni: txt(d.dni),
+      dni: txt(String(_primero(d, ["dni", "documento", "numero",
+        "document_number", "numeroDocumento"]) || "")),
       nombres: nombres,
       apePaterno: pat,
       apeMaterno: mat,
       completo: [nombres, pat, mat].filter(Boolean).join(" "),
     },
   };
+}
+
+function listaPendientes(j) {
+  return _listaDe(j, ["items", "data", "pendientes", "envios", "shipments",
+    "results"]) || [];
+}
+
+function resultadoBorrado(j, guia) {
+  const g = String(guia || "").replace(/\D/g, "");
+  const tiene = (ks) => {
+    const l = _listaDe(j, ks) || [];
+    return l.some((x) => String(x && typeof x === "object" ?
+      (_primero(x, ["guia", "numero", "service_order_guia_empresarial",
+        "orderNumber"]) || "") : x).replace(/\D/g, "") === g);
+  };
+  if (!g || !j || typeof j !== "object") {
+    return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+  }
+  if (tiene(["no_encontrados", "noEncontrados", "not_found"])) {
+    return {ok: false, motivo: "NO_ENCONTRADO"};
+  }
+  if (tiene(["no_eliminados", "noEliminados", "fallidos", "failed"])) {
+    return {ok: false, motivo: "ERROR_SHALOM"};
+  }
+  if (tiene(["eliminados", "eliminadas", "a_eliminar", "se_eliminarian",
+    "deleted", "borrados"])) {
+    return {ok: true};
+  }
+  return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+}
+
+async function borrarSeguro(llamarBorrar, instanceId, guia) {
+  const g = String(guia || "").replace(/\D/g, "");
+  if (!/^[0-9]{8,12}$/.test(g)) return {ok: false, motivo: "SIN_DATO"};
+  const base = {instanceId: instanceId, guias: [g]};
+  const prueba = await llamarBorrar(Object.assign({simular: true}, base));
+  if (!prueba || !prueba.ok) return prueba || {ok: false, motivo: "SIN_RED"};
+  const vista = resultadoBorrado(prueba.json, g);
+  if (!vista.ok) return vista;
+  const r = await llamarBorrar(Object.assign({simular: false}, base));
+  if (!r || !r.ok) return r || {ok: false, motivo: "SIN_RED"};
+  return resultadoBorrado(r.json, g);
+}
+
+function traducirCon(op, json, datos) {
+  const t = traducir(op, json);
+  if (op === "dni" && t && t.ok && t.persona) {
+    const pedido = String((datos && (datos.dni || datos.documento)) || "")
+        .replace(/\D/g, "");
+    const vino = String(t.persona.dni || "").replace(/\D/g, "");
+    if (vino && vino !== pedido) {
+      return {ok: false, motivo: "FORMATO_DESCONOCIDO",
+        detalle: "Shalom devolvió otra persona"};
+    }
+    if (!vino && /^[0-9]{8}$/.test(pedido)) t.persona.dni = pedido;
+  }
+  return t;
 }
 
 function traducir(op, json) {
@@ -950,7 +1051,11 @@ function sondas(cfg, datos) {
   if (id) {
     out.push({de: "trackingList", datos: {instanceId: id, page: "1",
       per_page: "5"}});
+    out.push({de: "pendientes", datos: {instanceId: id}});
   }
+  out.push({de: "agencies", datos: {q: "Lima"}});
+  const dni = String(d.dni || "").replace(/\D/g, "");
+  if (/^[0-9]{8}$/.test(dni)) out.push({de: "dni", datos: {dni: dni}});
   return out;
 }
 
@@ -963,7 +1068,9 @@ function medida(de, r, datos) {
   const t = de === "trackLote" ?
     {ok: partirLote(x.json, (datos && datos.envios) || []).every((p) => p.ok)} :
     (de === "trackingList" ? {ok: filasDe(x.json).length > 0} :
-      traducir(de, x.json));
+      (de === "pendientes" ? {ok: !!_listaDe(x.json, ["items", "data",
+        "pendientes", "envios", "shipments", "results"])} :
+        traducir(de, x.json)));
   return {de: de, ok: true, forma: forma(x.json),
     traduce: !!(t && (t.ok || (t.motivo && t.motivo !== "FORMATO_DESCONOCIDO" &&
       t.motivo !== "SIN_TRADUCTOR")))};
@@ -996,9 +1103,13 @@ module.exports = {
   traducirAgencias,
   traducirInstanceMe,
   traducirDni,
+  listaPendientes,
+  resultadoBorrado,
+  borrarSeguro,
   PASOS,
   esAdminDe,
   traducir,
+  traducirCon,
   barreras,
   llamar,
 };

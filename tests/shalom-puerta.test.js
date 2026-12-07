@@ -366,8 +366,8 @@ module.exports = async ({bloque, ok}) => {
     const av = P.PERMITIDAS.avisosConfigurar || {};
     ok(otros.join() === 'borrarPendiente,avisosConfigurar', 'solo dos operaciones que no son GET ni POST');
     ok(bp.metodo === 'DELETE' && bp.ruta === '/account/pending-shipments' &&
-       bp.soloServidor === true && JSON.stringify(bp.cuerpoCampos) === '["instanceId","guia"]',
-       'un solo DELETE: el del envio pendiente vencido, solo del servidor y solo con instanceId y guia (nada de instancias ni sesiones)');
+       bp.soloServidor === true && JSON.stringify(bp.cuerpoCampos) === '["instanceId","guias","simular"]' && !bp.cuerpoCampos.includes('todos'),
+       'un solo DELETE: el del envio pendiente vencido, solo del servidor, con instanceId, guias y simular (NUNCA «todos»)');
     ok(av.metodo === 'PUT' && av.ruta === '/webhooks' && av.soloServidor === true &&
        JSON.stringify(av.cuerpoCampos) === '["url","rotateSecret"]',
        'un solo PUT: configurar el webhook, solo del servidor (el navegador no lo alcanza)');
@@ -443,79 +443,48 @@ module.exports = async ({bloque, ok}) => {
      'listar y mirar la sesión son solo lectura (GET)');
 
   {
-    /* El catálogo de agencias va por la variante PÚBLICA: misma estructura y
-       NO CONSUME CUOTA, así que refrescarlo sale gratis. Y a un endpoint
-       público no se le manda la clave — una credencial no viaja donde no
-       hace falta, ni siquiera a un sitio de confianza. */
     const a = P.PERMITIDAS.agencies;
-    ok(a.ruta === '/public/agencies',
-       'agencias va por la ruta pública: no consume cuota');
-    ok(a.publico === true, 'y marcada como pública');
-    ok(!a.soloMedir,
-       'y ya no es solo medible: su forma se midió el 24/09/2026 y se tradujo');
-
+    ok(a.ruta === '/agencies' && a.metodo === 'GET' && !a.publico, 'agencias va por /agencies (la API nueva pide clave)');
     const f = conFetch(resp(200, {data: []}));
-    await P.llamar('agencies', 'sk_la_clave_secreta');
+    await P.llamar('agencies', 'sk_la_clave_secreta', {q: 'Lima'});
     const cab = (f.opciones && f.opciones.headers) || {};
     f.restaurar();
-    ok(cab['x-api-key'] === undefined,
-       'y la clave NO viaja en la petición, aunque la puerta la tenga');
-
+    ok(cab['x-api-key'] === 'sk_la_clave_secreta' && f.url === P.BASE + '/agencies?q=Lima', 'con la clave, y el filtro opcional en la URL');
     const f2 = conFetch(resp(200, {data: []}));
     const r2 = await P.llamar('agencies', '');
     f2.restaurar();
-    ok(r2.ok === true,
-       'y sin clave configurada igual se puede consultar: un endpoint público ' +
-       'no se bloquea por una credencial que no necesita');
-
-    const f3 = conFetch(resp(200, {valid: true}));
-    await P.llamar('validate', 'sk_la_clave_secreta');
-    const cab3 = (f3.opciones && f3.opciones.headers) || {};
+    ok(r2.ok === false && r2.motivo === 'BLOQUEADO' && f2.llamadas === 0, 'sin clave no se intenta');
+    const f3 = conFetch(resp(200, {data: []}));
+    const r3 = await P.llamar('agencies', 'k', {q: '<script>'});
     f3.restaurar();
-    ok(cab3['x-api-key'] === 'sk_la_clave_secreta',
-       'pero a los que SÍ la necesitan se les sigue mandando');
+    ok(r3.motivo === 'SIN_DATO' && f3.llamadas === 0, 'un filtro raro no sale');
   }
 
   {
-    /* ⚠️ UN PARAMETRO DE RUTA NO SE PUEDE ESCAPAR.
-       En un querystring o en un cuerpo, un valor raro ensucia un dato. En la
-       RUTA, un "../" cambia el endpoint al que llamas: `/account/dni/../..
-       /instances` es otra llamada entera, con la clave adjunta. Por eso no se
-       codifica: se EXIGE la forma y, si no cuadra, la peticion NO SALE. */
     const d = P.PERMITIDAS.dni;
-    ok(d.ruta === '/account/dni/{dni}', 'el DNI viaja en la ruta');
-    ok(d.rutaParam && d.rutaParam.dni instanceof RegExp,
-       'y su forma va declarada, no improvisada en el sitio de uso');
-    ok(d.rutaParam.dni.test('12345678') && !d.rutaParam.dni.test('1234567') &&
-       !d.rutaParam.dni.test('123456789') && !d.rutaParam.dni.test('1234567a'),
-       'ocho dígitos exactos, que es lo que documenta su API');
-    ok(!d.soloMedir,
-       'y ya no es solo medible: su forma se midió el 26/09/2026 y se tradujo');
-
+    ok(d.ruta === '/account/person/search' && d.metodo === 'POST', 'el DNI va por /account/person/search (POST)');
     {
       const f = conFetch(resp(200, {}));
-      const r = await P.llamar('dni', 'k', {dni: '12345678'});
+      const r = await P.llamar('dni', 'k', {dni: '12345678', otro: 'x'});
       f.restaurar();
-      ok(r.ok === true, 'con un DNI válido, sale');
-      ok(String(f.url).indexOf('/account/dni/12345678') > 0,
-         'y a la ruta correcta, con el dato dentro');
+      const c = JSON.parse(f.opciones.body);
+      ok(r.ok === true && c.documento === '12345678' && c.tipo_documento === 'DNI' && Object.keys(c).length === 2,
+         'en el cuerpo: documento y tipo_documento=DNI, nada más');
+      ok(f.url === P.BASE + '/account/person/search', 'a la ruta fija, sin el dato en la URL');
     }
-
-    const malos = ['../../instances', '1234567', '123456789', '1234567a',
-      '12345678/../x', '%2e%2e%2f', '', '   ', '1234 678'];
+    const malos = ['../../instances', '1234567', '123456789', '1234567a', '%2e%2e%2f', '', '   ', '1234 678'];
     for (let i = 0; i < malos.length; i++) {
       const f = conFetch(resp(200, {}));
       const r = await P.llamar('dni', 'k', {dni: malos[i]});
       f.restaurar();
       ok(r.motivo === 'SIN_DATO' && f.llamadas === 0,
-         'y con «' + (malos[i] || '(vacío)').slice(0, 18) + '» NO sale ' +
-         'ninguna petición — ni siquiera se intenta');
+         'con «' + (malos[i] || '(vacío)').slice(0, 18) + '» NO sale ninguna petición');
     }
     {
       const f = conFetch(resp(200, {}));
       const r = await P.llamar('dni', 'k', {});
       f.restaurar();
-      ok(r.motivo === 'SIN_DATO' && f.llamadas === 0, 'ni sin el parámetro');
+      ok(r.motivo === 'SIN_DATO' && f.llamadas === 0, 'ni sin el DNI');
     }
     {
       // Un hueco sin rellenar: la declaración y lo que llegó no coinciden.
@@ -1089,8 +1058,10 @@ module.exports = async ({bloque, ok}) => {
 
     ok(ta(null).motivo === 'FORMATO_DESCONOCIDO', 'sin respuesta, nada');
     ok(ta([]).motivo === 'FORMATO_DESCONOCIDO', 'un array suelto tampoco');
-    ok(ta({data: [{ter_id: 1, nombre: 'X'}]}).motivo === 'FORMATO_DESCONOCIDO',
-       'sin `success: true` no se afirma nada, aunque vengan agencias');
+    ok(ta({data: [{ter_id: 1, nombre: 'X'}]}).ok === true && ta({success: false, data: [{ter_id: 1}]}).motivo === 'FORMATO_DESCONOCIDO',
+       'la API nueva no promete `success`: basta una lista con ids; pero un success:false explícito no se afirma');
+    ok(ta([{id: 7, name: 'Agencia Centro', address: 'Av. 1', lat: '-12', lng: '-77'}]).agencias[0].ter_id === '7' &&
+       ta({agencies: [{terId: 8, nombre: 'Y'}]}).agencias[0].ter_id === '8', 'y entiende otros nombres de campo (id, name, address, lat/lng)');
     ok(ta({success: true, data: 'nada'}).motivo === 'FORMATO_DESCONOCIDO',
        'si `data` deja de ser una lista, se dice');
     ok(ta({success: true, data: []}).motivo === 'FORMATO_DESCONOCIDO',
@@ -1168,10 +1139,14 @@ module.exports = async ({bloque, ok}) => {
 
     ok(td(null).motivo === 'FORMATO_DESCONOCIDO', 'sin respuesta, nada');
     ok(td([]).motivo === 'FORMATO_DESCONOCIDO', 'un array tampoco');
-    ok(td({data: {nombres: 'ANA'}}).motivo === 'FORMATO_DESCONOCIDO',
-       'sin `success: true` no se afirma: no se ha medido qué significa un ' +
-       'success false, y suponerlo aquí sería rellenar el nombre de un ' +
-       'cliente con lo que sea');
+    ok(td({data: {nombres: 'ANA'}}).ok === true && td({success: false, message: 'No existe'}).motivo === 'NO_ENCONTRADO',
+       'la API nueva no promete `success`: con nombres basta; un success:false es «no se encontró»');
+    ok(td({persona: {names: 'ANA', apellido_paterno: 'PEREZ', apellido_materno: 'ROJAS', documento: '12345678'}}).persona.completo === 'ANA PEREZ ROJAS',
+       'entiende otros nombres de campo');
+    ok(P.traducirCon('dni', {data: {nombres: 'ANA'}}, {dni: '12345678'}).persona.dni === '12345678',
+       'si la respuesta no trae el DNI, se pone el que se consultó (el registro lo exige)');
+    ok(P.traducirCon('dni', {data: {nombres: 'ANA', dni: '87654321'}}, {dni: '12345678'}).motivo === 'FORMATO_DESCONOCIDO',
+       '⚠️ si devuelve OTRO DNI, no se usa ese nombre');
     ok(td({success: true}).motivo === 'FORMATO_DESCONOCIDO', 'sin `data` tampoco');
     ok(td({success: true, data: {apellidoPaterno: 'LLANOS'}}).motivo ===
        'FORMATO_DESCONOCIDO',

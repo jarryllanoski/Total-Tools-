@@ -52,11 +52,11 @@ module.exports = async ({bloque, ok}) => {
   bloque('«Medir la API»: solo nombres de campos, ningún dato');
   {
     const sinCuenta = P.sondas({});
-    ok(sinCuenta.map((x) => x.de).join() === 'validate,instanceList', 'sin cuenta guardada: valida la clave y lista las instancias');
+    ok(sinCuenta.map((x) => x.de).join() === 'validate,instanceList,agencies', 'sin cuenta guardada: valida la clave, lista las instancias y mira agencias');
     const conCuenta = P.sondas({shalomInstancia: {id: 'inst-12345678'}});
-    ok(conCuenta.map((x) => x.de).join() === 'validate,instanceList,instanceMe,trackingList' && conCuenta[2].datos.instanceId === 'inst-12345678',
+    ok(conCuenta.map((x) => x.de).join() === 'validate,instanceList,instanceMe,trackingList,pendientes,agencies' && conCuenta[2].datos.instanceId === 'inst-12345678',
        'con cuenta: también mira su sesión');
-    ok(P.sondas({shalomInstancia: {id: '../x'}}).length === 2, 'un id raro guardado no se manda');
+    ok(P.sondas({shalomInstancia: {id: '../x'}}).length === 3, 'un id raro guardado no se manda');
     const m = P.medida('instanceList', {ok: true, json: {instances: [{instanceId: 'abc-123', username: 'maria@ejemplo.pe', isLoggedIn: true}]}});
     const txt = JSON.stringify(m);
     ok(m.ok && m.traduce === true && /username\\?":\\?"string/.test(txt) && !/maria@ejemplo|abc-123/.test(txt),
@@ -73,10 +73,10 @@ module.exports = async ({bloque, ok}) => {
   bloque('«Medir la API» también mide el rastreo, con una guía tuya');
   {
     const l = P.sondas({shalomInstancia: {id: 'inst-12345678'}}, {guia: '102891097', codigo: 'wj3c'});
-    ok(l.map((x) => x.de).join() === 'validate,instanceList,instanceMe,track,trackLote,trackingList', 'con guía: /track, el lote y la lista de seguimiento');
+    ok(l.map((x) => x.de).join() === 'validate,instanceList,instanceMe,track,trackLote,trackingList,pendientes,agencies', 'con guía: /track, el lote y la lista de seguimiento');
     ok(l[3].datos.orderNumber === '102891097' && l[3].datos.orderCode === 'WJ3C' && l[4].datos.envios.length === 1 && l[5].datos.per_page === '5',
        'una sola guía, y la lista con 5 filas (gasta lo mínimo)');
-    ok(P.sondas({}, {guia: '12', codigo: 'x'}).length === 2, 'una guía mal escrita no se manda');
+    ok(P.sondas({}, {guia: '12', codigo: 'x'}).length === 3, 'una guía mal escrita no se manda');
     const lote = P.medida('trackLote', {ok: true, json: {results: [{numero: '102891097', estado: 'En destino'}]}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]});
     ok(lote.ok && lote.traduce === true, 'el lote se reconoce si vuelve un resultado por guía');
     ok(P.medida('trackLote', {ok: true, json: {nada: 1}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]}).traduce === false, 'y avisa si no');
@@ -155,5 +155,56 @@ module.exports = async ({bloque, ok}) => {
     ok(A.idDelEvento({'x-shalom-event-id': '../../x y'}, {}) === '' && A.idDelEvento({}, {eventId: 'corto'}) === '' && A.idDelEvento(null, null) === '',
        'un id raro o corto no se usa (cae a la firma)');
     ok(A.idDelEvento({'x-shalom-event-id': ['tracking.a:b:1', 'otro']}, {}) === 'ev_tracking_a_b_1', 'si la cabecera viene repetida, toma la primera');
+  }
+  bloque('Registro y pendientes con la API nueva');
+  {
+    const f = [];
+    const antes = global.fetch;
+    global.fetch = async (url, o) => { f.push({url, o}); return {ok: true, status: 200, text: async () => '{"items":[]}'}; };
+    try { await P.llamar('pendientes', 'k', {instanceId: 'inst-1', todas: false, completo: false, page: 9}); } finally { global.fetch = antes; }
+    ok(JSON.parse(f[0].o.body).todas === true && JSON.parse(f[0].o.body).completo === true && Object.keys(JSON.parse(f[0].o.body)).join() === 'instanceId,todas,completo',
+       'pendientes: todas las páginas y los items crudos de Shalom (los que sirven para reconocer un envío), siempre');
+    const f2 = [];
+    global.fetch = async (url, o) => { f2.push(o); return {ok: true, status: 200, text: async () => '{}'}; };
+    let r;
+    try { r = await P.llamar('pendientes', 'k', {instanceId: '../x'}); } finally { global.fetch = antes; }
+    ok(r.motivo === 'SIN_DATO' && f2.length === 0, 'un id de cuenta raro no sale');
+    ok(P.listaPendientes({items: [{a: 1}]}).length === 1 && P.listaPendientes({data: [{}, {}]}).length === 2 && P.listaPendientes([{}]).length === 1 &&
+       P.listaPendientes({data: {items: [{}]}}).length === 1 && P.listaPendientes(null).length === 0, 'la lista de pendientes se encuentra en varias formas');
+    const R = require('../functions/registroShalom.js');
+    const crudo = [{service_order_guia_empresarial: '103100000', code_val: '1234', destination_station: {ter_id: 28}}];
+    ok(R.buscarEnPendientes(crudo, {clave: '1234', destino: 28}).service_order_guia_empresarial === '103100000', 'reconoce el envío por clave y agencia (forma cruda)');
+    ok(R.buscarEnPendientes([{guia: '103100001', clave: '5678', destino_id: 31}], {clave: '5678', destino: 31}).guia === '103100001',
+       'y con nombres simples (clave, destino_id)');
+    ok(R.buscarEnPendientes([{guia: '1', clave: '5678', destino: {ter_id: 31}}], {clave: '5678', destino: 31}).guia === '1', 'o destino como objeto');
+    ok(R.buscarEnPendientes([{guia: '3', clave: '5678', destino: 31}], {clave: '5678', destino: 31}).guia === '3', 'o destino como número suelto');
+    const idx = E.leer('functions/index.js');
+    ok(/m\.lista = \(pr && pr\.ok\) \? shalomPuerta\.listaPendientes\(pr\.json\) : null;/.test(idx),
+       '⚠️ «¿sigue pendiente?» usa la lista ya encontrada (con la respuesta cruda, una lista dentro de «items» se leía como vacía)');
+    ok(/\(j\) => shalomPuerta\.traducirCon\("dni", j, \{dni: dni\}\)\);/.test(idx) && /shalomPuerta\.traducirCon\(destino, r\.json, paso\.datos\)/.test(idx),
+       'el formulario público y el panel comprueban que el DNI devuelto sea el pedido');
+    ok(R.buscarEnPendientes([{guia: '1', clave: '5678', destino_id: 31}, {guia: '2', clave: '5678', destino_id: 31}], {clave: '5678', destino: 31}) === null,
+       '⚠️ si hay dos iguales, no elige ninguno');
+    ok(R.guiaDe({success: true, data: {numero: '103100002', codigo: 'AB12', quote: 12.5}}).guia === '103100002', 'el registro reconoce la guía devuelta como «numero»');
+    ok(R.enPendientes([{numero: '1'}, {guia: '103100003'}], '103100003') === true, 'y sabe si una guía sigue pendiente');
+    const reg = P.PERMITIDAS.register;
+    ok(reg.ruta === '/account/register' && reg.soloServidor && ['instanceId', 'origen', 'destino', 'documento', 'name', 'firstname', 'lastname', 'phone', 'content', 'clave']
+      .every((k) => reg.cuerpoCampos.includes(k)) && !reg.cuerpoCampos.includes('aereo'), 'registrar: los campos obligatorios de la documentación; terrestre por defecto (sin aéreo)');
+    const srv = E.leer('functions/index.js');
+    ok(/simulacro: cfgDoc\.shalomRegistroSimulacro !== false/.test(srv), 'el registro sigue en modo prueba hasta que lo apagues');
+  }
+
+  bloque('Agencias y DNI con la API nueva');
+  {
+    const a = P.traducirAgencias({success: true, data: [{ter_id: 28, nombre: 'Arequipa Centro', departamento: 'AREQUIPA', provincia: 'AREQUIPA', zona: 'CERCADO',
+      direccion: 'Av. 1', telefono: '999', hora_atencion: '8-6', latitud: '-16.4', longitud: '-71.5'}, null, {nombre: 'sin id'}]});
+    ok(a.ok && a.total === 1 && a.sinId === 2 && a.agencias[0].distrito === 'CERCADO' && a.agencias[0].horario === '8-6', 'el catálogo sale con el mismo formato para el mapa');
+    ok(P.traducirAgencias({data: [null]}).motivo === 'FORMATO_DESCONOCIDO', 'sin ninguna agencia válida no se reemplaza el catálogo');
+    const m = P.medida('pendientes', {ok: true, json: {items: [{service_order_guia_empresarial: '103100000'}]}}, {});
+    ok(m.traduce === true && !/103100000/.test(JSON.stringify(m)), 'medir pendientes: forma sí, guías no');
+    const l = P.sondas({}, {dni: '12345678'});
+    ok(l.some((x) => x.de === 'dni' && x.datos.dni === '12345678') && !P.sondas({}, {dni: '123'}).some((x) => x.de === 'dni'), 'mide el DNI solo con uno de 8 dígitos');
+    const c = E.leerReal('panel/shalom/shalom-cuenta.js');
+    ok(/muestra && muestra\.dni\)/.test(c), 'usa el DNI del mismo pedido de ejemplo');
   }
 };

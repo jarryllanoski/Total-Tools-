@@ -38,6 +38,7 @@ module.exports = async ({bloque, ok}) => {
         set: async (d) => { if (d && d.consultas) cuentas++; }})};
       const shalomPuerta = {llamar: async () => respuestas[Math.min(llamadas++, respuestas.length - 1)],
         traducir: (op, j) => (j && j.success === true ? {ok: true, persona: {nombres: 'ANA', apePaterno: 'P', apeMaterno: ''}} : {ok: false})};
+      shalomPuerta.traducirCon = (op, j) => shalomPuerta.traducir(op, j);
       const res = {set() {}, json: (b) => { cuerpo = b; return res; }};
       // eslint-disable-next-line no-new-func
       const h = new Function('checkRateLimit', 'reniecPublico', 'db', 'appCheckOk', 'shalomPuerta', 'SHALOM_API_KEY', 'FieldValue', 'setTimeout',
