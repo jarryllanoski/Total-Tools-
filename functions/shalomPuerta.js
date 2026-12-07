@@ -813,7 +813,6 @@ function traducir(op, json) {
 }
 
 const GUIA_FORMA = /^(?:[0-9]{8}|1[0-9]{8})$/;
-const CODIGO_FORMA = /^[A-Za-z0-9]{3,8}$/;
 const INSTANCIA_FORMA = /^[A-Za-z0-9-]{8,64}$/;
 const VOUCHER_MAX = 3 * 1024 * 1024;
 
@@ -873,23 +872,25 @@ function buscarArchivo(v, prof) {
   return {};
 }
 
-async function descargarVoucher(clave, datos) {
+const DOCS_SHALOM = {ticket: "/track/voucher", rotulo: "/track/label"};
+
+async function descargarDoc(clave, datos, cual) {
   const d = datos || {};
+  const ruta = DOCS_SHALOM[cual || "ticket"];
+  if (!ruta) return {ok: false, motivo: "NO_PERMITIDO"};
   const guia = String(d.orderNumber || "").trim();
-  const codigo = String(d.orderCode || "").trim().toUpperCase();
   const instancia = String(d.instanceId || "").trim();
-  if (!GUIA_FORMA.test(guia) || !CODIGO_FORMA.test(codigo)) {
+  if (!GUIA_FORMA.test(guia)) {
     return {ok: false, motivo: "SIN_DATO",
-      detalle: "guía o código con forma no válida"};
+      detalle: "guía con forma no válida"};
   }
   if (!INSTANCIA_FORMA.test(instancia)) {
     return {ok: false, motivo: "SIN_INSTANCIA",
       detalle: "no hay cuenta de Shalom Pro conectada"};
   }
   if (!clave) return {ok: false, motivo: "BLOQUEADO", detalle: "sin clave"};
-  const url = BASE + "/track/voucher?orderNumber=" + encodeURIComponent(guia) +
-    "&orderCode=" + encodeURIComponent(codigo) + "&format=image" +
-    "&instanceId=" + encodeURIComponent(instancia);
+  const url = BASE + ruta + "?instanceId=" + encodeURIComponent(instancia) +
+    "&guia=" + encodeURIComponent(guia) + "&formato=pdf";
   let r;
   try {
     r = await fetch(url, {method: "GET", headers: {"x-api-key": clave},
@@ -955,7 +956,7 @@ async function descargarVoucher(clave, datos) {
       "»";
   console.warn("voucher: forma no reconocida", ct, formaTxt);
   return {ok: false, motivo: "FORMATO_DESCONOCIDO",
-    detalle: "Shalom no devolvió una imagen ni un PDF (" +
+    detalle: "Shalom no devolvió un PDF ni una imagen (" +
       (ct || "sin tipo") + "; " + formaTxt + ")"};
 }
 
@@ -1088,7 +1089,8 @@ module.exports = {
   VOUCHER_MAX,
   tipoPorFirma,
   buscarArchivo,
-  descargarVoucher,
+  descargarDoc,
+  DOCS_SHALOM,
   PERMITIDAS,
   ORQUESTADAS,
   sanear,

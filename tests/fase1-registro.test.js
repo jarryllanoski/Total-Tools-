@@ -114,7 +114,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/if \(guiaAnterior && guiaAnterior !== num\) \{[\s\S]{0,400}ship\.shalomPor          = '';\s*ship\.shalomRegistradoEn = '';/.test(tk),
        'en el seguimiento manual: guía cambiada → sin marca Pro ni hora');
     const c = E.leer('config.js');
-    ok(/if\(_sGuia && _gPrev && _sGuia !== _gPrev\)\{ data\.shalomPor=''; data\.shalomRegistradoEn=''; \}/.test(c),
+    ok(/if\(_sGuia && _gPrev && _sGuia !== _gPrev\)\{ data\.shalomPor=''; data\.shalomRegistradoEn=''; data\.docRotulo=null; \}/.test(c),
        'y en el formulario del pedido, igual (después de la lista que conserva campos)');
     ok(c.indexOf("data.shalomPor=''") > c.indexOf("'dniDestinatario'].forEach"),
        'el borrado va DESPUÉS de la lista que conserva, o la lista lo desharía');

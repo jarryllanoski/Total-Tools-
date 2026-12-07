@@ -17,9 +17,14 @@ async function jalar(datos, deps) {
     return {ok: false, motivo: "SIN_DATO",
       detalle: "el ticket de Shalom es solo para pedidos de Shalom"};
   }
+  const esRotulo = d.tipo === "rotulo";
   const guiaPedido = String(pedido.trackingOrderNumber || pedido.shalomGuia ||
       "").trim();
-  if (String(d.orderNumber || "").trim() === guiaPedido) {
+  if (esRotulo && String(d.orderNumber || "").trim() !== guiaPedido) {
+    return {ok: false, motivo: "SIN_DATO",
+      detalle: "el rótulo es de la guía guardada en el pedido"};
+  }
+  if (!esRotulo && String(d.orderNumber || "").trim() === guiaPedido) {
     const sit = registroShalom.situacion(pedido,
         deps.ahora ? deps.ahora() : Date.now());
     if (sit.tipo === "porDejar" || sit.tipo === "vencida") {
@@ -35,10 +40,10 @@ async function jalar(datos, deps) {
   }
   const r = await deps.descargar({
     orderNumber: String(d.orderNumber || "").trim(),
-    orderCode: String(d.orderCode || "").trim(),
     instanceId: instanceId,
-  });
-  if (r && !r.ok && r.motivo === "NO_ENCONTRADO" && deps.esPendiente &&
+  }, esRotulo ? "rotulo" : "ticket");
+  if (!esRotulo && r && !r.ok && r.motivo === "NO_ENCONTRADO" &&
+      deps.esPendiente &&
       await deps.esPendiente(String(d.orderNumber || "").trim()) === true) {
     return {ok: false, motivo: "POR_DEJAR"};
   }
@@ -48,12 +53,14 @@ async function jalar(datos, deps) {
   }
   const ext = {"application/pdf": "pdf", "image/jpeg": "jpg",
     "image/webp": "webp", "image/gif": "gif"}[r.tipo] || "png";
-  const ruta = "shipments/" + pid + "/guia." + ext;
+  const ruta = "shipments/" + pid + "/" + (esRotulo ? "rotulo." : "guia.") +
+    ext;
   const url = await deps.subir(ruta, r.bytes, r.tipo);
-  const doc = {d: url, n: "ticket-shalom." + ext, t: r.tipo,
-    storage: true, path: ruta, origen: "shalom"};
-  await deps.guardar({docGuia: doc});
-  return {ok: true, doc: doc};
+  const doc = {d: url, n: (esRotulo ? "rotulo-shalom." : "ticket-shalom.") +
+    ext, t: r.tipo, storage: true, path: ruta, origen: "shalom"};
+  if (esRotulo) doc.guia = guiaPedido;
+  await deps.guardar(esRotulo ? {docRotulo: doc} : {docGuia: doc});
+  return {ok: true, doc: doc, tipo: esRotulo ? "rotulo" : "ticket"};
 }
 
 module.exports = {ID_PEDIDO, jalar};

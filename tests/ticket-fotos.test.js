@@ -70,40 +70,42 @@ module.exports = async ({bloque, ok}) => {
     const con = (r) => { global.fetch = async (url, op) => { pedidas.push({url, op}); return r; }; };
     try {
       con(respuesta(200, PNG, {'content-type': 'image/png'}));
-      let r = await P.descargarVoucher('CLAVE-SECRETA', {orderNumber: '101035310', orderCode: 'pmc7',
-        instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'});
+      let r = await P.descargarDoc('CLAVE-SECRETA', {orderNumber: '101035310', orderCode: 'pmc7',
+        instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(r.ok && r.tipo === 'image/png' && r.bytes.length === PNG.length, 'guía de 9 dígitos: descarga el PNG');
-      ok(/\/track\/voucher\?orderNumber=101035310&orderCode=PMC7&format=image&instanceId=5f0c7a2e-/.test(pedidas[0].url),
-         'pide /track/voucher con guía, código y la cuenta de Shalom Pro (instanceId, que Shalom exige)');
+      ok(pedidas[0].url === 'https://shalom.webnova.pe/track/voucher?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
+         'pide /track/voucher con la cuenta de Shalom Pro, la guía y formato=pdf (el original de Shalom)');
       ok(pedidas[0].op.headers['x-api-key'] === 'CLAVE-SECRETA' && pedidas[0].url.indexOf('CLAVE') < 0,
          'la clave va en la cabecera, nunca en la URL');
 
       con(respuesta(200, Buffer.from('<html>oops</html>'), {'content-type': 'image/png'}));
-      r = await P.descargarVoucher('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'});
+      r = await P.descargarDoc('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(!r.ok && r.motivo === 'FORMATO_DESCONOCIDO',
          '⚠️ un 200 que no es imagen ni PDF NO se acepta (aunque diga image/png)');
 
       con(respuesta(200, PNG, {'content-length': String(10 * 1024 * 1024)}));
-      r = await P.descargarVoucher('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'});
+      r = await P.descargarDoc('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(!r.ok && /enorme/.test(r.detalle), 'un archivo enorme se rechaza');
 
       con(respuesta(404, Buffer.from('{"message":"no existe"}')));
-      r = await P.descargarVoucher('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'});
+      r = await P.descargarDoc('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(!r.ok && r.http === 404, 'un 404 de Shalom se dice, no se calla');
 
       pedidas = [];
-      r = await P.descargarVoucher('K', {orderNumber: '93972666', orderCode: "x'; DROP"});
+      r = await P.descargarDoc('K', {orderNumber: "9397'; DROP", instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(!r.ok && r.motivo === 'SIN_DATO' && pedidas.length === 0,
-         'guía o código con forma rara: no sale ninguna petición');
-      r = await P.descargarVoucher('K', {orderNumber: '939726661', orderCode: 'AB12'});
+         'guía con forma rara: no sale ninguna petición');
+      r = await P.descargarDoc('K', {orderNumber: '82037653', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'otro');
+      ok(!r.ok && r.motivo === 'NO_PERMITIDO' && pedidas.length === 0, 'solo ticket o rótulo: otro documento no se pide');
+      r = await P.descargarDoc('K', {orderNumber: '939726661', orderCode: 'AB12'}, 'ticket');
       ok(!r.ok && pedidas.length === 0, 'el error de tipeo de 9 dígitos tampoco');
-      r = await P.descargarVoucher('', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'});
+      r = await P.descargarDoc('', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(!r.ok && r.motivo === 'BLOQUEADO', 'sin clave no se llama');
       pedidas = [];
-      r = await P.descargarVoucher('K', {orderNumber: '82037653', orderCode: 'AB12'});
+      r = await P.descargarDoc('K', {orderNumber: '82037653', orderCode: 'AB12'}, 'ticket');
       ok(!r.ok && r.motivo === 'SIN_INSTANCIA' && pedidas.length === 0,
          'sin cuenta de Shalom Pro: no se llama (Shalom respondería 400)');
-      r = await P.descargarVoucher('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '../x'});
+      r = await P.descargarDoc('K', {orderNumber: '82037653', orderCode: 'AB12', instanceId: '../x'}, 'ticket');
       ok(!r.ok && pedidas.length === 0, 'un instanceId con forma rara tampoco');
     } finally {
       global.fetch = real;
@@ -128,24 +130,24 @@ module.exports = async ({bloque, ok}) => {
     };
     try {
       secuencia([respuesta(200, JPG, {'content-type': 'image/jpeg'})]);
-      let r = await P.descargarVoucher('K', D);
+      let r = await P.descargarDoc('K', D, 'ticket');
       ok(r.ok && r.tipo === 'image/jpeg', 'imagen JPEG cruda: se acepta');
 
       const b64 = PNG.toString('base64');
       secuencia([respuesta(200, json({success: true, data: {image: 'data:image/png;base64,' + b64}}),
           {'content-type': 'application/json'})]);
-      r = await P.descargarVoucher('K', D);
+      r = await P.descargarDoc('K', D, 'ticket');
       ok(r.ok && r.tipo === 'image/png' && r.bytes.equals(PNG),
          'JSON con la imagen como data:…;base64: se extrae');
 
       const largo = Buffer.concat([PNG, Buffer.alloc(300, 7)]).toString('base64');
       secuencia([respuesta(200, json({voucher: largo}), {'content-type': 'application/json'})]);
-      r = await P.descargarVoucher('K', D);
+      r = await P.descargarDoc('K', D, 'ticket');
       ok(r.ok && r.tipo === 'image/png', 'JSON con base64 suelto: se extrae');
 
       secuencia([respuesta(200, json({data: {url: 'https://cdn.ejemplo.com/t.png'}}),
           {'content-type': 'application/json'}), respuesta(200, PNG, {})]);
-      r = await P.descargarVoucher('K', D);
+      r = await P.descargarDoc('K', D, 'ticket');
       ok(r.ok && pedidas.length === 2 && pedidas[1].url === 'https://cdn.ejemplo.com/t.png',
          'JSON con una URL https: se descarga y se valida');
       ok(!pedidas[1].op.headers['x-api-key'],
@@ -153,12 +155,12 @@ module.exports = async ({bloque, ok}) => {
 
       secuencia([respuesta(200, json({data: {url: 'https://cdn.ejemplo.com/x'}}), {}),
         respuesta(200, Buffer.from('<html>no</html>'), {})]);
-      r = await P.descargarVoucher('K', D);
+      r = await P.descargarDoc('K', D, 'ticket');
       ok(!r.ok && r.motivo === 'FORMATO_DESCONOCIDO', 'si la URL no trae una imagen, no se acepta');
 
       secuencia([respuesta(200, json({success: true, message: 'ok', nombre: 'ALAYA CHUGNAS'}),
           {'content-type': 'application/json'})]);
-      r = await P.descargarVoucher('K', D);
+      r = await P.descargarDoc('K', D, 'ticket');
       ok(!r.ok && /application\/json/.test(r.detalle) && /success/.test(r.detalle) &&
          r.detalle.indexOf('ALAYA') < 0,
          'si no se reconoce, el aviso dice QUÉ llegó (claves y tipos) sin un solo dato del cliente');
@@ -212,14 +214,56 @@ module.exports = async ({bloque, ok}) => {
       admins: ['jarryllanoski@gmail.com']});
     ok(paso.orquestar === 'jalarTicket', 'pasa por sesión y administrador, como las demás');
     const idx = E.leer('functions/index.js');
-    ok(/paso\.orquestar === "jalarTicket"/.test(idx) && /descargar: _voucherPorLaPuerta/.test(idx),
+    ok(/paso\.orquestar === "jalarTicket"/.test(idx) && /descargar: _docPorLaPuerta/.test(idx),
        'el servidor la atiende');
     ok(/interruptor\.decidir\(estado, Date\.now\(\), false\)/.test(
-        idx.slice(idx.indexOf('async function _voucherPorLaPuerta'))),
+        idx.slice(idx.indexOf('async function _docPorLaPuerta'))),
        'y respeta el interruptor de la puerta (apagada = no se llama)');
     ok(/firebaseStorageDownloadTokens/.test(idx), 'enlace con token, como los que sube el panel');
     ok(/cfg5\.shalomInstancia && cfg5\.shalomInstancia\.id/.test(idx),
        'la cuenta se lee de la configuración guardada al conectar');
+  }
+
+  bloque('El rótulo de Shalom (PDF)');
+
+  {
+    const real = global.fetch;
+    let url = '';
+    global.fetch = async (u) => { url = u; return respuesta(200, PDF, {'content-type': 'application/pdf'}); };
+    let r;
+    try { r = await P.descargarDoc('K', {orderNumber: '101035310', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'rotulo'); } finally { global.fetch = real; }
+    ok(r.ok && r.tipo === 'application/pdf' && url === 'https://shalom.webnova.pe/track/label?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
+       'pide /track/label por la guía, en PDF');
+    const hacer = (pedido, datos, desc) => {
+      const v = {};
+      return T.jalar(Object.assign({pedidoId: 'id_1', tipo: 'rotulo'}, datos), {
+        leerPedido: async () => pedido,
+        instancia: async () => 'inst-del-servidor',
+        descargar: async (dd, cual) => { v.pedido = dd; v.cual = cual; return desc; },
+        subir: async (ruta, bytes, tipo) => { v.subido = {ruta, tipo}; return 'https://firebasestorage.googleapis.com/r?alt=media&token=t'; },
+        guardar: async (c) => { v.guardado = c; },
+        ahora: () => Date.now(),
+      }).then((x) => Object.assign(v, {r: x}));
+    };
+    const ped = {courier: 'ENCOMIENDA SHALOM', shalomGuia: '101035310', shalomRegistradoEn: new Date().toISOString(), status: 'ALISTADO'};
+    let v = await hacer(ped, {orderNumber: '101035310'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
+    ok(v.r.ok && v.cual === 'rotulo' && v.subido.ruta === 'shipments/id_1/rotulo.pdf' && v.guardado.docRotulo && !v.guardado.docGuia,
+       'se guarda aparte (docRotulo), sin tocar la Guía / Ticket');
+    ok(v.guardado.docRotulo.guia === '101035310' && v.guardado.docRotulo.n === 'rotulo-shalom.pdf', 'y recuerda de qué guía es');
+    ok(v.r.ok, '⚠️ el rótulo SÍ sale antes de dejar el paquete (es para pegarlo en la caja), a diferencia del ticket');
+    v = await hacer(ped, {orderNumber: '999999999'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
+    ok(!v.r.ok && v.r.motivo === 'SIN_DATO' && !v.pedido, '⚠️ solo de la guía guardada en el pedido: no se imprime la etiqueta de otra');
+    v = await hacer(ped, {orderNumber: '101035310', tipo: 'ticket'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
+    ok(v.r.ok === false && v.r.motivo === 'POR_DEJAR', 'el ticket, en cambio, espera a que dejes el paquete');
+    const tk = E.leer('ticket.js');
+    ok(/TicketModule\.rotulo = async function/.test(tk) && /id = 'btnRotulo'/.test(tk), 'botón «Rótulo de Shalom (PDF)» en el formulario');
+    ok(/String\(previo\.guia \|\| ''\) === guia/.test(tk), 'si ya está guardado para esa guía, lo abre sin volver a pedirlo');
+    ok(/ventana = global\.open\('', '_blank'\)/.test(tk) && (tk.match(/if \(ventana\) ventana\.close\(\);/g) || []).length === 2,
+       'abre la pestaña al tocar (así el navegador no la bloquea) y la cierra si falla');
+    ok(/\/\^https:\\\\\/\\\\\/\/\.test\(String\(rt\.doc\.d/.test(tk) || /https:/.test(tk), 'solo abre enlaces https');
+    ok(/data\.docRotulo=null;/.test(E.leerReal('panel/pedidos/pedido-guardar.js')), '⚠️ si cambias la guía a mano, el rótulo viejo se borra');
+    ok(!/'noopener'/.test(tk) && /w\.opener = null/.test(tk) && /ventana\.opener = null/.test(tk),
+       '⚠️ sin «noopener» en window.open (devolvía nada aunque abriera, y el panel pedía permitir ventanas), pero la pestaña nueva no puede tocar el panel');
   }
 
   bloque('⚠️ Un 400 (petición mal armada) NO cierra la puerta a Shalom');
@@ -240,7 +284,7 @@ module.exports = async ({bloque, ok}) => {
 
   {
     const sh = E.leer('shalom.js');
-    ok(/op: 'jalarTicket', datos: \{pedidoId: id,/.test(sh), 'pide la orquestación con el id del pedido');
+    ok(/var d = \{pedidoId: id, orderNumber: String\(guia\)\.trim\(\)\};/.test(sh) && /op: 'jalarTicket', datos: d/.test(sh), 'pide la orquestación con el id del pedido y la guía (el código ya no hace falta)');
     const tk = E.leer('ticket.js');
     ok(/Guarda el pedido primero/.test(tk), 'pedido sin guardar: lo dice');
     ok(/confirm\('Este pedido ya tiene una Guía \/ Ticket/.test(tk), 'reemplazar uno existente: pregunta');

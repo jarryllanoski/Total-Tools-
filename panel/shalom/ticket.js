@@ -27,8 +27,8 @@
 
   TicketModule.jalar = async function () {
     var data = _getOrderData();
-    if (!data.orderNumber || !data.orderCode) {
-      _toast('⚠️ Ingresa la guía y el código Shalom primero');
+    if (!data.orderNumber) {
+      _toast('⚠️ Ingresa la guía de Shalom primero');
       return;
     }
 
@@ -46,7 +46,7 @@
     var txt = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Jalando ticket…'; }
     try {
-      var rt = await global.Shalom.ticket(id, data.orderNumber, data.orderCode);
+      var rt = await global.Shalom.ticket(id, data.orderNumber);
       if (!rt || !rt.ok || !rt.doc) {
         _toast(TicketModule.textoMotivo(rt));
         return;
@@ -67,7 +67,7 @@
 
   TicketModule.textoMotivo = function (rt) {
     var m = rt && rt.motivo;
-    if (m === 'SIN_DATO') return '⚠️ Revisa la guía y el código (guía de 8 o 9 dígitos)';
+    if (m === 'SIN_DATO') return '⚠️ Revisa la guía (8 o 9 dígitos)' + (rt && rt.detalle ? ': ' + String(rt.detalle).slice(0, 120) : '');
     if (m === 'POR_DEJAR') return '📦 El comprobante sale cuando dejes el paquete en la agencia — después jálalo aquí';
     if (m === 'VENCIDA') return '⏰ Esta guía venció sin dejar el paquete — regístrala de nuevo';
     if (m === 'NO_ENCONTRADO') return '⚠️ Shalom aún no tiene el comprobante de esa guía — sale cuando el paquete entra a la agencia; si ya lo dejaste, revisa número y código';
@@ -82,6 +82,55 @@
     if (m === 'PUERTA_CERRADA' || m === 'APAGADA') return '🚪 La puerta a Shalom está cerrada (Config)';
     if (m === 'FORMATO_DESCONOCIDO') return '⚠️ Shalom no devolvió un ticket reconocible' + (rt && rt.detalle ? ' — ' + String(rt.detalle).slice(0, 220) : '');
     return '⚠️ No se pudo jalar el ticket' + (rt && rt.detalle ? ': ' + rt.detalle : '');
+  };
+
+  function _pedidoDe(id) {
+    return (global.S && global.S.shipments || []).find(function (x) { return x.id === id; }) || null;
+  }
+
+  function _abrir(ventana, url) {
+    if (ventana && !ventana.closed) {
+      try { ventana.opener = null; } catch (e) {}
+      ventana.location.href = url;
+      return true;
+    }
+    var w = global.open(url, '_blank');
+    if (w) { try { w.opener = null; } catch (e) {} }
+    return !!w;
+  }
+
+  TicketModule.rotulo = async function () {
+    var id = (typeof _editId !== 'undefined') ? _editId : null;
+    if (!id) { _toast('⚠️ Guarda el pedido primero'); return; }
+    var s = _pedidoDe(id);
+    var guia = s ? String(s.trackingOrderNumber || s.shalomGuia || '').trim() : '';
+    if (!guia) { _toast('⚠️ Este pedido todavía no tiene guía de Shalom guardada'); return; }
+    var previo = s.docRotulo;
+    if (previo && previo.d && String(previo.guia || '') === guia && /^https:\/\//.test(previo.d)) {
+      if (!_abrir(null, previo.d)) _toast('⚠️ Permite las ventanas emergentes para abrir el rótulo');
+      return;
+    }
+    var ventana = null;
+    try { ventana = global.open('', '_blank'); } catch (e) { ventana = null; }
+    var btn = document.getElementById('btnRotulo');
+    var txt = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Bajando rótulo…'; }
+    try {
+      var rt = await global.Shalom.ticket(id, guia, 'rotulo');
+      if (!rt || !rt.ok || !rt.doc || !/^https:\/\//.test(String(rt.doc.d || ''))) {
+        if (ventana) ventana.close();
+        _toast(TicketModule.textoMotivo(rt).replace('ticket', 'rótulo'));
+        return;
+      }
+      s.docRotulo = rt.doc;
+      if (!_abrir(ventana, rt.doc.d)) _toast('⚠️ Permite las ventanas emergentes para abrir el rótulo');
+      _toast('🏷️ Rótulo listo para imprimir');
+    } catch (e) {
+      if (ventana) ventana.close();
+      _toast('📡 No se pudo conectar — revisa tu internet');
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = txt; }
+    }
   };
 
   function _injectBtn() {
@@ -100,6 +149,15 @@
     b.onclick = function () { TicketModule.jalar(); };
 
     addBtn.parentNode.insertBefore(b, addBtn.nextSibling);
+
+    var r = document.createElement('button');
+    r.id = 'btnRotulo';
+    r.type = 'button';
+    r.className = 'btn-rotulo';
+    r.textContent = '🏷️ Rótulo de Shalom (PDF)';
+    r.title = 'Abre el rótulo para imprimirlo y pegarlo en el paquete';
+    r.onclick = function () { TicketModule.rotulo(); };
+    b.parentNode.insertBefore(r, b.nextSibling);
   }
 
   function _patchOpenForm() {

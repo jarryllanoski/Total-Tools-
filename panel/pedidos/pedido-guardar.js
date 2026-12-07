@@ -88,7 +88,7 @@ function saveShipment(confirmadoReg){
       if(prev[k]!==undefined&&!data[k]) data[k]=prev[k];
     });
     const _gPrev = String(prev.trackingOrderNumber||prev.shalomGuia||'').trim();
-    if(_sGuia && _gPrev && _sGuia !== _gPrev){ data.shalomPor=''; data.shalomRegistradoEn=''; }
+    if(_sGuia && _gPrev && _sGuia !== _gPrev){ data.shalomPor=''; data.shalomRegistradoEn=''; data.docRotulo=null; }
     S.shipments[idx]={...prev,...data, _localTs: Date.now()};
     save(_editId);closeOverlay('formOverlay');render();
     if(window.FotosModule) FotosModule.trasGuardar(_editId);

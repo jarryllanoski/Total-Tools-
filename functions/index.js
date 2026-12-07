@@ -170,13 +170,14 @@ async function _contarFalloDeServicio() {
   if (cambios) await _guardarPuerta(cambios);
 }
 
-async function _voucherPorLaPuerta(datos) {
+async function _docPorLaPuerta(datos, tipo) {
   const estado = await _leerPuerta();
   const llave = interruptor.decidir(estado, Date.now(), false);
   if (!llave.pasa) {
     return {ok: false, motivo: llave.motivo, reabre: llave.reabre};
   }
-  const r = await shalomPuerta.descargarVoucher(SHALOM_API_KEY.value(), datos);
+  const r = await shalomPuerta.descargarDoc(SHALOM_API_KEY.value(), datos,
+      tipo);
   const cambios = interruptor.tras(estado, r, Date.now(), llave.probando);
   if (cambios) await _guardarPuerta(cambios);
   return r;
@@ -2025,7 +2026,7 @@ exports.shalomPuerta = onRequest(
               const cfg5 = c5.exists ? c5.data() : {};
               return (cfg5.shalomInstancia && cfg5.shalomInstancia.id) || "";
             },
-            descargar: _voucherPorLaPuerta,
+            descargar: _docPorLaPuerta,
             esPendiente: (g) => _esPendiente(g),
             subir: _subirAlBucket,
             guardar: async (campos) => {
