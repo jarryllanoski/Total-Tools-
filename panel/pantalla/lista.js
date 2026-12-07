@@ -591,12 +591,12 @@ function cardHTML(s){
       </div>
       ${_btnImprimir(s)}
       <button class="wa-btn" onclick="event.stopPropagation();if(window.Cotizacion)Cotizacion.abrir('${s.id}')" title="Cotización">🧾${(Array.isArray(s.cotizItems)&&s.cotizItems.length)?`<span style="font-size:9px;font-weight:700;color:var(--blue);margin-left:1px">${s.cotizItems.length}</span>`:''}</button>
-      <button class="wa-btn" onclick="openWA('${s.id}')">💬</button>
+      <button class="wa-btn" onclick="openWA('${s.id}')" aria-label="WhatsApp" title="WhatsApp">💬</button>
     </div>
     ${pvtNote?`<div class="pvt-note" id="pvt_${s.id}" style="display:none" ondblclick="openPrivateNote('${s.id}')">🔒 ${escH(pvtNote)}</div>`:''}
     <div class="card-meta">
       <span class="meta">${esUsuarioWA(s.phone)?'':`<a href="tel:+51${escH(s.phone)}" class="ph-call" onclick="event.stopPropagation()" title="Llamar">📞</a>`}${escH(s.phone)}<button class="ph-copy" onclick="event.stopPropagation();copyPhone('${escJs(s.phone)}')" title="Copiar número"><svg viewBox="0 0 448 512" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M320 448v40c0 13.255-10.745 24-24 24H24c-13.255 0-24-10.745-24-24V120c0-13.255 10.745-24 24-24h72v296c0 30.879 25.121 56 56 56h168zm0-344V0H152c-13.255 0-24 10.745-24 24v368c0 13.255 10.745 24 24 24h272c13.255 0 24-10.745 24-24V128H344c-13.2 0-24-10.8-24-24zm120.971-31.029L375.029 7.029A24 24 0 0 0 358.059 0H352v96h96v-6.059a24 24 0 0 0-7.029-16.97z"/></svg></button></span>
-      <span class="meta">📅 ${escH(s.date||'—')} <button onclick="copyCardLink('${s.id}')" title="Copiar link" style="background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0 0 0 2px;vertical-align:middle">🔗</button></span>
+      <span class="meta">📅 ${escH(s.date||'—')} <button onclick="copyCardLink('${s.id}')" title="Copiar link" aria-label="Copiar link" class="ph-copy" style="color:var(--blue);font-size:11px">🔗</button></span>
       ${_montoCard(s)}
       ${(window.NroComprobante&&NroComprobante.de(s))?`<span class="meta" title="Factura / Boleta" style="opacity:.75">🧾 ${escH(NroComprobante.de(s))}</span>`:''}
       ${(Array.isArray(s.alertas)&&s.alertas.length)?`<span class="meta" title="${escH('Revisar: '+s.alertas.join(' · '))}" style="color:var(--amber);font-weight:700">⚠️ revisar</span>`:''}
@@ -617,11 +617,11 @@ function cardHTML(s){
     ${_detalleCierra(s,m1,m2)}
     <div class="card-actions">
       ${_sig(s)}
-      <button class="btn-st ${stClass(s.status)}${_sig(s)?' btn-st-chico':''}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${_sig(s)?` title="${escH('Estado: '+s.status+'. Ver todos los estados')}" aria-label="${escH('Estado: '+s.status+'. Ver todos los estados')}"`:''}>
+      <button class="btn-st ${stClass(s.status)}${_sig(s)?' btn-st-chico':''}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${!_filt?' aria-disabled="true"':''}${_sig(s)?` title="${escH('Estado: '+s.status+'. Ver todos los estados')}" aria-label="${escH('Estado: '+s.status+'. Ver todos los estados')}"`:''}>
         ${_sig(s)?`${stIcon(s.status)} ⋯`:`${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}`}
       </button>
-      <button class="btn-edit" onclick="openForm('${s.id}')">✏️</button>
-      <button class="btn-del" onclick="openDel('${s.id}')">🗑️</button>
+      <button class="btn-edit" onclick="openForm('${s.id}')" aria-label="Editar" title="Editar">✏️</button>
+      <button class="btn-del" onclick="openDel('${s.id}')" aria-label="Mover a la papelera" title="Mover a la papelera">🗑️</button>
     </div>
     ${(_qrMove.on && _qrMove.last && _qrMove.last.id===s.id)?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;background:color-mix(in srgb,var(--purple) 10%,transparent);border:1px solid color-mix(in srgb,var(--purple) 30%,transparent);border-radius:9px;font-size:12px;color:var(--text)"><span>🔄 ${escH(_qrMove.last.prev)} → <b>${escH(s.status)}</b></span><button onclick="qrMoveRevertAsk('${s.id}')" style="background:color-mix(in srgb,var(--red) 15%,transparent);border:1px solid color-mix(in srgb,var(--red) 30%,transparent);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">↩ Revertir</button></div>`:''}
   </div>`;

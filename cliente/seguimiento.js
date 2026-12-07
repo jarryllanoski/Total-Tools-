@@ -340,7 +340,7 @@ function _shalomTrackingBlock(ship){
       +(guia?'<div style="font-size:15px;font-weight:800;font-family:ui-monospace,monospace;letter-spacing:1px;color:var(--text)">'+esc(guia)+'</div>':'')
       +(codigo?'<div style="font-size:11px;color:var(--text2);margin-top:1px">C\u00f3digo: <b style="color:var(--text);font-family:ui-monospace,monospace">'+esc(codigo)+'</b></div>':'')
       +'</div>'
-      +((guia||codigo)?'<button type="button" onclick="_copyGuia(this)" data-guia="'+esc(guia)+'" data-codigo="'+esc(codigo)+'" style="font-size:11px;font-weight:700;color:var(--marca);background:none;border:none;cursor:pointer;font-family:inherit;flex-shrink:0">Copiar</button>':'')
+      +((guia||codigo)?'<button type="button" onclick="_copyGuia(this)" data-guia="'+esc(guia)+'" data-codigo="'+esc(codigo)+'" style="font-size:11px;font-weight:700;color:var(--marca);background:none;border:none;cursor:pointer;font-family:inherit;flex-shrink:0;min-height:32px;padding:0 6px">Copiar</button>':'')
       +'</div>';
   }
 
@@ -780,12 +780,12 @@ function _opinionesHtml(ops){
   return '<section class="seg-opiniones" aria-label="Opiniones de clientes">'
     + '<div class="seg-op-cab"><b>Lo que dicen nuestros clientes</b>'
     + (ops.total > 0 ? '<span class="seg-op-prom"><span class="seg-op-num">' + esc(prom.toFixed(1)) + '</span>'
-      + '<span class="seg-op-est" aria-label="' + esc(prom.toFixed(1)) + ' de 5">' + _estrellasTxt(prom) + '</span>'
+      + '<span class="seg-op-est" role="img" aria-label="' + esc(prom.toFixed(1)) + ' de 5">' + _estrellasTxt(prom) + '</span>'
       + '<small>' + esc(String(ops.total)) + (ops.total === 1 ? ' calificación' : ' calificaciones') + '</small></span>' : '')
     + '</div>'
     + lista.map(function(o){
         return '<article class="seg-op"><div class="seg-op-top"><b>' + esc(o.n || 'Cliente') + '</b>'
-          + '<span class="seg-op-est" aria-label="' + o.estrellas + ' de 5">' + _estrellasTxt(o.estrellas) + '</span></div>'
+          + '<span class="seg-op-est" role="img" aria-label="' + o.estrellas + ' de 5">' + _estrellasTxt(o.estrellas) + '</span></div>'
           + '<p>' + esc(o.texto) + '</p>'
           + '<small>✅ Compra verificada' + (_mesCorto(o.mes) ? ' · ' + esc(_mesCorto(o.mes)) : '') + '</small></article>';
       }).join('')

@@ -50,7 +50,7 @@ function loadCfgUI(){
       <span class="cfl-fixed-badge">Fija</span>
       ${has?`<div class="cfl-has-msg"></div>`:''}
       <div class="cfl-actions">
-        <button class="cfl-btn cfl-btn-msg" onclick="openLabelEdit('${l}',null)">💬</button>
+        <button class="cfl-btn cfl-btn-msg" aria-label="Mensajes de WhatsApp" title="Mensajes de WhatsApp" onclick="openLabelEdit('${l}',null)">💬</button>
       </div>
     </div>`;
   });
@@ -65,9 +65,9 @@ function loadCfgUI(){
       <span class="cfl-name">${l}</span>
       ${has?`<div class="cfl-has-msg"></div>`:''}
       <div class="cfl-actions">
-        <button class="cfl-btn cfl-btn-edit" onclick="openLabelEdit('${l}',${i})">✏️</button>
-        <button class="cfl-btn cfl-btn-msg" onclick="openLabelEdit('${l}',${i})">💬</button>
-        <button class="cfl-btn cfl-btn-del" onclick="confirmDelItem('label',${i})">🗑️</button>
+        <button class="cfl-btn cfl-btn-edit" aria-label="Editar" title="Editar" onclick="openLabelEdit('${l}',${i})">✏️</button>
+        <button class="cfl-btn cfl-btn-msg" aria-label="Mensajes de WhatsApp" title="Mensajes de WhatsApp" onclick="openLabelEdit('${l}',${i})">💬</button>
+        <button class="cfl-btn cfl-btn-del" aria-label="Eliminar" title="Eliminar" onclick="confirmDelItem('label',${i})">🗑️</button>
       </div>
     </div>`;
   });
@@ -85,8 +85,8 @@ function loadCfgUI(){
       ${isFixed?`<span class="cfl-fixed-badge">Fijo</span>`:''}
       ${!isActive?`<span style="font-size:9px;color:var(--text2);background:var(--bg2);padding:1px 6px;border-radius:8px;border:1px solid var(--bd)">Oculto</span>`:''}
       <div class="cfl-actions">
-        ${!isFixed?`<button class="cfl-btn cfl-btn-edit" onclick="openCourierEdit(${i})">✏️</button>`:''}
-        ${!isFixed?`<button class="cfl-btn cfl-btn-del" onclick="confirmDelItem('courier',${i})">🗑️</button>`:''}
+        ${!isFixed?`<button class="cfl-btn cfl-btn-edit" aria-label="Editar" title="Editar" onclick="openCourierEdit(${i})">✏️</button>`:''}
+        ${!isFixed?`<button class="cfl-btn cfl-btn-del" aria-label="Eliminar" title="Eliminar" onclick="confirmDelItem('courier',${i})">🗑️</button>`:''}
       </div>
     </div>`;
   }).join('');
@@ -96,8 +96,8 @@ function loadCfgUI(){
       <span class="cfl-icon">📝</span>
       <span class="cfl-name">${f}</span>
       <div class="cfl-actions">
-        <button class="cfl-btn cfl-btn-edit" onclick="openExtraEdit(${i})" title="Editar">✏️</button>
-        <button class="cfl-btn cfl-btn-del" onclick="confirmDelItem('extra',${i})" title="Eliminar">🗑️</button>
+        <button class="cfl-btn cfl-btn-edit" aria-label="Editar" title="Editar" onclick="openExtraEdit(${i})" title="Editar">✏️</button>
+        <button class="cfl-btn cfl-btn-del" aria-label="Eliminar" title="Eliminar" onclick="confirmDelItem('extra',${i})" title="Eliminar">🗑️</button>
       </div>
     </div>`).join('');
 }

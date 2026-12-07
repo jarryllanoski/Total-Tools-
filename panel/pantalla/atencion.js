@@ -65,7 +65,7 @@
     box.innerHTML = '<div class="aten"><div class="aten-cab">Requiere atención <span>' + total + '</span></div>'
       + grupos.map(function(g){
         return '<button type="button" class="aten-fila' + (g.urgente ? ' urgente' : '') + '" onclick="Atencion.ver(\'' + g.k + '\')">'
-          + '<span class="aten-ico">' + g.ico + '</span><span class="aten-t">' + _esc(g.texto) + '</span><b>' + g.ids.length + '</b><span class="aten-ir">›</span></button>';
+          + '<span class="aten-ico">' + g.ico + '</span><span class="aten-t">' + _esc(g.texto) + '</span><b>' + g.ids.length + '</b><span class="aten-ir" aria-hidden="true">›</span></button>';
       }).join('') + '</div>';
   }
 

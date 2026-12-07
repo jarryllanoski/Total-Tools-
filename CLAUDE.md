@@ -17,6 +17,12 @@ GitHub Pages.
 
 ## Comandos
 - Pruebas (todas, sin dependencias): `node tests/correr.js`
+- Si hay Playwright, las pruebas también abren el navegador: accesibilidad
+  (`tests/accesibilidad.test.js`), presupuesto de peso y tiempo
+  (`tests/presupuesto.test.js`) y capturas comparadas (`tests/pantallas.test.js`).
+  Sin navegador (rápido): `SIN_NAVEGADOR=1 node tests/correr.js`.
+  Si una pantalla cambia a propósito: `ACTUALIZAR_CAPTURAS=1 node tests/correr.js pantallas`
+  y revisar las imágenes nuevas de `tests/referencias/` antes del commit.
 - Estilo del servidor: `cd functions && npx eslint *.js`
 - Compilar el sitio como en producción:
   `cd herramientas && npm ci && node construir.mjs <carpeta> https://total-tools-24ce8.web.app/`
@@ -38,6 +44,10 @@ GitHub Pages.
   que crezcan; se usan los tokens de la paleta.
 
 ## Diseño
+- Accesibilidad: todo botón de solo ícono lleva `aria-label` y `title`;
+  contraste mínimo 4.5 (3 en texto grande); toque mínimo 24 px.
+  `panel/pantalla/accesible.js` da rol, nombre y teclado a los `div`/`span`
+  con `onclick` (mejor usar `<button>` en código nuevo).
 - Marca: teal `#02787c` (acción principal) y rojo `#f70303` (solo urgente o
   destructivo). El resto en negro, blanco y grises.
 - Panel con tema oscuro y claro; seguimiento del cliente en claro.

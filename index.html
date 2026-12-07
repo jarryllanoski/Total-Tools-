@@ -48,13 +48,13 @@
   <div style="flex:1;min-width:0">
     <div style="display:flex;align-items:center;gap:6px">
       <div class="hdr-title" id="hdrName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" title="Doble tap → Dashboard">Mi Negocio</div>
-      <div id="fbDot" title="Conectando..." style="width:8px;height:8px;border-radius:50%;background:var(--text2);flex-shrink:0;transition:background .6s;animation:fbPulse 1.5s infinite" onclick="toast('☁️ Firebase: '+this.title)"></div>
+      <div id="fbDot" title="Conectando..." style="width:8px;height:8px;border-radius:50%;background:var(--text2);flex-shrink:0;transition:background .6s;animation:fbPulse 1.5s infinite" role="button" aria-label="Estado de la nube" onclick="toast('☁️ Firebase: '+this.title)"></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px">
       <div class="hdr-phone" id="hdrPhone">999000000</div>
       <button type="button" onclick="goPage('recursos')" title="Centro de recursos"
         style="background:color-mix(in srgb,var(--purple) 15%,transparent);border:1px solid color-mix(in srgb,var(--purple) 35%,transparent);
-        border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;color:var(--purple);
+        border-radius:20px;padding:2px 9px;min-height:28px;font-size:11px;font-weight:700;color:var(--purple);
         cursor:pointer;font-family:inherit;line-height:1.6;flex-shrink:0">📚 Recursos</button>
       <div id="alertasSlot" style="display:flex;align-items:center"></div>
     </div>
@@ -83,9 +83,9 @@
   <div class="toolbar">
     <div class="tb-top">
       <div class="tb-search" style="flex:1">
-        <span style="cursor:pointer" onclick="clearSearch()">🔍</span>
+        <button type="button" class="tb-lupa" onclick="clearSearch()" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">🔍</button>
         <input id="fSearch" placeholder="Buscar nombre, tel, dirección..." oninput="buscarDebounce()">
-        <button id="advSearchBtn" onclick="openAdvSearch()" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0 2px;color:var(--text2)" title="Búsqueda avanzada">⚙️</button>
+        <button id="advSearchBtn" onclick="openAdvSearch()" class="tb-lupa" style="font-size:15px" aria-label="Búsqueda avanzada" title="Búsqueda avanzada">⚙️</button>
       </div>
       <button class="qr-scan-btn" onclick="openQR()" title="Escanear QR">📷</button>
     </div>
@@ -96,10 +96,10 @@
     </div>
     <div class="tb-btns">
       <button class="tb-btn" id="selAllBtn" onclick="selAll()" title="Seleccionar / deseleccionar todo">☑️</button>
-      <button class="tb-btn" onclick="doPrint()">🖨️</button>
-      <button class="tb-btn" onclick="doCSV()">📊</button>
+      <button class="tb-btn" onclick="doPrint()" aria-label="Imprimir" title="Imprimir">🖨️</button>
+      <button class="tb-btn" onclick="doCSV()" aria-label="Descargar Excel" title="Descargar Excel">📊</button>
       <button class="tb-btn" onclick="onTrackBtn()" title="Tracking Shalom de los seleccionados · sin selección refresca">🔄</button>
-      <button class="tb-btn pri" onclick="openForm(null)">➕</button>
+      <button class="tb-btn pri" onclick="openForm(null)" aria-label="Nuevo envío" title="Nuevo envío">➕</button>
       <button class="tb-btn danger" onclick="onTrashBtnTap()" title="Doble toque para abrir papelera">🗑️</button>
       <button class="tb-btn qrind" id="qrMoveInd" onclick="qrMoveIndTap()" title="Modo escaneo activo — toca para salir" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></button>
     </div>
@@ -215,7 +215,7 @@
   <div class="cfg-sec">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <div class="cfg-ttl" style="margin:0">📋 Links generados</div>
-      <button onclick="loadTokenList(true)" style="background:none;border:none;color:var(--text2);font-size:12px;cursor:pointer;padding:4px 8px">🔄</button>
+      <button onclick="loadTokenList(true)" aria-label="Actualizar lista" title="Actualizar lista" style="background:none;border:none;color:var(--text2);font-size:12px;cursor:pointer;padding:4px 8px">🔄</button>
     </div>
     <div id="tokList"><div class="tok-empty">Cargando...</div></div>
   </div>
@@ -256,7 +256,7 @@
     <div class="frow" style="margin-top:14px">
       <div class="fg">
         <label class="fl">HORA DE CORTE</label>
-        <select class="fs" id="dispatchCutHour"></select>
+        <select class="fs" id="dispatchCutHour" aria-label="Hora de corte"></select>
       </div>
       <div class="fg">
         <label class="fl">ANTICIPACIÓN (DÍAS)</label>
@@ -272,7 +272,7 @@
     <div id="couriersList"></div>
     <div class="cfl-add-row">
       <input class="fi" id="newCourierInp" placeholder="Nuevo courier..." maxlength="30" onkeydown="if(event.key==='Enter')addCourierInline()">
-      <button class="cfl-plus" onclick="addCourierInline()">＋</button>
+      <button class="cfl-plus" onclick="addCourierInline()" aria-label="Agregar courier" title="Agregar courier">＋</button>
     </div>
   </div>
 
@@ -291,7 +291,7 @@
     <div id="extraFieldsList"></div>
     <div class="cfl-add-row">
       <input class="fi" id="newExtraInp" placeholder="Nuevo campo..." maxlength="30" onkeydown="if(event.key==='Enter')addExtraInline()">
-      <button class="cfl-plus" onclick="addExtraInline()">＋</button>
+      <button class="cfl-plus" onclick="addExtraInline()" aria-label="Agregar campo" title="Agregar campo">＋</button>
     </div>
   </div>
 
@@ -301,7 +301,7 @@
     <div class="tgl-row"><div><div class="tgl-n">Notificar al cliente</div><div class="tgl-s">Cuando cambia el estado</div></div><div class="tgl" onclick="this.classList.toggle('on')"></div></div>
     <div class="tgl-row" style="border:none">
       <div><div class="tgl-n">🔐 Clave para cambiar estado</div><div class="tgl-s">Actualmente: ****</div></div>
-      <button class="cfl-btn cfl-btn-edit" onclick="changePIN()">✏️</button>
+      <button class="cfl-btn cfl-btn-edit" onclick="changePIN()" aria-label="Cambiar clave" title="Cambiar clave">✏️</button>
     </div>
   </div>
 
@@ -330,7 +330,7 @@
     <div class="frow">
       <div class="fg"><label class="fl">Horarios (en punto o y media) 🔒</label><input class="fi" id="cfgBarridoHoras" placeholder="08:00, 11:30, 16:30, 19:00" onchange="guardarBarrido()"></div>
       <div class="fg"><label class="fl">Mover etiquetas 🔒</label>
-        <select class="fs" id="cfgBarridoModo" onchange="guardarBarrido()">
+        <select class="fs" id="cfgBarridoModo" aria-label="Modo del seguimiento automático" onchange="guardarBarrido()">
           <option value="apagado">Apagado — solo registra</option>
           <option value="semi">Semiautomática — todo menos FINALIZADO</option>
           <option value="auto">Automática — mueve todo</option>
@@ -366,7 +366,7 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div id="fPasteBox" style="background:color-mix(in srgb,var(--accion) 8%,transparent);border:1px solid color-mix(in srgb,var(--accion) 28%,transparent);border-radius:9px;padding:9px 10px;margin-bottom:11px">
-      <div style="font-size:10.5px;color:var(--accion);font-weight:600;line-height:1.4;margin-bottom:7px">📲 ¿Tu cliente ya pidió antes y te llegó un nuevo pedido? Pega su mensaje del pedido anterior y se llenan los datos solos. <span style="opacity:.7">(Opcional)</span></div>
+      <div style="font-size:10.5px;color:var(--accion-texto);font-weight:600;line-height:1.4;margin-bottom:7px">📲 ¿Tu cliente ya pidió antes y te llegó un nuevo pedido? Pega su mensaje del pedido anterior y se llenan los datos solos. <span>(Opcional)</span></div>
       <div style="display:flex;gap:7px;align-items:center">
         <div style="flex:1;position:relative;display:flex">
           <textarea class="fi" id="fPaste" rows="1" style="flex:1;height:36px;min-height:36px;resize:none;font-size:12px;line-height:1.4;padding:8px 28px 8px 10px" placeholder="Pega el mensaje de WhatsApp…" onpaste="setTimeout(function(){parseWAOrder();_pasteClearToggle();},40)" oninput="_pasteClearToggle()"></textarea>
@@ -388,11 +388,11 @@
     <div id="clienteHint" style="display:none;margin-bottom:11px"></div>
     <div class="fg" style="position:relative"><label class="fl" id="fAddrLabel"><span id="fAddrLabelTxt">Dirección *</span> <span id="fAgenciaMarca"></span></label><input class="fi" id="fAddr" placeholder="Av., Mz., Lote..." autocomplete="off" oninput="onAddrInput(this.value)" onfocus="onAddrInput(this.value)"><div id="shDrop" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--bg2);border:1px solid var(--bd);border-radius:9px;margin-top:4px;max-height:230px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div><div id="fAgenciaEstado" style="display:none"></div></div>
     <div class="frow">
-      <div class="fg"><label class="fl">Courier</label><select class="fs" id="fCourier"></select></div>
-      <div class="fg"><label class="fl">Fecha</label><input class="fi" id="fDate" type="date"></div>
+      <div class="fg"><label class="fl" for="fCourier">Courier</label><select class="fs" id="fCourier"></select></div>
+      <div class="fg"><label class="fl" for="fDate">Fecha</label><input class="fi" id="fDate" type="date"></div>
     </div>
     <div class="frow">
-      <div class="fg"><label class="fl">Estado</label><select class="fs" id="fStatus" onchange="if(typeof _pintarRegistroShalom==='function')_pintarRegistroShalom()"></select></div>
+      <div class="fg"><label class="fl" for="fStatus">Estado</label><select class="fs" id="fStatus" onchange="if(typeof _pintarRegistroShalom==='function')_pintarRegistroShalom()"></select></div>
       <div class="fg" onclick="toggleDeuda()" style="cursor:pointer"><label class="fl">💰 Deuda S/</label><div class="fi" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span id="fDeudaDisplay">S/ 0.00</span><span class="docs-accordion-arrow" id="deudaArrow" style="font-size:12px;flex-shrink:0">▾</span></div></div>
     </div>
     <div class="frow" id="deudaBody" style="display:none">
@@ -406,8 +406,8 @@
         <span style="font-size:10px;font-weight:700;color:var(--blue);letter-spacing:.8px;text-transform:uppercase">🚌 Guía Shalom (opcional)</span>
         <span style="display:flex;align-items:center;gap:8px">
           <span id="fShalomEstado" style="display:none;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap"></span>
-          <button type="button" id="shalomScanBtn" onclick="shalomScanGuia()" title="Escanear el ticket con la cámara (lee orden y código)" style="background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">📷</button>
-          <button type="button" id="shalomMicBtn" onclick="shalomVozStart()" title="Dictar guía y código por voz" style="display:none;background:none;border:none;padding:2px 4px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">🎤</button>
+          <button type="button" id="shalomScanBtn" onclick="shalomScanGuia()" title="Escanear el ticket con la cámara (lee orden y código)" style="background:none;border:none;padding:2px 4px;min-width:28px;min-height:28px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">📷</button>
+          <button type="button" id="shalomMicBtn" onclick="shalomVozStart()" title="Dictar guía y código por voz" style="display:none;background:none;border:none;padding:2px 4px;min-width:28px;min-height:28px;cursor:pointer;font-size:15px;line-height:1;color:var(--text2)">🎤</button>
         </span>
       </div>
       <input type="file" id="shalomTicketFile" accept="image/*" style="display:none" onchange="shalomTicketFoto(this.files&&this.files[0]);this.value=''">
@@ -601,7 +601,7 @@
     <div id="suppItemsList" style="min-height:120px;max-height:35vh;overflow-y:auto;margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;margin-bottom:4px">
       <input class="fi" id="suppNewItem" placeholder="Agregar producto o tarea..." style="flex:1" onkeydown="if(event.key==='Enter')addSuppItem()">
-      <button class="cfl-plus" onclick="addSuppItem()">＋</button>
+      <button class="cfl-plus" onclick="addSuppItem()" aria-label="Agregar" title="Agregar">＋</button>
     </div>
     <div style="display:flex;gap:8px">
       <button class="btn-sec" style="flex:1" onclick="closeOverlay('suppOverlay')">Cerrar</button>
@@ -809,9 +809,9 @@
       <button class="pin-btn" onclick="pinTap('7')">7</button>
       <button class="pin-btn" onclick="pinTap('8')">8</button>
       <button class="pin-btn" onclick="pinTap('9')">9</button>
-      <button class="pin-btn pin-btn-del" onclick="pinDel()">⌫</button>
+      <button class="pin-btn pin-btn-del" onclick="pinDel()" aria-label="Borrar" title="Borrar">⌫</button>
       <button class="pin-btn" onclick="pinTap('0')">0</button>
-      <button class="pin-btn pin-btn-cancel" onclick="closeOverlay('pinOverlay')">✕</button>
+      <button class="pin-btn pin-btn-cancel" onclick="closeOverlay('pinOverlay')" aria-label="Cancelar" title="Cancelar">✕</button>
     </div>
   </div>
 </div>
@@ -916,7 +916,7 @@
 <div class="viewer" id="viewer">
   <div class="viewer-hdr">
     <div class="viewer-ttl" id="viewerTtl"></div>
-    <button class="viewer-x" onclick="closeViewer()">✕</button>
+    <button class="viewer-x" onclick="closeViewer()" aria-label="Cerrar" title="Cerrar">✕</button>
   </div>
   <img class="viewer-img" id="viewerImg" src="" alt="">
   <div class="viewer-ftr">
@@ -927,7 +927,7 @@
 <div id="qrOverlay">
   <div class="qr-hdr">
     <div class="qr-ttl">📷 Escanear QR del cliente</div>
-    <button class="qr-x" onclick="closeQR()">✕</button>
+    <button class="qr-x" onclick="closeQR()" aria-label="Cerrar" title="Cerrar">✕</button>
   </div>
   <video id="qrVideo" playsinline muted autoplay></video>
   <div class="qr-frame"></div>
@@ -943,6 +943,7 @@
 <script defer src="panel/pantalla/lista.js?v=3"></script>
 <script defer src="panel/pantalla/atencion.js?v=1"></script>
 <script defer src="panel/pantalla/atajos.js?v=1"></script>
+<script defer src="panel/pantalla/accesible.js?v=1"></script>
 <script defer src="panel/shalom/shalom-ajustes.js?v=10"></script>
 <script defer src="panel/config/recursos-ui.js?v=2"></script>
 <script defer src="panel/pantalla/acciones.js?v=2"></script>
