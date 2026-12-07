@@ -1549,7 +1549,7 @@ async function _suscribirGuias(pedidos) {
         {orderNumber: x.guia, orderCode: x.codigo});
     if (r && r.ok) {
       await db.doc(SHIP_COL + "/" + x.id).set(
-          _conMts({shalomAvisos: x.guia}), {merge: true});
+          _conMts({shalomAvisos: avisosShalom.marca(x.guia)}), {merge: true});
       hechas++;
     } else if (r && (r.motivo === "PUERTA_CERRADA" ||
         r.motivo === "APAGADA")) {

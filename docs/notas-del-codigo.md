@@ -1,5 +1,10 @@
 # Notas del código
 
+> Las notas sobre la API de Shalom anterior (`api.shalom-api.lat`, rutas como
+> `/instances`, `/public/agencies` o `/account/dni`) son historia: esa
+> integración se reemplazó de raíz en diciembre de 2026. La actual está en
+> `docs/SHALOM.md` y `docs/SHALOM-API.md`.
+
 Comentarios que vivían en el código hasta la Fase 3 (12/11/2026), guardados aquí con el archivo y la línea donde estaban. El código se dejó sin comentarios; el porqué de cada decisión queda en este archivo y en el resto de docs/.
 
 ## appcheck.js

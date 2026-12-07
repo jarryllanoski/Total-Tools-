@@ -60,15 +60,19 @@ module.exports = async ({bloque, ok}) => {
     const base = {courier: 'Shalom', status: 'ALISTADO', shalomGuia: '103379262', shalomCodigo: 'D97M'};
     const L = A.porSuscribir([
       Object.assign({id: 'a'}, base),
-      Object.assign({id: 'b'}, base, {shalomAvisos: '103379262'}),
+      Object.assign({id: 'b'}, base, {shalomAvisos: A.marca('103379262')}),
       Object.assign({id: 'c'}, base, {status: 'FINALIZADO'}),
       Object.assign({id: 'd'}, base, {trackingStatus: 'Entregado'}),
       Object.assign({id: 'e'}, base, {courier: 'Olva'}),
       Object.assign({id: 'f'}, base, {shalomCodigo: ''}),
       Object.assign({id: 'g'}, base, {shalomGuia: '939726661'}),
-      Object.assign({id: 'h'}, base, {shalomAvisos: '103300000'}),
+      Object.assign({id: 'h'}, base, {shalomAvisos: A.marca('103300000')}),
+      Object.assign({id: 'v'}, base, {shalomAvisos: '103379262'}),
     ]);
-    ok(L.map((x) => x.id).join() === 'a,h', 'abiertas de Shalom con guia y codigo; no las ya suscritas, cerradas, entregadas, de otro courier o mal escritas');
+    ok(L.map((x) => x.id).join() === 'a,h,v', 'abiertas de Shalom con guia y codigo; no las ya suscritas, cerradas, entregadas, de otro courier o mal escritas');
+    ok(L.some((x) => x.id === 'v') && A.marca('103379262') === 'w1:103379262',
+       '⚠️ una guía marcada con la API anterior se vuelve a suscribir en la nueva (si no, sus avisos nunca llegarían)');
+    ok(/_conMts\(\{shalomAvisos: avisosShalom\.marca\(x\.guia\)\}\)/.test(E.leerReal('functions/index.js')), 'el servidor marca con la versión nueva');
     ok(L[0].guia === '103379262' && L[0].codigo === 'D97M', 'con su guia y codigo');
     ok(A.porSuscribir(Array.from({length: 100}, (_, i) => Object.assign({id: 'x' + i}, base)), 60).length === 60, 'como mucho 60 por vuelta');
   }

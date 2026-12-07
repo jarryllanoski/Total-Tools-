@@ -39,7 +39,7 @@ module.exports = async ({bloque, ok}) => {
 
   {
     /* ⚠️ EL MOTIVO POR EL QUE ESTO SE HACE AHORA Y NO DESPUES.
-       `POST /instances/login` pide usuario y contraseña de Shalom Pro, y el
+       `POST /instance/login` pide usuario y contraseña de Shalom Pro, y el
        cuerpo de una operacion llega DEL NAVEGADOR (`paso.datos` en
        functions/index.js). Sin una reja, el camino "la contraseña viaja por
        el panel" existiria aunque hoy nadie lo use — y los caminos que
@@ -121,7 +121,7 @@ module.exports = async ({bloque, ok}) => {
   }
 
   {
-    /* ⚠️ `POST /instances/logout` NO ESTA, Y ES DELIBERADO.
+    /* ⚠️ `POST /instance/logout` NO ESTA, Y ES DELIBERADO.
        Su documentacion: "borra la sesion Y LAS CREDENCIALES GUARDADAS -> se
        acaba el auto-login". Y dos lineas antes, sobre el 401 por sesion
        caida: "ese es el fallo mas repetido de esta API".
@@ -977,7 +977,7 @@ module.exports = async ({bloque, ok}) => {
         .forEach((m) => ok(new RegExp(m + ":\\s*'[^']+'").test(html), m + ' se explica con palabras'));
   }
 
-  bloque('Traducir GET /public/agencies — el catálogo, sin sorpresas');
+  bloque('Traducir GET /agencies — el catálogo, sin sorpresas');
 
   {
     /* FORMA REAL, medida el 24/09/2026 contra la API desplegada: 34 campos

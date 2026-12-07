@@ -80,7 +80,7 @@ module.exports = async ({bloque, ok}) => {
     ok(B.VENCIDA_H * H === R.VENCIDA_MS, 'los horarios usan el MISMO plazo (no hay un segundo número)');
   }
 
-  bloque('El 500 «buscar … 403» es falla de shalom-api, no guía desconocida (medido 11/11)');
+  bloque('El 500 «buscar … 403» es falla de la API, no guía desconocida (medido 11/11)');
 
   {
     /* 103379262: «En origen» en shalom.com.pe y, a la misma hora, /track 500
@@ -192,7 +192,7 @@ module.exports = async ({bloque, ok}) => {
     ok(r.ok === true, 'Shalom no la conoce (404) + 24 h pasadas → se puede registrar de nuevo');
     const r2 = await R.puedeRenovar(delPanel(30), {ahora: () => AHORA, rastrear: async () => ({ok: false, motivo: P.motivoDeHttp(500, 'Shalom buscar API returned status 403')})});
     ok(r2.ok === false && r2.motivo === 'NO_VERIFICADO',
-       '⚠️ shalom-api no pudo leerla: NO se registra otra vez (podría estar ya en la agencia → doble cobro)');
+       '⚠️ la API no pudo leerla: NO se registra otra vez (podría estar ya en la agencia → doble cobro)');
   }
 
   bloque('El panel lo dice como es');

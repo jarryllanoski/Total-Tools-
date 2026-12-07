@@ -1,7 +1,7 @@
 /**
  * tests/credenciales.test.js — la contraseña entra, y no vuelve a salir
  * ======================================================================
- * Shalom pide usuario y contraseña EN TEXTO PLANO para `/instances/login`:
+ * Shalom pide usuario y contraseña EN TEXTO PLANO para `/instance/login`:
  * no hay OAuth ni token. Y su API bloquea al navegador por CORS. Asi que
  * alguien tiene que mandarles la contraseña real — no hay truco que lo
  * evite. La pregunta no es SI viaja, sino DONDE DESCANSA y CUANTAS VECES.

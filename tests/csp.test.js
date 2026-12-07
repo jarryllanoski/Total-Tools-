@@ -56,7 +56,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('CSP: cada servicio externo que usa el codigo esta en la lista');
   {
     const archivos = execSync('git ls-files', {cwd: E.RAIZ}).toString().split('\n')
-        .filter((f) => /\.(js|html|css)$/.test(f) && !/^(tests|functions|herramientas|docs)\//.test(f) && f !== 'medir-registro.js');
+        .filter((f) => /\.(js|html|css)$/.test(f) && !/^(tests|functions|herramientas|docs)\//.test(f));
     const usos = {connect: new Set(), script: new Set(), img: new Set()};
     archivos.forEach((f) => {
       const t = E.leerReal(f).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/g, '');

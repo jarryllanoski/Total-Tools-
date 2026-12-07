@@ -57,6 +57,10 @@ function esDelPedido(pedido, aviso) {
   return !c || !aviso.codigo || c === aviso.codigo;
 }
 
+function marca(guia) {
+  return "w1:" + _txt(guia);
+}
+
 function porSuscribir(pedidos, max) {
   const out = [];
   (pedidos || []).forEach((p) => {
@@ -67,7 +71,7 @@ function porSuscribir(pedidos, max) {
     const guia = _txt(p.trackingOrderNumber || p.shalomGuia);
     const codigo = _txt(p.trackingOrderCode || p.shalomCodigo).toUpperCase();
     if (!GUIA_PANEL.test(guia) || !CODIGO.test(codigo)) return;
-    if (_txt(p.shalomAvisos) === guia) return;
+    if (_txt(p.shalomAvisos) === marca(guia)) return;
     out.push({id: p.id, guia, codigo});
   });
   return out;
@@ -84,4 +88,4 @@ function idDelEvento(cabeceras, cuerpo) {
 }
 
 module.exports = {POR_CODIGO, buscarFirma, leer, esDelPedido, porSuscribir,
-  idDelEvento};
+  idDelEvento, marca};

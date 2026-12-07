@@ -142,7 +142,7 @@ module.exports = async ({bloque, ok}) => {
       compartir: ['links-tokens.js', 'excel.js', 'xlsx.js'],
       config: ['configuracion.js', 'recursos-ui.js', 'proveedores.js', 'recursos.js', 'cotizacion.js', 'vitrina.js', 'opiniones.js']};
     ok(fs.readdirSync(E.RAIZ).filter((f) => /\.js$/.test(f)).sort().join() ===
-       'appcheck.js,auth.js,firebase-config.js,loading-screen.js,medir-registro.js',
+       'appcheck.js,auth.js,firebase-config.js,loading-screen.js',
        'en la raíz solo quedan los compartidos con las páginas del cliente y la infraestructura');
     ok(fs.readdirSync(path.join(E.RAIZ, 'panel')).every((f) => fs.statSync(path.join(E.RAIZ, 'panel', f)).isDirectory()),
        'ningún módulo suelto en panel/: cada uno en su carpeta');

@@ -45,7 +45,7 @@ escuche queda en cola y se entrega después: no se pierde ningún aviso.
 qrtracking · ticket · guias · agencias-extractor · `config/` recursos ·
 cotizacion. En la raíz quedan solo los compartidos con las páginas del
 cliente o de infraestructura: `firebase-config.js`, `appcheck.js`, `auth.js`,
-`loading-screen.js` (y `medir-registro.js`, herramienta que no se carga).
+`loading-screen.js`.
 Las pruebas los siguen nombrando por su nombre corto: `tests/_entorno.js`
 traduce (`MOVIDOS`).
 
@@ -520,7 +520,7 @@ Dos reglas que no se rompen:
 
 | Archivo | Qué hace |
 |---|---|
-| `index.js` | Cloud Functions: `formApi`, `olvaListar`, `agenciasOlva`, `extraerComprobante`. (Las 7 funciones Shalom se retiraron — ver docs/SHALOM.md) |
+| `index.js` | Cloud Functions: `formApi`, `olvaListar`, `agenciasOlva`, `extraerComprobante`. (Shalom: `shalomPuerta`, `shalomWebhook`, `barridoShalom` y `barridoAhora`; ver docs/SHALOM.md) |
 | `clienteLookup.js` | Reconocer al cliente que vuelve, por teléfono |
 | `olvaNormalizar.js` | Traduce la agencia cruda de Olva al formato del catálogo |
 | `comprobante.js` | Lectura de comprobantes |
