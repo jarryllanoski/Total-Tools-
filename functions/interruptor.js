@@ -4,7 +4,8 @@ const TOPE_FALLOS = 5;
 
 const DESCANSO_MS = 60 * 1000;
 
-const MOTIVOS_DE_SERVICIO = ["SIN_RED", "ERROR_SHALOM", "BLOQUEADO", "LIMITE"];
+const MOTIVOS_DE_SERVICIO = ["SIN_RED", "ERROR_SHALOM", "BLOQUEADO", "LIMITE",
+  "CORTAFUEGOS"];
 
 function normalizar(doc) {
   const d = (doc && typeof doc === "object" && !Array.isArray(doc)) ? doc : {};

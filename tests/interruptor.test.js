@@ -76,8 +76,8 @@ module.exports = async ({bloque, ok: afirmar}) => {
   });
   afirmar(I.MOTIVOS_DE_SERVICIO.indexOf('NO_ENCONTRADO') < 0,
       'NO_ENCONTRADO no está en la lista de fallos del servicio');
-  afirmar(I.MOTIVOS_DE_SERVICIO.join(',') === 'SIN_RED,ERROR_SHALOM,BLOQUEADO,LIMITE',
-      'y la lista es corta y explícita: sin red, error suyo, clave, cuota');
+  afirmar(I.MOTIVOS_DE_SERVICIO.join(',') === 'SIN_RED,ERROR_SHALOM,BLOQUEADO,LIMITE,CORTAFUEGOS',
+      'y la lista es corta y explícita: sin red, error suyo, clave, cuota, bloqueo de su protección');
 
   bloque('Se reenciende sola — pero de a una');
 

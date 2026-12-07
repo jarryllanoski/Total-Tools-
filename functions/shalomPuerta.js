@@ -4,6 +4,36 @@ const shalomEstado = require("./shalomEstado");
 
 const BASE = "https://shalom.webnova.pe";
 const TIEMPO_MAX_MS = 20000;
+const AGENTE = "TotalToolsPanel/1.0 (+https://total-tools-24ce8.web.app)";
+
+function cabeceras(clave) {
+  const c = {"User-Agent": AGENTE,
+    "Accept": "application/json, application/pdf"};
+  if (clave) c["x-api-key"] = clave;
+  return c;
+}
+
+function paginaDeBloqueo(texto) {
+  const t = String(texto || "");
+  if (!/^\s*(<!doctype html|<html)/i.test(t)) return null;
+  const titulo = (/<title[^>]*>([^<]{0,120})<\/title>/i.exec(t) || [])[1] ||
+    "";
+  const codigo = (/\bError\s*(?:code\s*)?(\d{3,4})\b/i.exec(t) || [])[1] || "";
+  const rayoM = /Ray ID:?\s*(?:<[^>]+>\s*)*([0-9a-f]{12,20})/i.exec(t);
+  const rayo = (rayoM || [])[1] || "";
+  const cf = /cloudflare|cf-ray|cf-error|__cf_/i.test(t) ||
+    /no-js ie6 oldie/.test(t);
+  return {cloudflare: cf, titulo: titulo.replace(/\s+/g, " ").trim(),
+    codigo: codigo, rayo: rayo};
+}
+
+function detalleBloqueo(b) {
+  return sanear((b.cloudflare ? "Cloudflare bloqueó la petición" :
+    "El servidor de la API respondió con una página web") +
+    (b.codigo ? " (error " + b.codigo + ")" : "") +
+    (b.titulo ? ": " + b.titulo : "") +
+    (b.rayo ? " · Ray ID " + b.rayo : ""));
+}
 const PROF_MAX = 8;
 
 const PERMITIDAS = {
@@ -218,7 +248,7 @@ async function llamar(op, clave, cuerpo) {
   try {
     const opciones = {
       method: def.metodo,
-      headers: {"x-api-key": clave},
+      headers: cabeceras(clave),
       signal: AbortSignal.timeout(TIEMPO_MAX_MS),
     };
     if (def.metodo !== "GET") {
@@ -248,6 +278,11 @@ async function llamar(op, clave, cuerpo) {
     json = null;
   }
 
+  const bloqueo = (!r.ok && json === null) ? paginaDeBloqueo(texto) : null;
+  if (bloqueo) {
+    return {ok: false, motivo: "CORTAFUEGOS", http: r.status,
+      detalle: detalleBloqueo(bloqueo)};
+  }
   if (!r.ok) {
     return {
       ok: false,
@@ -893,7 +928,7 @@ async function descargarDoc(clave, datos, cual) {
     "&guia=" + encodeURIComponent(guia) + "&formato=pdf";
   let r;
   try {
-    r = await fetch(url, {method: "GET", headers: {"x-api-key": clave},
+    r = await fetch(url, {method: "GET", headers: cabeceras(clave),
       signal: AbortSignal.timeout(TIEMPO_MAX_MS)});
   } catch (e) {
     const corte = e && (e.name === "TimeoutError" || e.name === "AbortError");
@@ -906,6 +941,11 @@ async function descargarDoc(clave, datos, cual) {
       texto = await r.text();
     } catch (e) {
       texto = "";
+    }
+    const bloqueo = paginaDeBloqueo(texto);
+    if (bloqueo) {
+      return {ok: false, http: r.status, motivo: "CORTAFUEGOS",
+        detalle: detalleBloqueo(bloqueo)};
     }
     return {ok: false, http: r.status, motivo: motivoDeHttp(r.status, texto),
       detalle: sanear(texto)};
@@ -971,7 +1011,7 @@ async function _bajarUrl(url, clave) {
   const mismo = u.origin === new URL(BASE).origin;
   try {
     const r = await fetch(u.toString(), {method: "GET",
-      headers: mismo ? {"x-api-key": clave} : {},
+      headers: cabeceras(mismo ? clave : ""),
       signal: AbortSignal.timeout(TIEMPO_MAX_MS)});
     if (!r.ok) return {ok: false};
     const b = Buffer.from(await r.arrayBuffer());
@@ -1078,6 +1118,9 @@ function medida(de, r, datos) {
 }
 
 module.exports = {
+  paginaDeBloqueo,
+  cabeceras,
+  AGENTE,
   ultimaPagina,
   sondas,
   medida,

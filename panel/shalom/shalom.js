@@ -151,6 +151,7 @@
         YA_EN_AGENCIA: 'Shalom ya recibió este paquete: no se registra de nuevo.',
         NO_VERIFICADO: 'No pudimos confirmar con Shalom que la guía venció. No se registró nada.',
         BLOQUEADO:     'Shalom rechazó la clave de la API, o el plan venció.',
+        CORTAFUEGOS:   'La protección (Cloudflare) de la API bloqueó la consulta antes de llegar. No es tu clave: quien administra la API debe permitir las peticiones del servidor.',
         VARIAS_INSTANCIAS: 'Hay más de una instancia con tu correo en tu panel de Shalom API. Deja una sola y vuelve a pulsar Conectar.',
         PLAN_LLENO: 'Tu plan de Shalom API llegó al límite de instancias. Libera una en tu panel de Shalom API y vuelve a pulsar Conectar.',
         SIN_SESION_SHALOM: 'Entró, pero Shalom aún no confirma la sesión. Espera un minuto.',

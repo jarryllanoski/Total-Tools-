@@ -207,4 +207,30 @@ module.exports = async ({bloque, ok}) => {
     const c = E.leerReal('panel/shalom/shalom-cuenta.js');
     ok(/muestra && muestra\.dni\)/.test(c), 'usa el DNI del mismo pedido de ejemplo');
   }
+  bloque('Cuando la protección de la API (Cloudflare) bloquea');
+  {
+    const PAG = '<!DOCTYPE html>\n<!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->\n<head><title>Attention Required! | Cloudflare</title></head>' +
+      '<body><h1>Sorry, you have been blocked</h1><span>Error 1010</span> <span>Cloudflare Ray ID: <strong>8f1a2b3c4d5e6f70</strong></span></body></html>';
+    const antes = global.fetch;
+    const visto = [];
+    global.fetch = async (u, o) => { visto.push(o); return {ok: false, status: 403, text: async () => PAG}; };
+    let r;
+    try { r = await P.llamar('validate', 'clave-de-prueba'); } finally { global.fetch = antes; }
+    ok(r.ok === false && r.motivo === 'CORTAFUEGOS' && r.http === 403, '⚠️ un 403 con página web de bloqueo es CORTAFUEGOS, no «tu clave no sirve»');
+    ok(/Cloudflare bloqueó la petición \(error 1010\): Attention Required! \| Cloudflare · Ray ID 8f1a2b3c4d5e6f70/.test(r.detalle) && !/<html|DOCTYPE/i.test(r.detalle),
+       'el detalle dice el código y el Ray ID (lo que necesita quien administra la API), sin el HTML');
+    ok(visto[0].headers['User-Agent'] === P.AGENTE && /^TotalToolsPanel\/1\.0/.test(P.AGENTE) && /application\/json/.test(visto[0].headers.Accept),
+       'cada petición se identifica (User-Agent propio y Accept), en vez de salir como «node»');
+    ok(visto[0].headers['x-api-key'] === 'clave-de-prueba' && !('x-api-key' in P.cabeceras('')), 'la clave solo va cuando corresponde');
+    global.fetch = async () => ({ok: false, status: 403, headers: {get: () => ''}, text: async () => PAG, arrayBuffer: async () => Buffer.from(PAG)});
+    let d;
+    try { d = await P.descargarDoc('k', {orderNumber: '101035310', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'rotulo'); } finally { global.fetch = antes; }
+    ok(d.motivo === 'CORTAFUEGOS' && /Ray ID/.test(d.detalle), 'también al bajar el ticket o el rótulo');
+    ok(P.paginaDeBloqueo('{"a":1}') === null && P.paginaDeBloqueo('<html><title>Error</title></html>').cloudflare === false, 'solo una página web es bloqueo; sin rastros de Cloudflare se dice «página web»');
+    global.fetch = async () => ({ok: true, status: 200, text: async () => '<html>x</html>'});
+    try { r = await P.llamar('validate', 'k'); } finally { global.fetch = antes; }
+    ok(r.motivo === 'FORMATO_DESCONOCIDO', 'un 200 con HTML no es bloqueo: es una respuesta rara');
+    ok(require('../functions/interruptor.js').MOTIVOS_DE_SERVICIO.includes('CORTAFUEGOS'), 'el bloqueo cuenta para pausar la puerta (no se insiste contra un muro)');
+    ok(/CORTAFUEGOS: +'La protección \(Cloudflare\) de la API bloqueó la consulta/.test(E.leerReal('panel/shalom/shalom.js')), 'el panel lo explica en palabras');
+  }
 };
