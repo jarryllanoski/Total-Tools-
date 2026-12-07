@@ -2,7 +2,7 @@ let _stId=null;
 function openStatus(id){
   if(Seleccion.cantidad()>1){ toast('⚠️ Selecciona un solo pedido para cambiar etiqueta'); return; }
   if(!_filt){ toast('⚠️ Filtra por una etiqueta primero'); return; }
-  openPin(()=>{ _doOpenStatus(id); });
+  (window.SiguientePaso ? SiguientePaso.conClave : openPin)(()=>{ _doOpenStatus(id); });
 }
 
 function _doOpenStatus(id){
@@ -45,18 +45,29 @@ function _avisoSaleDeActivos(st){
 }
 window._avisoSaleDeActivos = _avisoSaleDeActivos;
 
+function _ofrecerDeshacerEstado(texto, antes, st){
+  if(!window.SiguientePaso){ toast(`${stIcon(st)} ${texto}`); return; }
+  SiguientePaso.ofrecerDeshacer(texto, function(){
+    const vuelven=antes.filter(([x])=>x.status===st && S.shipments.indexOf(x)>=0);
+    vuelven.forEach(([x,prev])=>{ x.status=prev; save(x.id); });
+    if(vuelven.length){ render(); toast(vuelven.length===1?'Volvió a '+vuelven[0][1]:vuelven.length+' pedidos volvieron a su estado'); }
+  });
+}
+
 function applyStatus(st){
   const s=S.shipments.find(x=>x.id===_stId);if(!s)return;
   const sel=Seleccion.marcados();
   if(sel.length>1){
+    const antes=sel.map(x=>[x,x.status]);
     sel.forEach(x=>{ x.status=st; save(x.id); });
     Seleccion.limpiar();
     render(); closeOverlay('statusOverlay');
-    toast(`${stIcon(st)} ${st} → ${sel.length} clientes` + _avisoSaleDeActivos(st));
+    _ofrecerDeshacerEstado(`${st} → ${sel.length} clientes` + _avisoSaleDeActivos(st), antes, st);
   } else {
+    const antes=[[s,s.status]];
     s.status=st;
     save(s.id); render(); closeOverlay('statusOverlay');
-    toast(`${stIcon(st)} ${st}` + _avisoSaleDeActivos(st));
+    _ofrecerDeshacerEstado(`${s.name} → ${st}` + _avisoSaleDeActivos(st), antes, st);
     if(window.Cotizacion && Cotizacion.onEstado) Cotizacion.onEstado(s.id, st);
   }
 }
@@ -93,21 +104,7 @@ function confirmar(op){
 window.confirmar = confirmar;
 
 function openDel(id){
-  const s=S.shipments.find(x=>x.id===id);if(!s)return;
-  confirmar({
-    texto: `¿Mover "${s.name}" a la papelera?`,
-    textoSi: 'Mover a papelera',
-    trabajando: 'Moviendo...',
-    siFalla: '❌ No se pudo mover a papelera. El pedido no fue borrado.',
-    alConfirmar: async () => {
-      if(window._fbWriteTrashItem)
-        await window._fbWriteTrashItem(id,{shipment:s,deletedAt:Date.now()});
-      S.trash.push({shipment:s,deletedAt:Date.now()});
-      S.shipments=S.shipments.filter(x=>x.id!==id);
-      if(window._fbDeleteShipment) window._fbDeleteShipment(id);
-      save('config');render();toast('🗑️ Movido a papelera');
-    }
-  });
+  if(window.SiguientePaso) SiguientePaso.aPapelera(id);
 }
 function delSelected(){
   const sel=Seleccion.marcados();if(!sel.length){toast('Selecciona envíos');return}

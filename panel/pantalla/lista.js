@@ -513,6 +513,7 @@ function _detalleAbre(s,m1,m2){
   return `<details class="card-det"${detalleAbierto(s)?' open':''} ontoggle="detalleToggle('${escJs(s.id)}',this.open)"><summary><span class="card-det-t">Detalles</span><span class="card-det-r">${escH(items.join(' · '))}</span></summary>`;
 }
 function _detalleCierra(s,m1,m2){ return _detalleItems(s,m1,m2).length?'</details>':''; }
+function _sig(s){ return window.SiguientePaso ? SiguientePaso.boton(s) : ''; }
 function cardHTML(s){
   const gChk=s.chkGuia||false, tChk=s.chkTicket||false, eChk=s.chkEmbalado||false;
   const msgs=S.msgTemplates[s.status]||['',''];
@@ -555,8 +556,9 @@ function cardHTML(s){
     </div>`:''}
     ${_detalleCierra(s,m1,m2)}
     <div class="card-actions">
-      <button class="btn-st ${stClass(s.status)}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}">
-        ${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}
+      ${_sig(s)}
+      <button class="btn-st ${stClass(s.status)}${_sig(s)?' btn-st-chico':''}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${_sig(s)?` title="${escH('Estado: '+s.status+'. Ver todos los estados')}" aria-label="${escH('Estado: '+s.status+'. Ver todos los estados')}"`:''}>
+        ${_sig(s)?`${stIcon(s.status)} ⋯`:`${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}`}
       </button>
       <button class="btn-edit" onclick="openForm('${s.id}')">✏️</button>
       <button class="btn-del" onclick="openDel('${s.id}')">🗑️</button>
