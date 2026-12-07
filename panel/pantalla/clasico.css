@@ -10,6 +10,11 @@ html[data-estilo="clasico"][data-modo="oscuro"] #sTotal{color:var(--green)}
 html[data-estilo="clasico"][data-modo="oscuro"] #sPend{color:var(--red)}
 html[data-estilo="clasico"][data-modo="oscuro"] #sEnv{color:var(--blue)}
 html[data-estilo="clasico"][data-modo="oscuro"] #sEnt{color:var(--purple)}
+html[data-estilo="clasico"][data-modo="oscuro"] .ic{background:none!important;-webkit-mask:none!important;mask:none!important;width:auto!important;height:auto!important;line-height:1;vertical-align:baseline;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+html[data-estilo="clasico"][data-modo="oscuro"] .ic::before{content:attr(data-e) "\FE0F"}
+html[data-estilo="clasico"][data-modo="oscuro"] #sPend+.stat-l::before{content:"\1F7E1  " / ""}
+html[data-estilo="clasico"][data-modo="oscuro"] #sEnv+.stat-l::before{content:"\1F535  " / ""}
+html[data-estilo="clasico"][data-modo="oscuro"] #sEnt+.stat-l::before{content:"\2705  " / ""}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr{background:var(--bg2);border-bottom:1px solid var(--bd)}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr-logo{background:linear-gradient(135deg,var(--green),#1a7f37);color:#fff}
 html[data-estilo="clasico"][data-modo="oscuro"] .hdr-badge{background:#1a3a6b;border:1px solid var(--blue);color:var(--blue)}

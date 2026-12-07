@@ -150,6 +150,10 @@ module.exports = async ({bloque: b, ok}) => {
     ok(/\.st-pend\{[^}]*color:var\(--red\)/.test(c) && /\.st-env\{[^}]*color:var\(--blue\)/.test(c) && /\.st-ent\{[^}]*color:var\(--green\)/.test(c) && /\.st-cust\{[^}]*color:var\(--purple\)/.test(c),
        'el botón de estado vuelve a pintarse por etapa');
     ok(/\.chip\.active\{background:var\(--blue-fill\)/.test(c) && /#sPend\{color:var\(--red\)\}/.test(c), 'filtro activo azul y números de colores, como antes');
+    ok(/html\[data-estilo="clasico"\]\[data-modo="oscuro"\] \.ic\{background:none!important;-webkit-mask:none!important;mask:none!important/.test(c) &&
+       /\.ic::before\{content:attr\(data-e\) "\\FE0F"\}/.test(c), 'emojis de colores en el oscuro clásico (el emoji original de cada ícono)');
+    ok(/#sPend\+\.stat-l::before\{content:"\\1F7E1  " \/ ""\}/.test(c) && /#sEnt\+\.stat-l::before/.test(c), 'y los puntos de color junto a los números, como antes (sin que el lector de pantalla los lea)');
+    ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(c), 'sin emojis escritos en el código: se usan sus códigos');
     const pares = [['texto', 'fondo', 7], ['texto', 'superficie', 7], ['texto-2', 'superficie', 4.5], ['texto-2', 'fondo', 4.5],
       ['accion-texto', 'superficie', 4.5], ['sobre-accion', 'accion', 4.5], ['peligro-texto', 'superficie', 4.5]];
     pares.forEach(([x, y, min]) => {
