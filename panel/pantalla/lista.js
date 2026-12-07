@@ -574,12 +574,33 @@ function _detalleAbre(s,m1,m2){
 }
 function _detalleCierra(s,m1,m2){ return _detalleItems(s,m1,m2).length?'</details>':''; }
 function _sig(s){ return window.SiguientePaso ? SiguientePaso.boton(s) : ''; }
+function _esClasico(){
+  const d=(typeof document!=='undefined')&&document.documentElement;
+  return !(d&&d.getAttribute&&d.getAttribute('data-estilo')==='total');
+}
+function _estadoClasico(s){
+  return `<button class="btn-st ${stClass(s.status)}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${!_filt?' aria-disabled="true"':''}>${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}</button>`;
+}
+function _estadoTotal(s){
+  const sig=_sig(s);
+  return `${sig}<button class="btn-st ${stClass(s.status)}${sig?' btn-st-chico':''}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${!_filt?' aria-disabled="true"':''}${sig?` title="${escH('Estado: '+s.status+'. Ver todos los estados')}" aria-label="${escH('Estado: '+s.status+'. Ver todos los estados')}"`:''}>${sig?`${stIcon(s.status)} ⋯`:`${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}`}</button>`;
+}
 function cardHTML(s){
   const gChk=s.chkGuia||false, tChk=s.chkTicket||false, eChk=s.chkEmbalado||false;
   const msgs=S.msgTemplates[s.status]||['',''];
   const m1=msgs[0]&&msgs[0].trim(), m2=msgs[1]&&msgs[1].trim();
   const pvtNote=s.privateNote||'';
   const _marcada = (_pedidoMarcado === s.id) ? ' notify-card-highlight' : '';
+  const clasico=_esClasico();
+  const addr=(s.courier||'').toUpperCase().includes('ENCOMIENDA')?((s.ciudadDestino||s.address)?`<div class="card-addr">📦 ${escH(s.ciudadDestino||s.address)}${s.encAgencia?' · 🏪 '+escH(s.encAgencia):''}</div>`:''): (s.address?`<div class="card-addr">🏠 ${escH(s.address)}</div>`:'' );
+  const nota=s.notes?`<div class="card-note">📝 ${escH(s.notes)}</div>`:'';
+  const docs=cardDocs(s,gChk,tChk,eChk);
+  const tracking=(s.trackingOrderNumber||s.shalomGuia)&&typeof Tracking!=='undefined'?Tracking.renderCardBlock(s):'';
+  const driver=dlvDriverBlock(s);
+  const msgsH=(m1||m2)?`<div class="card-msgs">
+      ${m1?`<button class="card-msg card-msg-a" onclick="quickMsg('${s.id}',0)"><span class="card-msg-ltr">A</span><span class="card-msg-txt">${escH(fillVars(m1,s).substring(0,70))}${fillVars(m1,s).length>70?'…':''}</span></button>`:''}
+      ${m2?`<button class="card-msg card-msg-b" onclick="quickMsg('${s.id}',1)"><span class="card-msg-ltr">B</span><span class="card-msg-txt">${escH(fillVars(m2,s).substring(0,70))}${fillVars(m2,s).length>70?'…':''}</span></button>`:''}
+    </div>`:'';
   return `<div class="card${_marcada}" data-id="${s.id}">
     <div class="card-top">
       <div class="chk ${Seleccion.tiene(s.id)?'on':''}" onclick="toggleSel('${s.id}')">${Seleccion.tiene(s.id)?'✓':''}</div>
@@ -601,25 +622,15 @@ function cardHTML(s){
       ${(window.NroComprobante&&NroComprobante.de(s))?`<span class="meta" title="Factura / Boleta" style="opacity:.75">🧾 ${escH(NroComprobante.de(s))}</span>`:''}
       ${(Array.isArray(s.alertas)&&s.alertas.length)?`<span class="meta" title="${escH('Revisar: '+s.alertas.join(' · '))}" style="color:var(--amber);font-weight:700">⚠️ revisar</span>`:''}
     </div>
-    ${_pasosCard(s)}
+    ${clasico?'':_pasosCard(s)}
+    ${clasico?addr+nota:''}
     ${_resenaCard(s)}
     ${_reclamoCard(s)}
-    ${(s.trackingOrderNumber||s.shalomGuia)&&typeof Tracking!=='undefined'?Tracking.renderCardBlock(s):''}
-    ${dlvDriverBlock(s)}
-    ${_detalleAbre(s,m1,m2)}
-    ${(s.courier||'').toUpperCase().includes('ENCOMIENDA')?((s.ciudadDestino||s.address)?`<div class="card-addr">📦 ${escH(s.ciudadDestino||s.address)}${s.encAgencia?' · 🏪 '+escH(s.encAgencia):''}</div>`:''): (s.address?`<div class="card-addr">🏠 ${escH(s.address)}</div>`:'' )}
-    ${s.notes?`<div class="card-note">📝 ${escH(s.notes)}</div>`:''}
-    ${cardDocs(s,gChk,tChk,eChk)}
-    ${(m1||m2)?`<div class="card-msgs">
-      ${m1?`<button class="card-msg card-msg-a" onclick="quickMsg('${s.id}',0)"><span class="card-msg-ltr">A</span><span class="card-msg-txt">${escH(fillVars(m1,s).substring(0,70))}${fillVars(m1,s).length>70?'…':''}</span></button>`:''}
-      ${m2?`<button class="card-msg card-msg-b" onclick="quickMsg('${s.id}',1)"><span class="card-msg-ltr">B</span><span class="card-msg-txt">${escH(fillVars(m2,s).substring(0,70))}${fillVars(m2,s).length>70?'…':''}</span></button>`:''}
-    </div>`:''}
-    ${_detalleCierra(s,m1,m2)}
+    ${clasico?docs+tracking+driver:tracking+driver+_detalleAbre(s,m1,m2)+addr+nota+docs}
+    ${msgsH}
+    ${clasico?'':_detalleCierra(s,m1,m2)}
     <div class="card-actions">
-      ${_sig(s)}
-      <button class="btn-st ${stClass(s.status)}${_sig(s)?' btn-st-chico':''}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}"${!_filt?' aria-disabled="true"':''}${_sig(s)?` title="${escH('Estado: '+s.status+'. Ver todos los estados')}" aria-label="${escH('Estado: '+s.status+'. Ver todos los estados')}"`:''}>
-        ${_sig(s)?`${stIcon(s.status)} ⋯`:`${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}`}
-      </button>
+      ${clasico?_estadoClasico(s):_estadoTotal(s)}
       <button class="btn-edit" onclick="openForm('${s.id}')" aria-label="Editar" title="Editar">✏️</button>
       <button class="btn-del" onclick="openDel('${s.id}')" aria-label="Mover a la papelera" title="Mover a la papelera">🗑️</button>
     </div>
@@ -689,3 +700,5 @@ function buscarDebounce(){
 }
 
 function togDoc(id,slot){const s=S.shipments.find(x=>x.id===id);if(!s)return;if(slot==='guia')s.chkGuia=!s.chkGuia;else if(slot==='embalado')s.chkEmbalado=!s.chkEmbalado;else s.chkTicket=!s.chkTicket;save(id);render()}
+
+if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('tt:estilo',()=>{ if(typeof renderYa==='function') renderYa(); });

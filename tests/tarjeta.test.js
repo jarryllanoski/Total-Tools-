@@ -43,22 +43,55 @@ module.exports = async ({bloque, ok}) => {
     ok(/ontoggle="detalleToggle\('\\u0027\)alert\(1\)/.test(A._detalleAbre({id: "')alert(1)", status: 'POR ALISTAR', notes: 'x'}, '', '')), 'id raro: escapado');
   }
 
-  bloque('Tarjeta: jerarquía en 3 niveles, sin perder nada');
-  {
+  function pintar(estilo, s) {
     const lista = E.leerReal('panel/pantalla/lista.js');
-    const c = lista.slice(lista.indexOf('function cardHTML(s){'), lista.indexOf('function dlvDriverBlock'));
-    const pos = (t) => c.indexOf(t);
-    ok(pos('class="card-top"') < pos('class="card-meta"') && pos('class="card-meta"') < pos('${_pasosCard(s)}'), 'nivel 1 nombre y botones; nivel 2 datos y pasos');
-    ok(pos('${_pasosCard(s)}') < pos('${_resenaCard(s)}') && pos('${_reclamoCard(s)}') < pos('${_detalleAbre(s,m1,m2)}') &&
-       pos('Tracking.renderCardBlock(s)') < pos('${_detalleAbre(s,m1,m2)}') && pos('${dlvDriverBlock(s)}') < pos('${_detalleAbre(s,m1,m2)}'),
-       'reseña, garantía, Shalom y motorizado siempre a la vista (piden atención)');
-    const a = pos('${_detalleAbre(s,m1,m2)}');
-    const z = pos('${_detalleCierra(s,m1,m2)}');
-    ok(a < pos('class="card-addr"') && pos('${cardDocs(s,gChk,tChk,eChk)}') < z && pos('class="card-note"') < z && pos('class="card-msgs"') < z,
-       'nivel 3 plegable: dirección, nota, fotos y links, mensajes rápidos');
-    ok(z < pos('class="card-actions"') && /openStatus\('\$\{s\.id\}'\)/.test(c) && /openForm\('\$\{s\.id\}'\)/.test(c) && /openDel\('\$\{s\.id\}'\)/.test(c),
-       'los botones de estado, editar y borrar siguen fuera, siempre a mano');
-    const css = E.leerReal('panel.css');
-    ok(/\.card-pasos span\.hecho\{background:var\(--accion\)\}/.test(css) && /\.card-det\[open\]>summary:before\{transform:rotate\(45deg\)\}/.test(css), 'estilos con la paleta');
+    const trozo = lista.slice(lista.indexOf('function _esClasico(){'), lista.indexOf('function dlvDriverBlock(s){'));
+    const ctx = vm.createContext({
+      document: {documentElement: {getAttribute: (k) => (k === 'data-estilo' ? estilo : null)}},
+      S: {msgTemplates: {}}, Seleccion: {tiene: () => false}, _filt: 'ALISTADO', _qrMove: {}, _pedidoMarcado: '',
+      escH: (x) => String(x == null ? '' : x), escJs: (x) => String(x), esUsuarioWA: () => false, fillVars: (x) => x,
+      stClass: () => 'st-env', stIcon: () => '', _btnImprimir: () => '', _montoCard: () => '', NroComprobante: null,
+      _pasosCard: () => '[PASOS]', _resenaCard: () => '[RESENA]', _reclamoCard: () => '[RECLAMO]', cardDocs: () => '[DOCS]',
+      dlvDriverBlock: () => '[MOTORIZADO]', Tracking: {renderCardBlock: () => '[TRACKING]'}, _detalleAbre: () => '[DETALLES<]',
+      _detalleCierra: () => '[DETALLES>]', _sig: () => '[SIGUIENTE]', window: {},
+    });
+    vm.runInContext(trozo + ';this.c=cardHTML;', ctx);
+    return ctx.c(Object.assign({id: 'p1', name: 'ANA', phone: '999', status: 'ALISTADO', address: 'Av. Inventada 1', notes: 'nota', shalomGuia: '105789361'}, s || {}));
+  }
+
+  bloque('Tarjeta clásica (por defecto): como antes');
+  {
+    const h = pintar(null);
+    const pos = (t) => h.indexOf(t);
+    ok(pos('[PASOS]') < 0 && pos('[DETALLES<]') < 0 && pos('[DETALLES>]') < 0, 'sin línea de pasos ni el desplegable «Detalles»');
+    ok(pos('class="card-addr"') > pos('class="card-meta"') && pos('class="card-note"') > pos('class="card-addr"') && pos('[DOCS]') > pos('class="card-note"'),
+       'dirección, nota y fotos/links a la vista, debajo de los datos');
+    ok(pos('[TRACKING]') > pos('[DOCS]') && pos('[MOTORIZADO]') > pos('[TRACKING]') && pos('class="card-actions"') > pos('[MOTORIZADO]'), '⚠️ el bloque de Tracking (la guía) abajo, como antes');
+    ok(pos('[RESENA]') > pos('class="card-note"') && pos('[RECLAMO]') < pos('[DOCS]'), 'reseña y garantía donde estaban');
+    ok(pos('[SIGUIENTE]') < 0 && (h.match(/class="btn-st /g) || []).length === 1 && !/btn-st-chico/.test(h) && /ALISTADO<\/button>/.test(h),
+       'un solo botón de estado, con el nombre de la etiqueta, que abre la lista');
+    ok(pintar('clasico') === h, 'data-estilo="clasico" es igual al de por defecto');
+  }
+
+  bloque('Tarjeta Total (opción): la de la última versión');
+  {
+    const h = pintar('total');
+    const pos = (t) => h.indexOf(t);
+    ok(pos('[PASOS]') > pos('class="card-meta"') && pos('[TRACKING]') < pos('[DETALLES<]') && pos('class="card-addr"') > pos('[DETALLES<]') &&
+       pos('[DOCS]') < pos('[DETALLES>]') && pos('[DETALLES>]') < pos('class="card-actions"'), 'pasos, Tracking arriba y lo demás en «Detalles»');
+    ok(pos('[SIGUIENTE]') > pos('class="card-actions"') && /btn-st-chico/.test(h), 'botón «siguiente paso» + ⋯');
+  }
+
+  bloque('Los dos estilos tienen lo mismo (nada se pierde)');
+  {
+    const piezas = ['class="card-top"', 'class="card-meta"', 'class="card-addr"', 'class="card-note"', '[RESENA]', '[RECLAMO]', '[DOCS]', '[TRACKING]', '[MOTORIZADO]',
+      'openStatus(', 'openForm(', 'openDel('];
+    ok(['clasico', 'total'].every((e) => piezas.every((x) => pintar(e).indexOf(x) >= 0)), 'clásico y Total muestran las mismas piezas');
+    const lista = E.leerReal('panel/pantalla/lista.js');
+    ok(/window\.addEventListener\('tt:estilo',\(\)=>\{ if\(typeof renderYa==='function'\) renderYa\(\); \}\);/.test(lista) &&
+       /global\.dispatchEvent\(new global\.Event\('tt:estilo'\)\)/.test(E.leerReal('panel/pantalla/tema.js')), 'al cambiar de estilo, la lista se vuelve a pintar');
+    const ep = E.leerReal('panel/pedidos/estados-papelera.js');
+    ok(/const av = _avisosDeCambio\(lista, st\);/.test(ep) && /textoSi: 'Cambiar igual'/.test(ep) && /applyStatus\(st, true\)/.test(ep),
+       '⚠️ la lista de etiquetas también avisa (falta la guía, saldo pendiente) antes de cambiar');
   }
 };

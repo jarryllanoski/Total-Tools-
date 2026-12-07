@@ -54,9 +54,26 @@ function _ofrecerDeshacerEstado(texto, antes, st){
   });
 }
 
-function applyStatus(st){
+function _avisosDeCambio(lista, st){
+  if(!window.SiguientePaso || typeof SiguientePaso.avisos !== 'function') return [];
+  const vistos = [];
+  lista.forEach(x=>SiguientePaso.avisos(x, st).forEach(a=>{ if(vistos.indexOf(a) < 0) vistos.push(a); }));
+  return vistos;
+}
+
+function applyStatus(st, confirmado){
   const s=S.shipments.find(x=>x.id===_stId);if(!s)return;
   const sel=Seleccion.marcados();
+  if(confirmado !== true && typeof confirmar === 'function'){
+    const lista = sel.length>1 ? sel : [s];
+    const av = _avisosDeCambio(lista, st);
+    if(av.length){
+      closeOverlay('statusOverlay');
+      confirmar({texto: av.join('. ') + (lista.length>1 ? ' (en alguno de los ' + lista.length + ')' : '') + '. ¿Cambiar a ' + st + ' igual?',
+        textoSi: 'Cambiar igual', colorSi: 'var(--accion)', alConfirmar: async ()=>{ applyStatus(st, true); }});
+      return;
+    }
+  }
   if(sel.length>1){
     const antes=sel.map(x=>[x,x.status]);
     sel.forEach(x=>{ x.status=st; save(x.id); });

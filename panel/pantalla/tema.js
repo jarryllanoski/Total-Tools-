@@ -49,6 +49,7 @@
     try{ global.localStorage.setItem(CLAVE_E, e); }catch(x){}
     aplicar(leer());
     marcar();
+    try{ global.dispatchEvent(new global.Event('tt:estilo')); }catch(x){}
     return e;
   }
 

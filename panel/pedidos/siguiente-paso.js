@@ -2,7 +2,6 @@
   'use strict';
 
   var CLAVE_MS = 600000;
-  var DESHACER_MS = 6000;
   var BLOQUEO_MS = 700;
   var VERBO = {
     'EN PROCESO': 'Pasar a en proceso',
@@ -70,9 +69,10 @@
       el.id = 'deshacerEl';
       el.className = 'deshacer';
       el.setAttribute('role', 'status');
-      el.innerHTML = '<span class="deshacer-t"></span><button type="button" class="deshacer-b">Deshacer</button><i class="deshacer-p"></i>';
+      el.innerHTML = '<span class="deshacer-t"></span><button type="button" class="deshacer-b">Deshacer</button><button type="button" class="deshacer-x" aria-label="Cerrar aviso" title="Cerrar aviso">✕</button>';
       d.body.appendChild(el);
       el.querySelector('.deshacer-b').onclick = function(){ deshacer(); };
+      el.querySelector('.deshacer-x').onclick = function(){ cerrarDeshacer(); };
     }
     return el;
   }
@@ -81,16 +81,12 @@
     cerrarDeshacer();
     var el = _barra();
     el.querySelector('.deshacer-t').textContent = texto;
-    var p = el.querySelector('.deshacer-p');
-    p.style.animation = 'none';
-    void p.offsetWidth;
-    p.style.animation = '';
     el.classList.add('on');
-    _deshacer = {revertir: revertir, t: setTimeout(cerrarDeshacer, DESHACER_MS)};
+    _deshacer = {revertir: revertir};
   }
 
   function cerrarDeshacer(){
-    if(_deshacer){ clearTimeout(_deshacer.t); _deshacer = null; }
+    _deshacer = null;
     var el = global.document.getElementById('deshacerEl');
     if(el) el.classList.remove('on');
   }
@@ -230,7 +226,7 @@
   }
 
   global.SiguientePaso = {siguiente: siguiente, avisos: avisos, boton: boton, avanzar: avanzar, aplicar: aplicar, aPapelera: aPapelera,
-    conClave: conClave, ofrecerDeshacer: ofrecerDeshacer, deshacer: deshacer, gestos: gestos, VERBO: VERBO, CLAVE_MS: CLAVE_MS, DESHACER_MS: DESHACER_MS};
+    conClave: conClave, ofrecerDeshacer: ofrecerDeshacer, cerrarDeshacer: cerrarDeshacer, deshacer: deshacer, gestos: gestos, VERBO: VERBO, CLAVE_MS: CLAVE_MS};
 
   function init(){
     var a = global.document.getElementById('cardsArea');

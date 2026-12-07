@@ -11,7 +11,8 @@ function cargar(o) {
   const toasts = [];
   const pines = [];
   const confirmaciones = [];
-  const el = {classList: {add() {}, remove() {}}, querySelector: () => ({textContent: '', style: {}, offsetWidth: 1}), setAttribute() {}};
+  const hijos = {};
+  const el = {classList: {add() {}, remove() {}}, querySelector: (q) => (hijos[q] = hijos[q] || {textContent: '', style: {}, offsetWidth: 1}), setAttribute() {}};
   let ahora = op.ahora || 1000000;
   const w = {
     S: {shipments: op.pedidos || [], trash: []},
@@ -23,12 +24,12 @@ function cargar(o) {
     _fbWriteTrashItem: op.fallaPapelera ? async () => { throw new Error('x'); } : async () => {},
     _fbDeleteShipment: () => {}, _fbDeleteTrashItem: async () => {},
     navigator: {},
-    document: {readyState: 'complete', getElementById: (id) => (id === 'deshacerEl' ? el : null), createElement: () => el, body: {appendChild() {}}, querySelectorAll: () => [], addEventListener() {}},
+    document: {readyState: 'complete', getElementById: (id) => (id === 'deshacerEl' && el.creado ? el : null), createElement: () => { el.creado = true; return el; }, body: {appendChild() {}}, querySelectorAll: () => [], addEventListener() {}},
   };
   const timers = [];
   const ctx = vm.createContext({window: w, Date: {now: () => ahora}, setTimeout: (f, ms) => { timers.push({f, t: ahora + ms}); return timers.length; }, clearTimeout() {}});
   vm.runInContext(E.leerReal('panel/pedidos/siguiente-paso.js'), ctx);
-  return {P: w.SiguientePaso, w, guardados, toasts, pines, confirmaciones, avanzarReloj: (ms) => { ahora += ms; timers.filter((x) => !x.hecho && x.t <= ahora).forEach((x) => { x.hecho = true; x.f(); }); }};
+  return {P: w.SiguientePaso, w, hijos, guardados, toasts, pines, confirmaciones, avanzarReloj: (ms) => { ahora += ms; timers.filter((x) => !x.hecho && x.t <= ahora).forEach((x) => { x.hecho = true; x.f(); }); }};
 }
 
 module.exports = async ({bloque, ok}) => {
@@ -62,6 +63,15 @@ module.exports = async ({bloque, ok}) => {
     ok(t.w.S.shipments[0].status === 'ALISTADO' && t.guardados.join() === 'a', 'con la clave: avanza y guarda');
     ok(t.P.deshacer() === true && t.w.S.shipments[0].status === 'POR ALISTAR' && t.guardados.join() === 'a,a', 'Deshacer: vuelve y guarda');
     ok(t.P.deshacer() === false, 'Deshacer dos veces no hace nada');
+    const v = cargar({pedidos: [{id: 'a', name: 'ANA', status: 'POR ALISTAR'}]});
+    v.P.aplicar('a', 'ALISTADO');
+    v.avanzarReloj(30 * 60 * 1000);
+    ok(v.P.deshacer() === true && v.w.S.shipments[0].status === 'POR ALISTAR', '⚠️ el aviso no vence: media hora después todavía se puede deshacer');
+    v.P.aplicar('a', 'ALISTADO');
+    const cerrarX = (v.hijos['.deshacer-x'] || {}).onclick;
+    ok(typeof cerrarX === 'function', 'el aviso tiene su botón «✕»');
+    if (cerrarX) cerrarX();
+    ok(v.P.deshacer() === false && v.w.S.shipments[0].status === 'ALISTADO', 'tocar «✕» cierra el aviso y quita el Deshacer');
     t.avanzarReloj(1000);
     t.P.avanzar('a');
     ok(t.pines.length === 1 && t.w.S.shipments[0].status === 'ALISTADO', 'dentro de los 10 minutos: no vuelve a pedir la clave');
@@ -107,7 +117,9 @@ module.exports = async ({bloque, ok}) => {
   {
     const lista = E.leerReal('panel/pantalla/lista.js');
     const ep = E.leerReal('panel/pedidos/estados-papelera.js');
-    ok(/\$\{_sig\(s\)\}/.test(lista) && /btn-st-chico/.test(lista) && /openStatus\('\$\{s\.id\}'\)/.test(lista), 'tarjeta: botón principal + ⋯ con todos los estados');
+    ok(/const sig=_sig\(s\);/.test(lista) && /btn-st-chico/.test(lista) && /openStatus\('\$\{s\.id\}'\)/.test(lista), 'estilo Total: botón principal + ⋯ con todos los estados');
+    ok(/function _estadoClasico\(s\)\{\n  return `<button class="btn-st \$\{stClass\(s\.status\)\}" onclick="openStatus\('\$\{s\.id\}'\)"/.test(lista) && /\$\{clasico\?_estadoClasico\(s\):_estadoTotal\(s\)\}/.test(lista),
+       'estilo clásico: un solo botón de estado que abre la lista de etiquetas, como antes');
     ok(/\(window\.SiguientePaso \? SiguientePaso\.conClave : openPin\)\(\(\)=>\{ _doOpenStatus\(id\); \}\);/.test(ep), 'la lista completa de estados también recuerda la clave');
     ok(/function openDel\(id\)\{\n  if\(window\.SiguientePaso\) SiguientePaso\.aPapelera\(id\);\n\}/.test(ep), 'borrar usa la papelera con Deshacer');
     const fx = {};
@@ -125,6 +137,32 @@ module.exports = async ({bloque, ok}) => {
     ok(/_ofrecerDeshacerEstado\(/.test(ep) && /vuelven\.forEach\(\(\[x,prev\]\)=>\{ x\.status=prev; save\(x\.id\); \}\);/.test(ep), 'cambiar estado desde la lista (uno o varios) también se puede deshacer');
     const sp = E.leerReal('panel/pedidos/siguiente-paso.js');
     ok(/Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.5/.test(sp) && /data-a="wa"/.test(sp) && !/status\s*=/.test(sp.slice(sp.indexOf('var _gesto'))), 'deslizar solo muestra acciones (WhatsApp, imprimir, editar), no cambia estados');
-    ok(/@keyframes deshacerCorre\{from\{transform:scaleX\(1\)\}to\{transform:scaleX\(0\)\}\}/.test(E.leerReal('panel.css')), 'la barra de Deshacer muestra el tiempo que queda');
+    ok(!/deshacerCorre|deshacer-p/.test(E.leerReal('panel.css') + sp) && !/setTimeout\(cerrarDeshacer/.test(sp) && /class="deshacer-x" aria-label="Cerrar aviso"/.test(sp),
+       '⚠️ Deshacer es un aviso que se queda (sin temporizador ni barra que corre), con «✕» para cerrarlo');
+  }
+  bloque('La lista de etiquetas también avisa antes de cambiar');
+  {
+    const ep = E.leerReal('panel/pedidos/estados-papelera.js');
+    const fn = (/function _avisosDeCambio[\s\S]*?\n\}\n\nfunction applyStatus[\s\S]*?\n\}/.exec(ep) || [''])[0];
+    const correr = (pedidos, marcados, st) => {
+      const v = {conf: [], ofrecido: [], cerrado: 0};
+      const t = cargar({pedidos});
+      const S = t.w.S;
+      // eslint-disable-next-line no-new-func
+      const f = new Function('window', 'SiguientePaso', 'S', 'Seleccion', 'save', 'render', 'closeOverlay', 'confirmar', '_ofrecerDeshacerEstado', '_avisoSaleDeActivos', '_stId',
+        fn + ';return applyStatus;')({SiguientePaso: t.P}, t.P, S, {marcados: () => marcados.map((id) => S.shipments.find((x) => x.id === id)), limpiar() {}},
+        () => {}, () => {}, () => { v.cerrado++; }, (c) => v.conf.push(c), (txt) => v.ofrecido.push(txt), () => '', pedidos[0].id);
+      f(st);
+      return {v, S, f};
+    };
+    const a = correr([{id: 'a', name: 'ANA', status: 'ALISTADO', courier: 'SHALOM'}], [], 'ENVIADO');
+    ok(a.v.conf.length === 1 && /Falta la guía de Shalom\. ¿Cambiar a ENVIADO igual\?/.test(a.v.conf[0].texto) && a.S.shipments[0].status === 'ALISTADO',
+       '⚠️ Shalom sin guía → pregunta antes, y no cambia nada todavía');
+    a.v.conf[0].alConfirmar();
+    ok(a.S.shipments[0].status === 'ENVIADO' && a.v.ofrecido.length === 1, '«Cambiar igual» aplica y ofrece Deshacer');
+    const b = correr([{id: 'a', name: 'ANA', status: 'ALISTADO', courier: 'DELIVERY'}], [], 'ENVIADO');
+    ok(b.v.conf.length === 0 && b.S.shipments[0].status === 'ENVIADO', 'sin nada que avisar, cambia directo (como antes)');
+    const c = correr([{id: 'a', name: 'ANA', status: 'ALISTADO', courier: 'SHALOM'}, {id: 'b', name: 'LUIS', status: 'ALISTADO', courier: 'SHALOM', shalomGuia: '1'}], ['a', 'b'], 'ENVIADO');
+    ok(c.v.conf.length === 1 && /\(en alguno de los 2\)/.test(c.v.conf[0].texto) && c.S.shipments.every((x) => x.status === 'ALISTADO'), 'con varios marcados: avisa una vez y dice que es en alguno');
   }
 };
