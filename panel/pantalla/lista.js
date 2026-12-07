@@ -284,7 +284,7 @@ function setChipSort(v){
 }
 
 function _soloActivos(){
-  return !_filt && !$('fSearch').value.trim() && !_advActive;
+  return !_filt && !$('fSearch').value.trim() && !_advActive && !(typeof Atencion!=='undefined' && Atencion.activo());
 }
 
 const _txtOrden=v=>v==null?'':String(v);
@@ -298,6 +298,7 @@ function coincideBusqueda(x,q){
 }
 
 function visibleShipments(){
+  if(typeof Atencion!=='undefined' && Atencion.activo()) return Atencion.filtrar(S.shipments);
   const srch=$('fSearch').value.trim().toLowerCase();
   let data=S.shipments;
   if(_filt===SIN_ETIQUETA){ const l=new Set(S.labels); data=data.filter(x=>!l.has(x.status)); }
@@ -335,6 +336,7 @@ function renderYa(){ _renderPedido = false; _renderAhora(); }
 
 function _renderAhora(){
   if(window.Tracking&&Tracking.checkDestinoAlerts)Tracking.checkDestinoAlerts();
+  if(window.Atencion) Atencion.pintar();
   updateStats(); updateAdvBar(); _qrMoveIndicator();
   if(window.Seleccion) Seleccion._pintarBoton();
   let data=visibleShipments();
