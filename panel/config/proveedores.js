@@ -275,7 +275,7 @@ function renderSuppItems(sup){
   }
   $('suppItemsList').innerHTML=sup.items.map((it,i)=>`
     <div data-supp-text="${it.text.replace(/"/g,'&quot;')}" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--bd)">
-      <div onclick="toggleSuppItem('${sup.id}',${i})" style="width:28px;height:28px;border-radius:8px;border:2px solid ${it.done?'var(--green)':'var(--bd)'};background:${it.done?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:#fff;font-size:14px;font-weight:700">${it.done?'✓':''}</div>
+      <div onclick="toggleSuppItem('${sup.id}',${i})" style="width:28px;height:28px;border-radius:8px;border:2px solid ${it.done?'var(--accion)':'var(--bd)'};background:${it.done?'var(--accion)':'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--sobre-accion);font-size:14px;font-weight:700">${it.done?'✓':''}</div>
       <span style="flex:1;font-size:15px;font-weight:500;cursor:pointer;${it.done?'text-decoration:line-through;opacity:.45':''}"
         ontouchstart="suppTapStart('${sup.id}',${i},this,event)"
         ontouchmove="suppTapMove(event)"

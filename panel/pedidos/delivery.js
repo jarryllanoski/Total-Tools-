@@ -51,9 +51,9 @@ function _css(){
     '#dlvBody{flex:1;overflow-y:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}'+
     '.dlv-card{background:var(--bg);border:1px solid var(--bd);border-radius:11px;margin-bottom:9px}'+
     '.dlv-card.dlv-moving{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}'+
-    '.dlv-num{width:24px;height:24px;border-radius:50%;background:var(--blue-fill);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+    '.dlv-num{width:24px;height:24px;border-radius:50%;background:var(--blue-fill);color:var(--sobre-accion);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
     '.dlv-num.on{background:#fff;color:var(--blue);box-shadow:0 0 0 2px var(--blue)}'+
-    '.dlv-entr{padding:6px 11px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--green),var(--accion));color:#fff;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}'+
+    '.dlv-entr{padding:6px 11px;border-radius:8px;border:none;background:var(--accion);color:var(--sobre-accion);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}'+
     '.dlv-pin{flex-shrink:0;background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);border-radius:7px;color:var(--blue);font-size:13px;line-height:1;padding:4px 7px;cursor:pointer;font-family:inherit}'+
     '.dlv-drop{margin:6px 0;padding:10px;border:1.5px dashed color-mix(in srgb,var(--blue) 55%,transparent);border-radius:9px;background:color-mix(in srgb,var(--blue) 7%,transparent);color:var(--blue);font-size:12px;font-weight:700;text-align:center;cursor:pointer}'+
     '.dlv-drop:active{background:color-mix(in srgb,var(--blue) 18%,transparent)}'+
@@ -100,7 +100,7 @@ function _html(){
       '<div style="font-size:10px;color:var(--text2);text-align:center;margin-top:4px;margin-bottom:14px">Desliza el dedo para firmar</div>'+
       '<div style="display:flex;gap:9px">'+
         '<button onclick="DeliveryModule._closeConf()" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:10px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
-        '<button id="dlvConfBtn" onclick="DeliveryModule._confirmar()" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--green),var(--accion));border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">✅ Confirmar entrega</button>'+
+        '<button id="dlvConfBtn" onclick="DeliveryModule._confirmar()" style="flex:2;padding:12px;background:var(--accion);border:none;border-radius:10px;color:var(--sobre-accion);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">✅ Confirmar entrega</button>'+
       '</div>'+
     '</div>';
   oc.addEventListener('click',function(e){if(e.target===oc)DeliveryModule._closeConf();});

@@ -181,7 +181,7 @@
           '<div style="font-size:11px;color:var(--text2);margin-bottom:14px">Se creará un respaldo de seguridad del estado actual por si necesitas deshacer.</div>'+
           '<div style="display:flex;gap:8px">'+
           '<button id="_respCancel" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>'+
-          '<button id="_respOk" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--blue),var(--blue-fill));border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">✅ Restaurar</button>'+
+          '<button id="_respOk" style="flex:2;padding:12px;background:var(--accion);border:none;border-radius:9px;color:var(--sobre-accion);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">✅ Restaurar</button>'+
           '</div>';
         ov.classList.add('open');
         var btnOk = document.getElementById('_respOk');

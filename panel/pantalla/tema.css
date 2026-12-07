@@ -6,7 +6,7 @@
 --texto:var(--g12);--texto-2:var(--g11);--texto-3:var(--g9);
 --accion:var(--t9);--accion-hover:var(--t10);--accion-texto:var(--t11);--accion-suave:var(--t3);--accion-borde:var(--t7);
 --peligro:var(--r9);--peligro-texto:var(--r11);--peligro-suave:var(--r3);--peligro-borde:var(--r7);
---sobre-accion:#fff;--foco:var(--t11);--sombra:0 1px 0 rgba(255,255,255,.03),0 8px 24px rgba(0,0,0,.35);
+--sobre-accion:#fff;--blanco:#fff;--negro:#000;--wa:#1f883d;--estrella:#d4a72c;--foco:var(--t11);--sombra:0 1px 0 rgba(255,255,255,.03),0 8px 24px rgba(0,0,0,.35);
 --bg:var(--fondo);--bg2:var(--superficie);--bg3:var(--superficie-2);--bd:var(--borde);--text:var(--texto);--text2:var(--texto-2);
 --blue:var(--accion-texto);--blue-fill:var(--accion);--green:var(--accion-texto);--red:var(--peligro-texto);--purple:var(--texto-2);--amber:var(--accion-texto);
 --t-rapido:120ms;--t-medio:200ms;--t-lento:300ms;--curva:cubic-bezier(.2,0,0,1);--curva-entra:cubic-bezier(.05,.7,.1,1)}

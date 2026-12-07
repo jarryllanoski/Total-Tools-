@@ -136,7 +136,7 @@
       left:50%;
       transform:translateX(-50%);
       background:color-mix(in srgb,var(--blue) 95%,transparent);
-      color:#fff;
+      color:var(--sobre-accion);
       padding:8px 18px;
       border-radius:20px;
       font-size:12px;

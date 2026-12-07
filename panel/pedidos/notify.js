@@ -11,7 +11,7 @@
     }
     #notifyBadge {
       display:none;position:absolute;top:-3px;right:-3px;
-      background:var(--borde-fuerte);color:#fff;font-size:9px;font-weight:900;
+      background:var(--accion);color:var(--sobre-accion);font-size:9px;font-weight:900;
       min-width:16px;height:16px;border-radius:8px;
       align-items:center;justify-content:center;
       padding:0 3px;line-height:1;font-family:inherit;

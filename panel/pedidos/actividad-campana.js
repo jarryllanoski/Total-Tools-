@@ -11,7 +11,7 @@
     }
     #actBadge {
       display:none;position:absolute;top:-3px;right:-3px;
-      background:var(--borde-fuerte);color:#fff;font-size:9px;font-weight:900;
+      background:var(--accion);color:var(--sobre-accion);font-size:9px;font-weight:900;
       min-width:16px;height:16px;border-radius:8px;
       align-items:center;justify-content:center;
       padding:0 3px;line-height:1;font-family:inherit;
@@ -67,7 +67,7 @@
     .act-chip { background:none;border:1px solid var(--bd);color:var(--text2);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap; }
     .act-chip.on { background:color-mix(in srgb,var(--blue) 15%,transparent);border-color:color-mix(in srgb,var(--blue) 40%,transparent);color:var(--blue); }
     .act-item.urgente { background:color-mix(in srgb,var(--red) 6%,transparent);box-shadow:inset 3px 0 0 var(--red); }
-    .act-item.nuevo .act-title { color:#fff; }
+    .act-item.nuevo .act-title { color:var(--texto); }
     .act-pie { padding:8px 12px;font-size:10.5px;color:var(--text2);border-top:1px solid var(--bd);text-align:center;flex-shrink:0; }
 
   `;

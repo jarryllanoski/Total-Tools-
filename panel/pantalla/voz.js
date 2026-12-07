@@ -329,7 +329,7 @@
           '<input id="vozArgInp" placeholder="Dato fijo opcional (ej: nuevos / enviado)" ' +
             'style="' + inpCss() + '"/>' +
           '<button onclick="window.Voz.agregarFrase()" style="background:var(--ac);' +
-            'border:none;border-radius:8px;color:#fff;font-weight:700;font-size:13px;' +
+            'border:none;border-radius:8px;color:var(--sobre-accion);font-weight:700;font-size:13px;' +
             'padding:9px;cursor:pointer">➕ Agregar frase</button>' +
         '</div>' +
       '</div>';

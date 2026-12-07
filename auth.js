@@ -18,44 +18,44 @@
   style.textContent = `
     #authOverlay {
       position:fixed;inset:0;z-index:99999;
-      background:#0d1117;
+      background:var(--fondo);
       display:flex;align-items:center;justify-content:center;
       padding:24px;
     }
     #authBox {
       width:100%;max-width:360px;
-      background:#161b22;border:1px solid #30363d;
+      background:var(--superficie);border:1px solid var(--borde);
       border-radius:20px;padding:32px 24px;
     }
     #authLogo {
       text-align:center;margin-bottom:24px;
     }
     #authLogo .logo-icon {
-      font-size:48px;margin-bottom:8px;
+      font-size:48px;margin-bottom:8px;color:var(--accion-texto);
     }
     #authLogo .logo-name {
       font-family:'Syne',sans-serif;font-weight:800;
-      font-size:22px;color:#e6edf3;letter-spacing:1px;
+      font-size:22px;color:var(--texto);letter-spacing:1px;
     }
     #authLogo .logo-sub {
-      font-size:12px;color:#8b949e;margin-top:4px;
+      font-size:12px;color:var(--texto-2);margin-top:4px;
     }
     .auth-label {
-      font-size:10px;font-weight:700;color:#8b949e;
+      font-size:10px;font-weight:700;color:var(--texto-2);
       letter-spacing:1px;text-transform:uppercase;
       margin-bottom:6px;margin-top:14px;display:block;
     }
     .auth-input {
-      width:100%;background:#0d1117;border:1.5px solid #30363d;
-      border-radius:10px;color:#e6edf3;font-size:15px;
+      width:100%;background:var(--fondo);border:1.5px solid var(--borde);
+      border-radius:10px;color:var(--texto);font-size:15px;
       padding:13px 14px;outline:none;box-sizing:border-box;
       font-family:inherit;transition:border-color .15s;
     }
-    .auth-input:focus { border-color:#388bfd; }
+    .auth-input:focus { border-color:var(--foco); }
     #authBtn {
       width:100%;margin-top:20px;padding:14px;
-      background:#1f6feb;border:none;border-radius:12px;
-      color:#fff;font-weight:700;font-size:15px;
+      background:var(--accion);border:none;border-radius:12px;
+      color:var(--sobre-accion);font-weight:700;font-size:15px;
       font-family:'Syne',sans-serif;cursor:pointer;
       transition:opacity .15s;
     }
@@ -63,13 +63,13 @@
     #authBtn:disabled { opacity:.5;cursor:not-allowed; }
     #authErr {
       margin-top:12px;padding:10px 14px;
-      background:rgba(247,129,102,.1);border:1px solid rgba(247,129,102,.25);
-      border-radius:8px;font-size:12px;color:#f78166;
+      background:var(--peligro-suave);border:1px solid var(--peligro-borde);
+      border-radius:8px;font-size:12px;color:var(--peligro-texto);
       display:none;text-align:center;
     }
     #authLoading {
       text-align:center;margin-top:12px;
-      font-size:12px;color:#8b949e;display:none;
+      font-size:12px;color:var(--texto-2);display:none;
     }
   `;
   document.head.appendChild(style);
@@ -114,9 +114,9 @@
     if(!zona) return;
     zona.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px">' +
-        '<div style="flex:1;height:1px;background:#30363d"></div>' +
-        '<span style="font-size:11px;color:#8b949e">o</span>' +
-        '<div style="flex:1;height:1px;background:#30363d"></div>' +
+        '<div style="flex:1;height:1px;background:var(--borde)"></div>' +
+        '<span style="font-size:11px;color:var(--texto-2)">o</span>' +
+        '<div style="flex:1;height:1px;background:var(--borde)"></div>' +
       '</div><div id="authGoogleBtn" style="min-height:44px"></div>';
 
     var s = document.createElement('script');
@@ -128,10 +128,12 @@
           client_id: GOOGLE_CLIENT_ID,
           callback: function(resp){ _entrarConGoogle(resp && resp.credential); }
         });
-        google.accounts.id.renderButton(
-            document.getElementById('authGoogleBtn'),
-            {theme:'filled_black', size:'large', width:312,
-             text:'signin_with', shape:'pill'});
+        var caja = document.getElementById('authGoogleBtn');
+        var claro = window.Tema && Tema.efectivo && Tema.efectivo(Tema.leer()) === 'claro';
+        google.accounts.id.renderButton(caja,
+            {theme: claro ? 'outline' : 'filled_black', size:'large',
+             width: Math.max(200, Math.min(312, Math.floor((caja && caja.clientWidth) || 312))),
+             text:'signin_with', shape:'pill', locale:'es'});
       } catch(e){  }
     };
     var poner = function(){ document.head.appendChild(s); };
@@ -237,14 +239,14 @@
           '<div class="logo-name">SIN ACCESO</div>' +
           '<div class="logo-sub">Tu cuenta entró, pero no está autorizada</div>' +
         '</div>' +
-        '<div style="font-size:13px;color:#e6edf3;line-height:1.6;' +
-             'background:#161b22;border:1px solid #30363d;border-radius:10px;' +
+        '<div style="font-size:13px;color:var(--texto);line-height:1.6;' +
+             'background:var(--superficie);border:1px solid var(--borde);border-radius:10px;' +
              'padding:12px;margin-bottom:14px">' +
-          'Entraste como<br><b style="color:#388bfd;word-break:break-all">' +
+          'Entraste como<br><b style="color:var(--accion-texto);word-break:break-all">' +
           String(correo || 'una cuenta desconocida').replace(/</g, '&lt;') +
           '</b>' +
         '</div>' +
-        '<div style="font-size:12px;color:#8b949e;line-height:1.5;margin-bottom:16px">' +
+        '<div style="font-size:12px;color:var(--texto-2);line-height:1.5;margin-bottom:16px">' +
           'Si es la cuenta correcta, falta darle permiso. Si no lo es, sal y ' +
           'entra con la otra.' +
         '</div>' +

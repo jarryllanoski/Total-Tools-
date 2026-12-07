@@ -119,11 +119,11 @@ QRTracking.escanarFisico = function(){
 
   var div = document.createElement('div');
   div.id = 'qrScanCam';
-  div.style.cssText = 'position:fixed;inset:0;background:#000;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;';
+  div.style.cssText = 'position:fixed;inset:0;background:var(--negro);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;';
   div.innerHTML =
     '<div style="position:absolute;top:0;left:0;right:0;padding:14px 16px;background:rgba(0,0,0,.7);display:flex;justify-content:space-between;align-items:center;z-index:10">' +
-      '<div style="color:#fff;font-weight:700;font-size:14px">📷 Escanear ticket físico</div>' +
-      '<button onclick="QRTracking._cerrarCamara()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px">✕</button>' +
+      '<div style="color:var(--blanco);font-weight:700;font-size:14px">📷 Escanear ticket físico</div>' +
+      '<button onclick="QRTracking._cerrarCamara()" style="background:rgba(255,255,255,.15);border:none;color:var(--blanco);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px">✕</button>' +
     '</div>' +
     '<video id="qrScanVideo" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>' +
     '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);width:220px;height:220px;border:3px solid var(--blue);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);z-index:5"></div>' +

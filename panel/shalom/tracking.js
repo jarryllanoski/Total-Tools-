@@ -332,7 +332,7 @@ function _injectCSS() {
     '.trk-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}',
     '.trk-btn{padding:7px 12px;border-radius:7px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .15s}',
     '.trk-btn:active{opacity:.7}',
-    '.trk-btn-save{background:linear-gradient(135deg,var(--blue),var(--blue-fill));color:#fff}',
+    '.trk-btn-save{background:var(--accion);color:var(--sobre-accion)}',
     '.trk-btn-consult{background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);color:var(--blue)}',
     '.trk-btn-hist{background:rgba(107,114,128,.12);border:1px solid rgba(107,114,128,.3);color:var(--text2)}',
     '.trk-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;border:1px solid;margin-top:5px}',
@@ -547,7 +547,7 @@ Tracking.abrirEdicion = function(shipId) {
     '</div>',
     '<div style="display:flex;gap:8px">',
     '<button onclick="document.getElementById(\'delOverlay\').classList.remove(\'open\')" style="flex:1;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:9px;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit">Cancelar</button>',
-    '<button onclick="Tracking._guardarEdicion(\''+_esc(shipId)+'\')" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--blue),var(--blue-fill));border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">💾 Guardar tracking</button>',
+    '<button onclick="Tracking._guardarEdicion(\''+_esc(shipId)+'\')" style="flex:2;padding:12px;background:var(--accion);border:none;border-radius:9px;color:var(--sobre-accion);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">💾 Guardar tracking</button>',
     '</div>',
   ].join('');
   ov.classList.add('open');

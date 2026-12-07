@@ -83,11 +83,11 @@ async function doWASend(){
   ${docs.map(({doc,label})=>`<div style="background:var(--bg3);border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-bottom:10px">
     <div style="padding:10px 12px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center">
       <span style="font-size:12px;font-weight:700">${label}</span>
-      <a href="${escU(doc.d)}" download="${label}.${String(doc.t||'').includes('pdf')?'pdf':'jpg'}" style="background:var(--blue-fill);color:#fff;border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;text-decoration:none">⬇ Descargar</a>
+      <a href="${escU(doc.d)}" download="${label}.${String(doc.t||'').includes('pdf')?'pdf':'jpg'}" style="background:var(--blue-fill);color:var(--sobre-accion);border-radius:7px;padding:5px 12px;font-size:11px;font-weight:700;text-decoration:none">⬇ Descargar</a>
     </div>
     ${doc.t&&doc.t.startsWith('image/')?`<img src="${escU(doc.d)}" style="width:100%;max-height:200px;object-fit:contain;background:var(--bg);display:block">`:`<div style="padding:20px;text-align:center;font-size:32px">📄</div>`}
   </div>`).join('')}
-  <a href="https://wa.me/${phone}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" style="display:block;width:100%;padding:13px;background:var(--accion);border-radius:10px;color:#fff;font-weight:700;font-size:14px;text-align:center;text-decoration:none;margin-top:4px">💬 Abrir WhatsApp</a>
+  <a href="https://wa.me/${phone}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" style="display:block;width:100%;padding:13px;background:var(--accion);border-radius:10px;color:var(--sobre-accion);font-weight:700;font-size:14px;text-align:center;text-decoration:none;margin-top:4px">💬 Abrir WhatsApp</a>
   <div style="height:30px"></div>`;
   document.body.appendChild(div);
 }

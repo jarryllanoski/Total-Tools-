@@ -76,7 +76,9 @@ module.exports = async ({bloque, ok}) => {
     ok(/--blue-fill:var\(--accion\)/.test(tema) && /--accion:var\(--t9\)/.test(tema) && /--t9:#02787c/.test(tema) && !/background:var\(--blue\)/.test(css),
        'botones de acción en teal Total con texto blanco legible');
     ok(!/background:var\(--blue\)/.test(E.modulosPanel().map(E.leerReal).join('\n')), 'tambien en los estilos en linea');
-    ok(/background:#1f6feb/.test(E.leerReal('auth.js')), 'y el boton del login');
+    const auth = E.leerReal('auth.js');
+    ok(/#authBtn \{[^}]*background:var\(--accion\);[^}]*color:var\(--sobre-accion\)/.test(auth) && !/#[0-9a-fA-F]{6}\b/.test(auth), 'y el boton del login, sin colores sueltos');
+    ok(/Math\.min\(312, Math\.floor\(\(caja && caja\.clientWidth\) \|\| 312\)\)/.test(auth) && /locale:'es'/.test(auth), 'el boton de Google cabe en un celular angosto y habla en espanol');
     ok(/\.powered\{[^}]*color:var\(--text2\)/.test(css), 'el pie se lee');
     ['index.html', 'formulario.html', 'seguimiento.html'].forEach((f) => {
       const h = E.leerCrudo(f);

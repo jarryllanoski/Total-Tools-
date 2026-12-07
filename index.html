@@ -7,7 +7,7 @@
 <link rel="icon" href="marca/icono-32.png?v=1" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="marca/apple-touch-icon.png?v=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0a0c0d">
 <link rel="manifest" href="marca/app.webmanifest?v=1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Total Tools · Panel</title>
@@ -38,7 +38,7 @@
 <script src="panel/pantalla/tema.js?v=1"></script>
 <link rel="stylesheet" href="panel/pantalla/tema.css?v=1">
 <link rel="stylesheet" href="panel.css?v=16">
-<style>#arranque{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;background:#0d1117;color:#e6edf3;font-family:'DM Sans',system-ui,sans-serif;text-align:center}#arranque .lg{font-size:48px;margin-bottom:8px;line-height:1}#arranque .nm{width:100%;max-width:340px;font-family:'Syne',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px}#arranque .sb{font-size:12px;color:#8b949e;margin-top:6px}body:has(#arranque)>:not(#arranque):not(#authOverlay),body:has(#authOverlay)>:not(#authOverlay):not(#arranque){visibility:hidden}</style>
+<style>#arranque{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;background:var(--fondo);color:var(--texto);font-family:'DM Sans',system-ui,sans-serif;text-align:center}#arranque .lg{font-size:48px;margin-bottom:8px;line-height:1}#arranque .nm{width:100%;max-width:340px;font-family:'Syne',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px}#arranque .sb{font-size:12px;color:var(--texto-2);margin-top:6px}body:has(#arranque)>:not(#arranque):not(#authOverlay),body:has(#authOverlay)>:not(#authOverlay):not(#arranque){visibility:hidden}</style>
 </head>
 <body>
 <div id="arranque" role="status" aria-live="polite"><div class="lg" aria-hidden="true">📦</div><div class="nm">TOTAL TOOLS</div><div class="sb">Cargando...</div></div>
@@ -197,7 +197,7 @@
       <option value="30">Vence en 30 días</option>
     </select>
     <button onclick="genToken('copy', this)" style="width:100%;padding:13px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:8px">📋 Generar y copiar link</button>
-    <button onclick="genToken('share', this)" style="width:100%;padding:15px;background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">🔑 Generar y compartir link</button>
+    <button onclick="genToken('share', this)" style="width:100%;padding:15px;background:var(--accion);border:none;border-radius:12px;color:var(--sobre-accion);font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">🔑 Generar y compartir link</button>
   </div>
 
   <div class="cfg-sec">
@@ -372,7 +372,7 @@
           <textarea class="fi" id="fPaste" rows="1" style="flex:1;height:36px;min-height:36px;resize:none;font-size:12px;line-height:1.4;padding:8px 28px 8px 10px" placeholder="Pega el mensaje de WhatsApp…" onpaste="setTimeout(function(){parseWAOrder();_pasteClearToggle();},40)" oninput="_pasteClearToggle()"></textarea>
           <button type="button" id="fPasteClear" title="Borrar" onclick="clearPaste()" style="display:none;position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);font-size:15px;cursor:pointer;padding:2px 4px;line-height:1">✕</button>
         </div>
-        <button type="button" style="font-size:12px;font-weight:700;padding:8px 13px;white-space:nowrap;flex-shrink:0;background:var(--accion);color:#fff;border:none;border-radius:8px;cursor:pointer;font-family:inherit" onclick="parseWAOrder()">📲 Rellenar</button>
+        <button type="button" style="font-size:12px;font-weight:700;padding:8px 13px;white-space:nowrap;flex-shrink:0;background:var(--accion);color:var(--sobre-accion);border:none;border-radius:8px;cursor:pointer;font-family:inherit" onclick="parseWAOrder()">📲 Rellenar</button>
       </div>
     </div>
     <div class="sheet-title"><span id="formTitle">Nuevo Envío</span><span onclick="if(window.Ayuda)Ayuda.abrir('nuevoEnvio')" style="float:right;font-size:11px;color:var(--text2);cursor:pointer;font-weight:400" title="Ayuda">📖 Ayuda</span></div>
@@ -851,7 +851,7 @@
       <div style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">
         Guarda o recupera <b>todo</b> el sistema (pedidos, tracking, config, couriers) en un archivo .json. Más completo que Excel.
       </div>
-      <button onclick="if(window.Respaldo)Respaldo.crearYDescargar()" class="btn-pri" style="margin-bottom:8px;background:linear-gradient(135deg,var(--green),#1a7431)">🛡️ Crear y descargar respaldo</button>
+      <button onclick="if(window.Respaldo)Respaldo.crearYDescargar()" class="btn-pri" style="margin-bottom:8px">🛡️ Crear y descargar respaldo</button>
       <input type="file" id="restoreBackupFile" accept=".json" style="display:none" onchange="if(window.Respaldo)Respaldo.restaurarDesdeArchivo(this)">
       <button onclick="$('restoreBackupFile').click()" class="btn-sec" style="border-color:color-mix(in srgb,var(--green) 40%,transparent);color:var(--green)">♻️ Restaurar desde respaldo</button>
       <div id="respLastBackup" style="font-size:10px;color:var(--text2);margin-top:10px;text-align:center">Aún no has creado un respaldo</div>
