@@ -95,7 +95,13 @@ module.exports = async ({bloque, ok}) => {
     const css = E.leerReal('cliente/cliente.css');
     ok(/body\.seg:not\(\.seg-quieto\) \.track-card/.test(css) && /@keyframes segLatido/.test(css), 'entrada suave y el paso actual late');
     ok(/@media\(prefers-reduced-motion:reduce\)\{body\.seg \*,body\.seg \*:after\{animation:none!important\}\}/.test(css), 'sin animaciones si el celular pide menos movimiento');
-    ok(/\.seg-shalom\{--bg:#080810;--card:#0f0f1a;[^}]*--purple:#a78bfa/.test(css), 'el cuadro de Shalom conserva sus colores');
+    const seg = E.leerReal('cliente/seguimiento.js');
+    const bloque = seg.slice(seg.indexOf('var _FASE_VISTA'), seg.indexOf('function _datosNarrador'));
+    ok(/\.seg-shalom\{border-radius:16px;margin-bottom:14px;color:var\(--text\)\}/.test(css) && !/purple|rgba\(167|rgba\(79/.test(bloque) && /var dotBg = \(done\|\|now\) \? 'var\(--marca\)'/.test(bloque),
+       'el cuadro de Shalom, claro y con el teal de Total (sin morado ni azul)');
+    ok(!/var\(--purple\)|#f3effb/.test(css.slice(css.indexOf('.seg-codigo'), css.indexOf('.seg-codigo') + 300)) && /\.seg-pasos li\.ahora \.seg-punto\{background:var\(--card\);border:3px solid var\(--marca\)/.test(css),
+       'código del pedido en gris y paso actual en teal');
+    ok(/\.seg-tienda-ir\{[^}]*color:var\(--marca\)/.test(css) && !/linear-gradient\(135deg,#e6f4f4,#fdeaea\)/.test(css), 'el rojo queda solo para lo urgente: «Ver tienda» en teal');
     ok(/body\.seg #tt-narr\{bottom:calc\(74px/.test(css), 'Delfi y Heavy no tapan el menú');
     const se = E.leerCrudo('seguimiento.html');
     ok(se.indexOf('cliente/pasos-envio.js') > 0 && se.indexOf('cliente/pasos-envio.js') < se.indexOf('cliente/seguimiento.js'), 'el módulo carga antes del seguimiento');

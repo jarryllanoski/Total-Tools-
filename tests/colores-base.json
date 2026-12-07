@@ -1,7 +1,7 @@
 {
-  "total": 504,
+  "total": 486,
   "archivos": {
-    "cliente/cliente.css": 138,
+    "cliente/cliente.css": 122,
     "cliente/comun.js": 39,
     "cliente/form-asistente.js": 7,
     "cliente/form-base.js": 2,
@@ -10,10 +10,10 @@
     "cliente/form-delivery.js": 1,
     "cliente/form-enviar.js": 7,
     "cliente/form-sedes-mapa.js": 7,
-    "cliente/seguimiento.js": 4,
+    "cliente/seguimiento.js": 3,
     "formulario.html": 1,
     "index.html": 1,
-    "loading-screen.js": 138,
+    "loading-screen.js": 137,
     "narrador/etiqueta.js": 19,
     "narrador/loader.js": 5,
     "narrador/narrador.js": 10,

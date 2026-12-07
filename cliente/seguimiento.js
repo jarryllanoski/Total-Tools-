@@ -192,7 +192,7 @@ async function buscarPedido(token, silent){
     const _waHref=_bizPhone?`https://wa.me/51${_bizPhone}?text=${encodeURIComponent('Hola, tengo una consulta sobre mi pedido')}`:'';
     setTrackContent(
       `<div class="error-box" style="text-align:center">🔧 Link no disponible<br><small style="font-weight:400;opacity:.8">Para consultar el estado de tu pedido, escríbenos directamente.</small></div>`+
-      (_waHref?`<div style="text-align:center;margin-top:20px"><a href="${_waHref}" target="_blank" rel="noopener" style="display:inline-block;background:#0f7f3c;color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">💬 Consultar por WhatsApp</a></div>`:'')
+      (_waHref?`<div style="text-align:center;margin-top:20px"><a href="${_waHref}" target="_blank" rel="noopener" style="display:inline-block;background:var(--wa);color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">💬 Consultar por WhatsApp</a></div>`:'')
     );
   }catch(e){
     if(window.TTLoader) TTLoader.done();
@@ -247,13 +247,13 @@ function _copyGuia(btn){
 }
 
 var _FASE_VISTA = [
-  {color:'var(--blue)', bg:'rgba(79,142,247,.08)', bd:'rgba(79,142,247,.22)',
+  {color:'var(--marca)', bg:'var(--marca2)', bd:'var(--bd)',
     ic:'\ud83d\udce6', sub:'Tu paquete fue recibido por Shalom y ser\u00e1 enviado pronto.', pill:null},
-  {color:'var(--blue)', bg:'rgba(79,142,247,.10)', bd:'rgba(79,142,247,.26)',
+  {color:'var(--marca)', bg:'var(--marca2)', bd:'var(--bd)',
     ic:'\ud83d\ude9a', sub:'Tu paquete ya sali\u00f3 y viaja hacia la agencia de destino.', pill:null},
-  {color:'var(--purple)', bg:'rgba(167,139,250,.12)', bd:'rgba(167,139,250,.32)',
+  {color:'var(--marca)', bg:'var(--marca2)', bd:'var(--marca)',
     ic:'\ud83d\udce6', sub:'Tu paquete ya est\u00e1 en la agencia Shalom de destino.', pill:'destino'},
-  {color:'var(--green)', bg:'rgba(34,197,94,.10)', bd:'rgba(34,197,94,.28)',
+  {color:'var(--marca)', bg:'var(--marca2)', bd:'var(--bd)',
     ic:'\u2705', sub:'Tu paquete fue recogido. \u00a1Gracias por tu compra!', pill:null}
 ];
 function _shalomFase(estado){
@@ -296,13 +296,13 @@ function _shalomTrackingBlock(ship){
 
   var titulo = estado || 'Registrado en Shalom';
   if(!estado && guia){
-    f = {idx:-1, color:'var(--purple)', bg:'rgba(167,139,250,.08)', bd:'rgba(167,139,250,.3)',
+    f = {idx:-1, color:'var(--text)', bg:'var(--card2)', bd:'var(--bd)',
       ic:'\ud83d\udce6', sub:'Esperando que lo reciban en la agencia. Aqu\u00ed ver\u00e1s cada avance.', pill:null};
   }
   var pillHtml = '';
   if(f.pill === 'destino'){
     pillHtml = '<span style="display:inline-block;margin-top:9px;font-size:12.5px;font-weight:800;'
-      +'padding:7px 12px;border-radius:9px;background:var(--purple);color:#0b0b13">'
+      +'padding:7px 12px;border-radius:9px;background:var(--marca);color:#fff">'
       +'\ud83d\udccd '+(dni?('Ac\u00e9rcate con tu DNI: '+esc(dni)):'Recoge en la agencia Shalom de destino')+'</span>';
   }
   var heroHtml = '<div style="display:flex;gap:12px;align-items:flex-start;background:'+f.bg
@@ -319,9 +319,9 @@ function _shalomTrackingBlock(ship){
     stepHtml = '<div style="display:flex;align-items:flex-start;margin:4px 2px 16px">'
       + pasos.map(function(p,i){
           var done = i < f.idx, now = i === f.idx;
-          var dotBg = (done||now) ? 'var(--purple)' : 'var(--bd)';
-          var line  = i===0 ? '' : '<div style="position:absolute;top:6px;left:-50%;width:100%;height:2px;background:'+((i<=f.idx)?'var(--purple)':'var(--bd)')+';z-index:1"></div>';
-          var ring  = now ? 'box-shadow:0 0 0 4px rgba(167,139,250,.22);' : '';
+          var dotBg = (done||now) ? 'var(--marca)' : 'var(--bd)';
+          var line  = i===0 ? '' : '<div style="position:absolute;top:6px;left:-50%;width:100%;height:2px;background:'+((i<=f.idx)?'var(--marca)':'var(--bd)')+';z-index:1"></div>';
+          var ring  = now ? 'box-shadow:0 0 0 4px var(--marca2);' : '';
           var mark  = done ? '\u2713' : '';
           return '<div style="flex:1;text-align:center;position:relative">'
             + line
@@ -340,13 +340,13 @@ function _shalomTrackingBlock(ship){
       +(guia?'<div style="font-size:15px;font-weight:800;font-family:ui-monospace,monospace;letter-spacing:1px;color:var(--text)">'+esc(guia)+'</div>':'')
       +(codigo?'<div style="font-size:11px;color:var(--text2);margin-top:1px">C\u00f3digo: <b style="color:var(--text);font-family:ui-monospace,monospace">'+esc(codigo)+'</b></div>':'')
       +'</div>'
-      +((guia||codigo)?'<button type="button" onclick="_copyGuia(this)" data-guia="'+esc(guia)+'" data-codigo="'+esc(codigo)+'" style="font-size:11px;font-weight:700;color:var(--blue);background:none;border:none;cursor:pointer;font-family:inherit;flex-shrink:0">Copiar</button>':'')
+      +((guia||codigo)?'<button type="button" onclick="_copyGuia(this)" data-guia="'+esc(guia)+'" data-codigo="'+esc(codigo)+'" style="font-size:11px;font-weight:700;color:var(--marca);background:none;border:none;cursor:pointer;font-family:inherit;flex-shrink:0">Copiar</button>':'')
       +'</div>';
   }
 
-  return '<div style="background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.22);border-radius:14px;padding:14px;margin-bottom:18px">'
+  return '<div style="background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:18px">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">'
-    +'<div style="font-size:11px;font-weight:800;color:var(--purple);letter-spacing:.6px">\ud83d\ude9a SEGUIMIENTO SHALOM</div>'
+    +'<div style="font-size:11px;font-weight:800;color:var(--marca);letter-spacing:.6px">\ud83d\ude9a SEGUIMIENTO SHALOM</div>'
     +(ago?'<div style="font-size:10px;color:var(--text2);white-space:nowrap">'+ago+'</div>':'')
     +'</div>'
     + heroHtml + stepHtml + guiaHtml

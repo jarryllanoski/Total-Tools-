@@ -46,7 +46,9 @@ module.exports = async ({bloque, ok}) => {
   {
     const css = E.leerReal('cliente/cliente.css');
     ok(/--text2:#7d8493/.test(css), 'gris secundario con contraste 5,3');
-    ok(/\.btn-wa\{[^}]*background:linear-gradient\(135deg,#0d6e5f,#0f7f3c\)/.test(css) && !/#25d366/i.test(E.leerReal('cliente/seguimiento.js')),
+    const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const wa = (/--wa:(#[0-9a-f]{6})/.exec(css) || [])[1] || '#ffffff';
+    ok(/\.btn-wa\{[^}]*background:var\(--wa\);color:#fff/.test(css) && 1.05 / (lum(wa) + 0.05) >= 4.5 && !/#25d366|#0f7f3c/i.test(E.leerReal('cliente/seguimiento.js')),
        'botones de WhatsApp con texto blanco legible');
     ok(/\.brand-foot \.bf-soc \.bf-item\{font-size:12px\}/.test(css), 'pie a 12 px y sin transparencia');
   }
