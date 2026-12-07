@@ -12,7 +12,7 @@ module.exports = async ({bloque, ok}) => {
     ok(locales.length > 50 && locales.every((t) => /\bdefer\b/.test(t)),
        'todos los scripts locales del panel van con defer (' + locales.length + ')');
     const tema = scripts.filter((t) => TEMA.test(t));
-    ok(tema.length === 1 && html.indexOf(tema[0]) < html.indexOf('panel.css') && E.leerReal('panel/pantalla/tema.js').length < 2500,
+    ok(tema.length === 1 && html.indexOf(tema[0]) < html.indexOf('panel.css') && E.leerReal('panel/pantalla/tema.js').length < 3000,
        'única excepción: tema.js, pequeño y antes del CSS, para que no parpadee el tema elegido');
     ok(!/xlsx\.full\.min\.js/.test(html), 'la libreria de Excel no se descarga al abrir');
     ok(!/@import/.test(E.leerReal('panel.css')), 'panel.css no encadena las fuentes con @import');

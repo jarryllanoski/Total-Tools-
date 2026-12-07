@@ -40,8 +40,8 @@ function cargarTema(o) {
   const marcados = [{t: 'auto', v: ''}, {t: 'oscuro', v: ''}, {t: 'claro', v: ''}];
   const doc = {readyState: 'complete', documentElement: {setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }},
     querySelector: () => ({setAttribute: (k, v) => { meta.content = v; }}),
-    querySelectorAll: () => marcados.map((m) => ({getAttribute: () => m.t, setAttribute: (k, v) => { m.v = v; }})), addEventListener() {}};
-  const w = {document: doc, localStorage: {getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; }},
+    querySelectorAll: (sel) => (sel === '[data-tema-op]' ? marcados.map((m) => ({getAttribute: () => m.t, setAttribute: (k, v) => { m.v = v; }})) : []), addEventListener() {}};
+  const w = {document: doc, localStorage: o.lsRoto ? {getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }} : {getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; }},
     matchMedia: () => ({matches: !!o.sistemaClaro, addEventListener() {}})};
   vm.runInNewContext(E.leerReal('panel/pantalla/tema.js'), {window: w});
   return {T: w.Tema, attrs, meta, mem, marcados};
@@ -81,7 +81,7 @@ module.exports = async ({bloque: b, ok}) => {
   b('Selector de tema: Automático, Oscuro y Claro');
   {
     const a = cargarTema({});
-    ok(a.T.leer() === 'auto' && a.attrs['data-tema'] === undefined && a.meta.content === '#0a0c0d', 'sin elegir: automático (sigue al sistema)');
+    ok(a.T.leer() === 'auto' && a.attrs['data-tema'] === undefined && a.attrs['data-modo'] === 'oscuro' && a.meta.content === '#0d1117', 'sin elegir: automático (sigue al sistema), en el oscuro clásico');
     ok(cargarTema({sistemaClaro: true}).meta.content === '#f6f7f8' && cargarTema({sistemaClaro: true}).T.efectivo('auto') === 'claro', 'automático con el celular en claro: barra clara');
     a.T.elegir('claro');
     ok(a.attrs['data-tema'] === 'claro' && a.mem.tt_tema === 'claro' && a.meta.content === '#f6f7f8' && a.marcados.find((m) => m.t === 'claro').v === 'true' &&
@@ -107,7 +107,7 @@ module.exports = async ({bloque: b, ok}) => {
     const quedan = [];
     lista.concat([path.join(E.RAIZ, 'panel.css'), path.join(E.RAIZ, 'index.html')]).forEach((f) => {
       const rel = path.relative(E.RAIZ, f);
-      if (rel === 'panel/pedidos/print.js' || rel === 'panel/pantalla/tema.css' || rel === 'panel/pantalla/tema.js') return;
+      if (rel === 'panel/pedidos/print.js' || rel === 'panel/pantalla/tema.css' || rel === 'panel/pantalla/tema.js' || rel === 'panel/pantalla/clasico.css') return;
       fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
         if (/strokeStyle|theme-color|#arranque|var\(--[\w-]+,#/.test(l)) return;
         VIEJOS.forEach((h) => { if (l.toLowerCase().includes(h)) quedan.push(rel + ':' + (i + 1) + ' ' + h); });
@@ -118,5 +118,43 @@ module.exports = async ({bloque: b, ok}) => {
     ok(/\.st-pend\{background:var\(--accion\)/.test(p) && /\.chip\.active\{background:var\(--texto\)/.test(p) && /\.tb-btn\.danger\{background:transparent;border-color:var\(--peligro-borde\)/.test(p),
        'jerarquía: teal solo para la acción, filtro activo invertido, rojo solo para borrar');
     ok(/prefers-reduced-motion: reduce/.test(p) && /:focus-visible\{outline:2px solid var\(--foco\)/.test(p), 'movimiento reducido y foco visible');
+  }
+  b('Estilo: Clásico (por defecto) o Total');
+  {
+    const a = cargarTema({});
+    ok(a.T.leerEstilo() === 'clasico' && a.attrs['data-estilo'] === 'clasico', 'sin elegir: el estilo clásico');
+    ok(cargarTema({sistemaClaro: true}).attrs['data-modo'] === 'claro' && cargarTema({sistemaClaro: true}).meta.content === '#f6f7f8',
+       'el modo efectivo queda marcado (data-modo) también en Automático');
+    a.T.elegirEstilo('total');
+    ok(a.attrs['data-estilo'] === 'total' && a.mem.tt_estilo === 'total' && a.meta.content === '#0a0c0d', 'elegir Total: se aplica y se recuerda');
+    ok(a.T.elegirEstilo('rosado') === 'total' && a.mem.tt_estilo === 'total', 'un estilo inventado se ignora');
+    ok(cargarTema({mem: {tt_estilo: '<x>'}}).T.leerEstilo() === 'clasico', 'lo guardado se valida');
+    ok(cargarTema({lsRoto: true}).T.leerEstilo() === 'clasico' && cargarTema({lsRoto: true}).attrs['data-estilo'] === 'clasico', 'sin almacenamiento (modo privado): clásico igual');
+    ok(cargarTema({mem: {tt_tema: 'claro', tt_estilo: 'clasico'}}).attrs['data-modo'] === 'claro', 'claro elegido: data-modo claro');
+    const idx = E.leerReal('index.html');
+    ok(/data-estilo-op="clasico" onclick="Tema\.elegirEstilo\('clasico'\)">Clásico/.test(idx) && /data-estilo-op="total"/.test(idx), 'botones Clásico / Total en Configuración → Apariencia');
+    ok(idx.indexOf('panel/pantalla/clasico.css') > idx.indexOf('panel.css?v='), 'clasico.css carga después de panel.css');
+  }
+
+  b('Clásico oscuro: la paleta de antes, solo donde corresponde');
+  {
+    const c = E.leerReal('panel/pantalla/clasico.css');
+    const PRE = 'html[data-estilo="clasico"][data-modo="oscuro"]';
+    const selectores = c.split('\n').filter((l) => l.indexOf('{') > 0).map((l) => l.slice(0, l.indexOf('{')));
+    const fuera = selectores.filter((sel) => sel.split(',').some((p) => p.trim().indexOf(PRE) !== 0));
+    ok(selectores.length > 100 && fuera.length === 0,
+       '⚠️ cada regla (y cada parte de un selector con coma) es solo del clásico oscuro: el claro y el estilo Total no se tocan ' + fuera.slice(0, 2).join(' | '));
+    const tok = bloque(c, 'html[data-estilo="clasico"][data-modo="oscuro"]{');
+    ok(tok.bg === '#0d1117' && tok.bg2 === '#161b22' && tok.blue === '#388bfd' && tok['blue-fill'] === '#1f6feb' && tok.green === '#2ea043' && tok.purple === '#a371f7',
+       'los colores exactos de antes (fondo #0d1117, tarjetas #161b22, azul #388bfd)');
+    ok(/\.st-pend\{[^}]*color:var\(--red\)/.test(c) && /\.st-env\{[^}]*color:var\(--blue\)/.test(c) && /\.st-ent\{[^}]*color:var\(--green\)/.test(c) && /\.st-cust\{[^}]*color:var\(--purple\)/.test(c),
+       'el botón de estado vuelve a pintarse por etapa');
+    ok(/\.chip\.active\{background:var\(--blue-fill\)/.test(c) && /#sPend\{color:var\(--red\)\}/.test(c), 'filtro activo azul y números de colores, como antes');
+    const pares = [['texto', 'fondo', 7], ['texto', 'superficie', 7], ['texto-2', 'superficie', 4.5], ['texto-2', 'fondo', 4.5],
+      ['accion-texto', 'superficie', 4.5], ['sobre-accion', 'accion', 4.5], ['peligro-texto', 'superficie', 4.5]];
+    pares.forEach(([x, y, min]) => {
+      const k = contraste(tok[x], tok[y]);
+      ok(k >= min, 'clásico oscuro: ' + x + ' sobre ' + y + ' = ' + k.toFixed(2) + ' (mínimo ' + min + ')');
+    });
   }
 };

@@ -4,7 +4,7 @@ const path = require('path');
 const E = require('./_entorno.js');
 
 const BASE = require('./colores-base.json');
-const PALETA = ['panel/pantalla/tema.css', 'panel/pantalla/tema.js'];
+const PALETA = ['panel/pantalla/tema.css', 'panel/pantalla/tema.js', 'panel/pantalla/clasico.css'];
 const COLOR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 const CARPETAS = ['panel', 'cliente', 'narrador'];
 const SUELTOS = ['index.html', 'formulario.html', 'seguimiento.html', 'panel.css', 'auth.js', 'loading-screen.js'];

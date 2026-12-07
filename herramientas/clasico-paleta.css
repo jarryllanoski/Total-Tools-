@@ -1,0 +1,12 @@
+html[data-estilo="clasico"][data-modo="oscuro"]{color-scheme:dark;
+--fondo:#0d1117;--superficie:#161b22;--superficie-2:#1c2333;--superficie-3:#21262d;--borde:#30363d;--borde-fuerte:#3d444d;
+--texto:#e6edf3;--texto-2:#8b949e;--texto-3:#6e7681;
+--accion:#1f6feb;--accion-hover:#388bfd;--accion-texto:#388bfd;--accion-suave:#1a283c;--accion-borde:#1f4a87;
+--peligro:#da3633;--peligro-fuerte:#b62324;--peligro-texto:#f85149;--peligro-suave:#2d1b1b;--peligro-borde:#6e2b2b;
+--sobre-accion:#fff;--foco:#388bfd;--estrella:#d4a72c;
+--bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--bd:#30363d;--text:#e6edf3;--text2:#8b949e;
+--blue:#388bfd;--blue-fill:#1f6feb;--green:#2ea043;--red:#f78166;--purple:#a371f7;--amber:#d29922}
+html[data-estilo="clasico"][data-modo="oscuro"] #sTotal{color:var(--green)}
+html[data-estilo="clasico"][data-modo="oscuro"] #sPend{color:var(--red)}
+html[data-estilo="clasico"][data-modo="oscuro"] #sEnv{color:var(--blue)}
+html[data-estilo="clasico"][data-modo="oscuro"] #sEnt{color:var(--purple)}

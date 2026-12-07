@@ -3,7 +3,16 @@
 
   var CLAVE = 'tt_tema';
   var OPCIONES = ['auto', 'oscuro', 'claro'];
-  var FONDO = {oscuro: '#0a0c0d', claro: '#f6f7f8'};
+  var FONDO = {oscuro: '#0a0c0d', claro: '#f6f7f8', clasico: '#0d1117'};
+  var CLAVE_E = 'tt_estilo';
+  var ESTILOS = ['clasico', 'total'];
+
+  function leerEstilo(){
+    try{
+      var e = global.localStorage.getItem(CLAVE_E);
+      return ESTILOS.indexOf(e) >= 0 ? e : 'clasico';
+    }catch(x){ return 'clasico'; }
+  }
 
   function leer(){
     try{
@@ -20,14 +29,27 @@
   function aplicar(t){
     var d = global.document.documentElement;
     if(t === 'oscuro' || t === 'claro') d.setAttribute('data-tema', t); else d.removeAttribute('data-tema');
+    var modo = efectivo(t), estilo = leerEstilo();
+    d.setAttribute('data-modo', modo);
+    d.setAttribute('data-estilo', estilo);
     var m = global.document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', FONDO[efectivo(t)]);
+    if(m) m.setAttribute('content', FONDO[estilo === 'clasico' && modo === 'oscuro' ? 'clasico' : modo]);
   }
 
   function marcar(){
     var t = leer();
     var bs = global.document.querySelectorAll('[data-tema-op]');
     for(var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-tema-op') === t));
+    var e = leerEstilo(), es = global.document.querySelectorAll('[data-estilo-op]');
+    for(var k = 0; k < es.length; k++) es[k].setAttribute('aria-pressed', String(es[k].getAttribute('data-estilo-op') === e));
+  }
+
+  function elegirEstilo(e){
+    if(ESTILOS.indexOf(e) < 0) return leerEstilo();
+    try{ global.localStorage.setItem(CLAVE_E, e); }catch(x){}
+    aplicar(leer());
+    marcar();
+    return e;
   }
 
   function elegir(t){
@@ -46,5 +68,6 @@
 
   if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', marcar); else marcar();
 
-  global.Tema = {leer: leer, elegir: elegir, efectivo: efectivo, marcar: marcar, OPCIONES: OPCIONES};
+  global.Tema = {leer: leer, elegir: elegir, efectivo: efectivo, marcar: marcar, OPCIONES: OPCIONES,
+    leerEstilo: leerEstilo, elegirEstilo: elegirEstilo, ESTILOS: ESTILOS};
 })(window);

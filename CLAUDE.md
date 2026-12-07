@@ -51,6 +51,11 @@ GitHub Pages.
 - Marca: teal `#02787c` (acción principal) y rojo `#f70303` (solo urgente o
   destructivo). El resto en negro, blanco y grises.
 - Panel con tema oscuro y claro; seguimiento del cliente en claro.
+- Dos estilos (Configuración → Apariencia): **Clásico, por defecto** (el
+  oscuro es la paleta de antes del rediseño: fondo `#0d1117`, azul `#388bfd`,
+  estados de color por etapa) y **Total** (teal y grises). El oscuro clásico
+  vive en `panel/pantalla/clasico.css`, generado con
+  `python3 herramientas/clasico.py`; no se edita a mano.
 - Movimiento: animar solo `transform` y `opacity`, 120 a 300 ms, y respetar
   `prefers-reduced-motion`.
 
