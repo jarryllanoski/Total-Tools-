@@ -477,6 +477,42 @@ function _btnImprimir(s){
   const on = (window.PrintModule && PrintModule.impreso) ? PrintModule.impreso(s) : !!(s && s.printed);
   return `<button class="wa-btn prn-btn${on?' on':''}" onclick="event.stopPropagation();if(window.PrintModule)PrintModule.openOne('${s.id}')" title="${on?'Impreso — imprimir otra vez':'Imprimir este pedido'}">🖨️</button>`;
 }
+const CARD_PASOS=[['Nuevo',['NUEVO PEDIDO','EN PROCESO']],['Alistando',['POR ALISTAR','ALISTADO']],['Enviado',['ENVIADO']],['Destino',['LLEGÓ A DESTINO','PENDIENTE DE PAGO']],['Finalizado',['FINALIZADO','ENTREGADO']]];
+const DETALLE_CERRADO=['FINALIZADO','ENTREGADO','CANCELADO'];
+const _detAbierto=new Map();
+function pasoDe(status){
+  const st=String(status==null?'':status).trim().toUpperCase();
+  return CARD_PASOS.findIndex(p=>p[1].indexOf(st)>=0);
+}
+function _pasosCard(s){
+  const i=pasoDe(s&&s.status);
+  if(i<0) return '';
+  return `<div class="card-pasos" role="img" aria-label="Paso ${i+1} de ${CARD_PASOS.length}: ${CARD_PASOS[i][0]}">${CARD_PASOS.map((p,k)=>`<span class="${k<i?'hecho':k===i?'ahora':''}"></span>`).join('')}<small>${CARD_PASOS[i][0]}</small></div>`;
+}
+function _detalleItems(s,m1,m2){
+  const enc=String(s.courier||'').toUpperCase().includes('ENCOMIENDA');
+  const out=[];
+  if(enc?(s.ciudadDestino||s.address):s.address) out.push(enc?'📦 Destino':'🏠 Dirección');
+  if(s.notes) out.push('📝 Nota');
+  const fotos=[s.docTicket,s.docEmbalado,s.docGuia].filter(Boolean).length;
+  if(fotos) out.push('🖼️ '+fotos+(fotos===1?' foto':' fotos'));
+  const links=(s.links||[]).length;
+  if(links) out.push('🔗 '+links+(links===1?' link':' links'));
+  const msgs=(m1?1:0)+(m2?1:0);
+  if(msgs) out.push('💬 '+msgs+(msgs===1?' mensaje':' mensajes'));
+  return out;
+}
+function detalleAbierto(s){
+  if(_detAbierto.has(String(s.id))) return _detAbierto.get(String(s.id));
+  return DETALLE_CERRADO.indexOf(String(s.status||'').trim().toUpperCase())<0;
+}
+function detalleToggle(id,abierto){ _detAbierto.set(String(id),!!abierto); }
+function _detalleAbre(s,m1,m2){
+  const items=_detalleItems(s,m1,m2);
+  if(!items.length) return '';
+  return `<details class="card-det"${detalleAbierto(s)?' open':''} ontoggle="detalleToggle('${escJs(s.id)}',this.open)"><summary><span class="card-det-t">Detalles</span><span class="card-det-r">${escH(items.join(' · '))}</span></summary>`;
+}
+function _detalleCierra(s,m1,m2){ return _detalleItems(s,m1,m2).length?'</details>':''; }
 function cardHTML(s){
   const gChk=s.chkGuia||false, tChk=s.chkTicket||false, eChk=s.chkEmbalado||false;
   const msgs=S.msgTemplates[s.status]||['',''];
@@ -504,17 +540,20 @@ function cardHTML(s){
       ${(window.NroComprobante&&NroComprobante.de(s))?`<span class="meta" title="Factura / Boleta" style="opacity:.75">🧾 ${escH(NroComprobante.de(s))}</span>`:''}
       ${(Array.isArray(s.alertas)&&s.alertas.length)?`<span class="meta" title="${escH('Revisar: '+s.alertas.join(' · '))}" style="color:var(--amber);font-weight:700">⚠️ revisar</span>`:''}
     </div>
-    ${(s.courier||'').toUpperCase().includes('ENCOMIENDA')?((s.ciudadDestino||s.address)?`<div class="card-addr">📦 ${escH(s.ciudadDestino||s.address)}${s.encAgencia?' · 🏪 '+escH(s.encAgencia):''}</div>`:''): (s.address?`<div class="card-addr">🏠 ${escH(s.address)}</div>`:'' )}
-    ${s.notes?`<div class="card-note">📝 ${escH(s.notes)}</div>`:''}
+    ${_pasosCard(s)}
     ${_resenaCard(s)}
     ${_reclamoCard(s)}
-    ${cardDocs(s,gChk,tChk,eChk)}
     ${(s.trackingOrderNumber||s.shalomGuia)&&typeof Tracking!=='undefined'?Tracking.renderCardBlock(s):''}
     ${dlvDriverBlock(s)}
+    ${_detalleAbre(s,m1,m2)}
+    ${(s.courier||'').toUpperCase().includes('ENCOMIENDA')?((s.ciudadDestino||s.address)?`<div class="card-addr">📦 ${escH(s.ciudadDestino||s.address)}${s.encAgencia?' · 🏪 '+escH(s.encAgencia):''}</div>`:''): (s.address?`<div class="card-addr">🏠 ${escH(s.address)}</div>`:'' )}
+    ${s.notes?`<div class="card-note">📝 ${escH(s.notes)}</div>`:''}
+    ${cardDocs(s,gChk,tChk,eChk)}
     ${(m1||m2)?`<div class="card-msgs">
       ${m1?`<button class="card-msg card-msg-a" onclick="quickMsg('${s.id}',0)"><span class="card-msg-ltr">A</span><span class="card-msg-txt">${escH(fillVars(m1,s).substring(0,70))}${fillVars(m1,s).length>70?'…':''}</span></button>`:''}
       ${m2?`<button class="card-msg card-msg-b" onclick="quickMsg('${s.id}',1)"><span class="card-msg-ltr">B</span><span class="card-msg-txt">${escH(fillVars(m2,s).substring(0,70))}${fillVars(m2,s).length>70?'…':''}</span></button>`:''}
     </div>`:''}
+    ${_detalleCierra(s,m1,m2)}
     <div class="card-actions">
       <button class="btn-st ${stClass(s.status)}" onclick="openStatus('${s.id}')" style="${!_filt?'opacity:.5;cursor:default':''}">
         ${stIcon(s.status)} ${escH(s.status)}${!_filt?' 🔒':''}
