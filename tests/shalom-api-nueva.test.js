@@ -18,13 +18,13 @@ const resp = (status, cuerpo) => ({ok: status >= 200 && status < 300, status,
 module.exports = async ({bloque, ok}) => {
   bloque('API nueva: dirección y clave');
   {
-    ok(P.BASE === 'https://shalom.webnova.pe', 'la base es https://shalom.webnova.pe');
+    ok(P.BASE === 'https://shalomapi.webnova.pe', '⚠️ la base es la de la API (shalomapi.webnova.pe), no la web de la documentación (shalom.webnova.pe, que bloquea Cloudflare)');
     const srv = E.leer('functions/shalomPuerta.js') + E.leer('functions/index.js') + E.leer('functions/cuentaShalom.js');
     ok(!/shalom-api\.lat/.test(srv), '⚠️ el servidor ya no nombra la API anterior');
     const f = conFetch(resp(200, {valid: true}));
     await P.llamar('validate', 'clave-de-prueba');
     f.restaurar();
-    ok(f.urls[0] === 'https://shalom.webnova.pe/validate' && f.opciones[0].headers['x-api-key'] === 'clave-de-prueba',
+    ok(f.urls[0] === 'https://shalomapi.webnova.pe/validate' && f.opciones[0].headers['x-api-key'] === 'clave-de-prueba',
        'la clave va en la cabecera x-api-key, como pide la documentación');
     ok(/defineSecret\("SHALOM_API_KEY"\)/.test(E.leer('functions/index.js')), 'y sale de Secret Manager (SHALOM_API_KEY), nunca del código');
   }
@@ -232,5 +232,36 @@ module.exports = async ({bloque, ok}) => {
     ok(r.motivo === 'FORMATO_DESCONOCIDO', 'un 200 con HTML no es bloqueo: es una respuesta rara');
     ok(require('../functions/interruptor.js').MOTIVOS_DE_SERVICIO.includes('CORTAFUEGOS'), 'el bloqueo cuenta para pausar la puerta (no se insiste contra un muro)');
     ok(/CORTAFUEGOS: +'La protección \(Cloudflare\) de la API bloqueó la consulta/.test(E.leerReal('panel/shalom/shalom.js')), 'el panel lo explica en palabras');
+  }
+  bloque('Dirección correcta y tiempos según la operación');
+  {
+    ok(P.BASE === 'https://shalomapi.webnova.pe' && !/shalom\.webnova\.pe/.test(E.leer('functions/shalomPuerta.js')), 'la API vive en shalomapi.webnova.pe');
+    ok(P.esperaDe('trackLote') === 100000 && P.esperaDe('register') === 60000 && P.esperaDe('instanceLogin') === 60000 &&
+       P.esperaDe('track') === 20000 && P.esperaDe('validate') === 20000 && P.esperaDe('inventada') === 20000 && P.ESPERA_DOC_MS === 60000,
+       'lote 100 s, registro, entrar y documentos 60 s (pasan por reCAPTCHA); lo demás 20 s');
+    const antes = AbortSignal.timeout;
+    const pedidos = [];
+    AbortSignal.timeout = (ms) => { pedidos.push(ms); return antes.call(AbortSignal, ms); };
+    const f = conFetch(resp(200, {results: []}));
+    try { await P.llamar('trackLote', 'k', {envios: []}); await P.llamar('track', 'k', {orderNumber: '102891097', orderCode: 'WJ3C'}); } finally { f.restaurar(); AbortSignal.timeout = antes; }
+    ok(pedidos[0] === 100000 && pedidos[1] === 20000, 'cada llamada espera lo suyo');
+    const idx = E.leer('functions/index.js');
+    ok(/if \(Date\.now\(\) - arranque \+ shalomPuerta\.esperaDe\("trackLote"\) > TOPE_MS\) \{/.test(idx),
+       '⚠️ los horarios no empiezan un lote que no alcanzaría a terminar antes del límite de la función');
+  }
+
+  bloque('Errores 422: qué campo falló, en palabras');
+  {
+    ok(P.textoDeError({detail: [{loc: ['body', 'numero'], msg: 'Field required', type: 'missing'}, {loc: ['query', 'instanceId'], msg: 'Invalid', type: 'x'}]}, 'crudo') ===
+       'numero: Field required; instanceId: Invalid', 'la lista «detail» se resume por campo');
+    ok(P.textoDeError({detail: 'Instancia no encontrada'}, '') === 'Instancia no encontrada' && P.textoDeError({message: 'm'}, '') === 'm' &&
+       P.textoDeError(null, 'texto') === 'texto', 'y acepta un texto suelto, message o la respuesta cruda');
+    const f = conFetch(resp(422, {detail: [{loc: ['body', 'codigo'], msg: 'String should match pattern', type: 'string_pattern_mismatch'}]}));
+    let r;
+    try { r = await P.llamar('track', 'k', {orderNumber: '102891097', orderCode: 'WJ3C'}); } finally { f.restaurar(); }
+    ok(r.motivo === 'PETICION_INVALIDA' && r.detalle === 'codigo: String should match pattern', 'llega al panel como «codigo: …», no como JSON');
+    const g = conFetch(resp(404, {detail: 'Instancia no encontrada'}));
+    try { r = await P.llamar('instanceMe', 'k', {instanceId: 'vieja-12345678'}); } finally { g.restaurar(); }
+    ok(r.motivo === 'SIN_INSTANCIA_VALIDA', 'un 404 con detail de instancia sigue reconociéndose');
   }
 };

@@ -1,10 +1,13 @@
 # API de Shalom: referencia
 
 > El contrato de un servicio externo vive en el repositorio, no en un chat.
-> Fuente: la documentación OpenAPI 3.1 «Shalom Pedidos API», versión 2.0,
-> entregada por el dueño en diciembre de 2026.
+> Fuente: la documentación OpenAPI 3.1 «Shalom Pedidos API», versión 2.0, y
+> la página de documentación de la API (diciembre de 2026).
 >
-> **Base:** `https://shalom.webnova.pe`
+> **Base:** `https://shalomapi.webnova.pe`
+> ⚠️ `https://shalom.webnova.pe` es la **página web** de la documentación, no
+> la API: está detrás de Cloudflare para navegadores y a un servidor le
+> responde con una página de bloqueo (403 en HTML).
 > **Clave:** cabecera `x-api-key`. Vive en Secret Manager como
 > `SHALOM_API_KEY`; nunca en el código, el chat ni los registros.
 > **Respuestas:** la documentación no detalla los campos de casi ninguna
@@ -52,6 +55,14 @@ fechas. El ejemplo de la documentación (dentro del webhook):
 `/track/batch` acepta hasta 50 envíos y responde 200 con un resultado por
 envío, **en el mismo orden**; los que fallan traen `error` y `status`. Los
 duplicados se descartan, por eso el panel los quita antes de mandar.
+
+**Tiempos.** Cada rastreo de un lote y cada documento pasa por un reCAPTCHA y
+puede tardar. El panel manda lotes de **20** y espera hasta **100 s** por
+lote; registro, inicio de sesión, ticket y rótulo esperan **60 s**; lo demás,
+20 s. Los horarios no empiezan un lote que no alcanzaría a terminar.
+
+**Errores.** `422` trae `detail`: una lista con `loc`, `msg` y `type` del
+campo inválido. El panel lo muestra como «campo: mensaje».
 
 ### Documentos
 `/track/voucher` y `/track/label` entregan el PDF original de Shalom. Con

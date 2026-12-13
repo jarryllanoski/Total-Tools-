@@ -1701,7 +1701,7 @@ async function _correrBarrido(forzado) {
   const lotes = shalomPuerta.prepararLote(sel.consultar.map((x) =>
     ({orderNumber: x.guia, orderCode: x.codigo})));
   for (let li = 0; li < lotes.length; li++) {
-    if (Date.now() - arranque > TOPE_MS) {
+    if (Date.now() - arranque + shalomPuerta.esperaDe("trackLote") > TOPE_MS) {
       cortado = "se acabo el tiempo";
       break;
     }

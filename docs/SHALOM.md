@@ -1,7 +1,7 @@
 # Shalom: rastreo, registro, tickets y avisos
 
 Cómo se conecta el panel con Shalom Pro a través de su API
-(`https://shalom.webnova.pe`, referencia en `docs/SHALOM-API.md`).
+(`https://shalomapi.webnova.pe`, referencia en `docs/SHALOM-API.md`).
 
 ## El camino de una consulta
 
@@ -61,8 +61,8 @@ guardadas.
 
 ## Los horarios de rastreo
 `barridoShalom` corre cada 30 minutos y solo trabaja en las horas
-configuradas. Consulta con `/track/batch`, **50 guías por llamada**, sin
-repetidos. Si la API devuelve menos resultados o en otro orden, no se asigna
+configuradas. Consulta con `/track/batch`, **20 guías por llamada** (cada una
+pasa por un reCAPTCHA), sin repetidos. Si la API devuelve menos resultados o en otro orden, no se asigna
 nada a ciegas. Para sin gastar más si la puerta se cierra. Las escrituras van
 en lotes de 400.
 

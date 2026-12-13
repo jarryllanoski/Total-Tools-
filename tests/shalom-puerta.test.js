@@ -531,7 +531,7 @@ module.exports = async ({bloque, ok}) => {
     const f = conFetch(resp(200, {valid: true}));
     await P.llamar('validate', 'sk_x');
     f.restaurar();
-    ok(f.url === 'https://shalom.webnova.pe/validate' && P.BASE === 'https://shalom.webnova.pe', 'la URL es la de la API nueva');
+    ok(f.url === 'https://shalomapi.webnova.pe/validate' && P.BASE === 'https://shalomapi.webnova.pe', 'la URL es la de la API nueva');
     ok(f.opciones.method === 'GET', 'y el método');
     ok(f.opciones.headers['x-api-key'] === 'sk_x',
        'la clave viaja en x-api-key, no en la URL: una URL queda en los registros');
@@ -542,7 +542,7 @@ module.exports = async ({bloque, ok}) => {
     const f = conFetch(resp(200, {search: {}, statuses: {}}));
     await P.llamar('track', 'sk_x', {orderNumber: '82037653', orderCode: 'TT9C'});
     f.restaurar();
-    ok(f.url === 'https://shalom.webnova.pe/track', 'track va a su propia ruta');
+    ok(f.url === 'https://shalomapi.webnova.pe/track', 'track va a su propia ruta');
     ok(f.opciones.method === 'POST', 'y es POST, no GET');
     ok(f.opciones.headers['Content-Type'] === 'application/json',
        'con su Content-Type: sin él, Shalom no lee el cuerpo');
@@ -883,7 +883,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const muchos = Array.from({length: 120}, (_, i) => ({orderNumber: String(102000000 + i), orderCode: 'ab' + (i % 10) + 'c'}));
     const lotes = P.prepararLote(muchos.concat([muchos[0], {orderNumber: '12', orderCode: 'X'}, null]));
-    ok(P.LOTE_MAX === 50 && lotes.length === 3 && lotes[0].length === 50 && lotes[2].length === 20, '120 guías: 3 llamadas (50, 50, 20)');
+    ok(P.LOTE_MAX === 20 && lotes.length === 6 && lotes.every((l) => l.length === 20), '120 guías: 6 llamadas de 20 (cada guía pasa por un reCAPTCHA; un lote de 50 no cabe en el tiempo)');
     ok(lotes[0][0].numero === '102000000' && lotes[0][0].codigo === 'AB0C', 'en el formato nuevo (numero/codigo, código en mayúsculas)');
     ok(lotes.flat().length === 120, 'sin repetidos ni guías mal formadas');
     ok(P.PERMITIDAS.trackLote.ruta === '/track/batch' && P.PERMITIDAS.trackLote.soloServidor === true &&

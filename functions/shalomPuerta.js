@@ -2,8 +2,10 @@
 
 const shalomEstado = require("./shalomEstado");
 
-const BASE = "https://shalom.webnova.pe";
+const BASE = "https://shalomapi.webnova.pe";
 const TIEMPO_MAX_MS = 20000;
+const ESPERA_DOC_MS = 60000;
+const ESPERA_LOTE_MS = 100000;
 const AGENTE = "TotalToolsPanel/1.0 (+https://total-tools-24ce8.web.app)";
 
 function cabeceras(clave) {
@@ -42,7 +44,7 @@ const PERMITIDAS = {
     renombrar: {orderNumber: "numero", orderCode: "codigo"},
     cuerpoCampos: ["numero", "codigo"]},
   trackLote: {metodo: "POST", ruta: "/track/batch", soloServidor: true,
-    cuerpoCampos: ["envios"]},
+    espera: ESPERA_LOTE_MS, cuerpoCampos: ["envios"]},
   instanceList: {metodo: "GET", ruta: "/instance/list", soloServidor: true},
   instanceMe: {metodo: "GET", ruta: "/instance/me", soloServidor: true,
     consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/}},
@@ -52,12 +54,13 @@ const PERMITIDAS = {
     renombrar: {dni: "documento"}, fijos: {tipo_documento: "DNI"},
     cuerpoForma: {documento: /^[0-9]{8}$/},
     cuerpoCampos: ["documento", "tipo_documento"]},
-  instanceLogin: {metodo: "POST", ruta: "/instance/login",
+  instanceLogin: {metodo: "POST", ruta: "/instance/login", espera: 60000,
     soloServidor: true,
     cuerpoCampos: ["instanceId", "username", "password"]},
   instanceCrear: {metodo: "POST", ruta: "/instance/create",
     soloServidor: true, cuerpoCampos: ["name"]},
   register: {metodo: "POST", ruta: "/account/register", soloServidor: true,
+    espera: 60000,
     cuerpoCampos: ["instanceId", "origen", "destino", "documento", "name",
       "firstname", "lastname", "phone", "content", "cantidad", "clave",
       "declaracion_jurada"]},
@@ -82,6 +85,30 @@ const PERMITIDAS = {
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
   activarAvisos: true, medirApi: true};
+
+function esperaDe(op) {
+  const def = PERMITIDAS[op];
+  return (def && def.espera) || TIEMPO_MAX_MS;
+}
+
+function textoDeError(json, texto) {
+  const j = (json && typeof json === "object") ? json : null;
+  if (j && Array.isArray(j.detail)) {
+    const partes = j.detail.slice(0, 5).map((d) => {
+      const loc = Array.isArray(d && d.loc) ? d.loc.filter((x) =>
+        x !== "body" && x !== "query").join(".") : "";
+      const msg = d && typeof d.msg === "string" ? d.msg : "";
+      return (loc ? loc + ": " : "") + msg;
+    }).filter(Boolean);
+    if (partes.length) return partes.join("; ");
+  }
+  if (j) {
+    const m = j.message || j.error || (typeof j.detail === "string" ?
+      j.detail : "");
+    if (m) return String(m);
+  }
+  return texto;
+}
 
 function sanear(texto) {
   return String(texto === null || texto === undefined ? "" : texto)
@@ -249,7 +276,7 @@ async function llamar(op, clave, cuerpo) {
     const opciones = {
       method: def.metodo,
       headers: cabeceras(clave),
-      signal: AbortSignal.timeout(TIEMPO_MAX_MS),
+      signal: AbortSignal.timeout(esperaDe(op)),
     };
     if (def.metodo !== "GET") {
       opciones.headers["Content-Type"] = "application/json";
@@ -284,12 +311,12 @@ async function llamar(op, clave, cuerpo) {
       detalle: detalleBloqueo(bloqueo)};
   }
   if (!r.ok) {
+    const txt = textoDeError(json, texto);
     return {
       ok: false,
-      motivo: motivoDeHttp(r.status,
-          (json && (json.message || json.error)) || texto),
+      motivo: motivoDeHttp(r.status, txt),
       http: r.status,
-      detalle: sanear((json && (json.message || json.error)) || texto),
+      detalle: sanear(txt),
     };
   }
   if (json === null) {
@@ -460,7 +487,7 @@ function traducirTrack(j) {
   };
 }
 
-const LOTE_MAX = 50;
+const LOTE_MAX = 20;
 
 function prepararLote(items) {
   const unicos = [];
@@ -929,7 +956,7 @@ async function descargarDoc(clave, datos, cual) {
   let r;
   try {
     r = await fetch(url, {method: "GET", headers: cabeceras(clave),
-      signal: AbortSignal.timeout(TIEMPO_MAX_MS)});
+      signal: AbortSignal.timeout(ESPERA_DOC_MS)});
   } catch (e) {
     const corte = e && (e.name === "TimeoutError" || e.name === "AbortError");
     return {ok: false, motivo: corte ? "ERROR_SHALOM" : "SIN_RED",
@@ -1012,7 +1039,7 @@ async function _bajarUrl(url, clave) {
   try {
     const r = await fetch(u.toString(), {method: "GET",
       headers: cabeceras(mismo ? clave : ""),
-      signal: AbortSignal.timeout(TIEMPO_MAX_MS)});
+      signal: AbortSignal.timeout(ESPERA_DOC_MS)});
     if (!r.ok) return {ok: false};
     const b = Buffer.from(await r.arrayBuffer());
     const t = tipoPorFirma(b);
@@ -1118,6 +1145,9 @@ function medida(de, r, datos) {
 }
 
 module.exports = {
+  esperaDe,
+  textoDeError,
+  ESPERA_DOC_MS,
   paginaDeBloqueo,
   cabeceras,
   AGENTE,

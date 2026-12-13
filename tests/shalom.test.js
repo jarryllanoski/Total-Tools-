@@ -92,7 +92,7 @@ module.exports = async (t) => {
       ok(m.red.llamadas === 1, 'validar() llama a la puerta');
       ok(String(m.red.url).indexOf('/shalomPuerta') > 0,
           'a la Cloud Function, NUNCA a la API de Shalom: la clave es del servidor');
-      ok(String(m.red.url).indexOf('shalom.webnova.pe') < 0 && String(m.red.url).indexOf('shalom-api.lat') < 0,
+      ok(String(m.red.url).indexOf('webnova.pe') < 0 && String(m.red.url).indexOf('shalom-api.lat') < 0,
           'y no hay ni rastro del dominio de la API en el navegador');
       ok(m.red.cuerpo.op === 'validate', 'pidiendo la operación por nombre');
       ok(m.red.cabeceras.Authorization === 'Bearer TOKEN123',
@@ -133,7 +133,7 @@ module.exports = async (t) => {
       ok(m.red.cuerpo.datos.orderNumber === '82037653' &&
          m.red.cuerpo.datos.orderCode === 'TT9C',
           'con la guía y el código en los nombres que espera la API');
-      ok(String(m.red.url).indexOf('shalom.webnova.pe') < 0,
+      ok(String(m.red.url).indexOf('webnova.pe') < 0,
           'y también por la puerta, nunca directo');
     }
     {
@@ -379,7 +379,7 @@ module.exports = async (t) => {
           
           
           ;
-      return /shalom\.webnova\.pe|shalom-api\.lat|api\.shalom|cloudfunctions\.net\/shalom/.test(codigo);
+      return /webnova\.pe|shalom-api\.lat|api\.shalom|cloudfunctions\.net\/shalom/.test(codigo);
     });
     ok(culpables.length === 0,
         'ningún archivo tiene una URL de Shalom en su código' +
@@ -420,7 +420,7 @@ module.exports = async (t) => {
     ok(/\*\*`registrado` no es `origen`\.\*\*/.test(doc) && /\*\*La demora no reemplaza al paso\.\*\*/.test(doc),
         'las reglas del rastreo que costaron pedidos');
     ok(/no se registra de nuevo/.test(doc) && /\*\*simula\*\*/.test(doc), 'el registro sin duplicar y el borrado que primero simula');
-    ok(/https:\/\/shalom\.webnova\.pe/.test(doc) && /api\.shalom-api\.lat/.test(doc), 'la API actual y de dónde se vino');
+    ok(/https:\/\/shalomapi\.webnova\.pe/.test(doc) && /api\.shalom-api\.lat/.test(doc), 'la API actual y de dónde se vino');
     const api = E.leer('docs/SHALOM-API.md');
     ok(/X-Shalom-Signature: t=<unix>,v1=<hex>/.test(api) && /HMAC-SHA256 sobre los bytes `t \+ "\." \+ cuerpo`/.test(api), 'la firma del webhook, literal');
     ok(/hasta 50 envíos/.test(api) && /\*\*nunca\*\* lo manda/.test(api), 'el límite del lote y que «borrar todos» no se usa');

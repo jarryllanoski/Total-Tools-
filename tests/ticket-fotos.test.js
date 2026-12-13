@@ -73,7 +73,7 @@ module.exports = async ({bloque, ok}) => {
       let r = await P.descargarDoc('CLAVE-SECRETA', {orderNumber: '101035310', orderCode: 'pmc7',
         instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'ticket');
       ok(r.ok && r.tipo === 'image/png' && r.bytes.length === PNG.length, 'guía de 9 dígitos: descarga el PNG');
-      ok(pedidas[0].url === 'https://shalom.webnova.pe/track/voucher?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
+      ok(pedidas[0].url === 'https://shalomapi.webnova.pe/track/voucher?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
          'pide /track/voucher con la cuenta de Shalom Pro, la guía y formato=pdf (el original de Shalom)');
       ok(pedidas[0].op.headers['x-api-key'] === 'CLAVE-SECRETA' && pedidas[0].url.indexOf('CLAVE') < 0,
          'la clave va en la cabecera, nunca en la URL');
@@ -232,7 +232,7 @@ module.exports = async ({bloque, ok}) => {
     global.fetch = async (u) => { url = u; return respuesta(200, PDF, {'content-type': 'application/pdf'}); };
     let r;
     try { r = await P.descargarDoc('K', {orderNumber: '101035310', instanceId: '5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30'}, 'rotulo'); } finally { global.fetch = real; }
-    ok(r.ok && r.tipo === 'application/pdf' && url === 'https://shalom.webnova.pe/track/label?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
+    ok(r.ok && r.tipo === 'application/pdf' && url === 'https://shalomapi.webnova.pe/track/label?instanceId=5f0c7a2e-1b3d-4c9e-8a7f-2d6b9e1c4a30&guia=101035310&formato=pdf',
        'pide /track/label por la guía, en PDF');
     const hacer = (pedido, datos, desc) => {
       const v = {};
