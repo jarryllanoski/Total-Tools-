@@ -87,7 +87,7 @@ llega con otra firma) y solo mueve el pedido con un `statusCode` conocido
   pendientes. El borrado primero se **simula** y solo se hace si la guía sale
   como borrable. Nunca se usa «borrar todos».
 
-## Ticket y rótulo
+## Ticket, rótulo y comprobante
 `functions/ticketShalom.js`. Los dos se piden por guía y en PDF, se
 comprueban por sus bytes (PDF o imagen, hasta 3 MB) y se guardan en Storage
 (`shipments/<id>/guia.pdf` y `rotulo.pdf`). Si la API devuelve un enlace
@@ -98,6 +98,13 @@ le manda la clave.
 - El **rótulo** sale apenas se registra la guía (es para pegar en la caja).
   Se guarda en `docRotulo` con la guía a la que pertenece. Si se cambia la
   guía a mano, se borra.
+- El **comprobante** (boleta o factura de Shalom por el flete) sale cuando el
+  paquete se deja y se paga en la agencia. Se guarda en
+  `docComprobanteShalom` (`comprobante-shalom.pdf`), aparte de la boleta de la
+  tienda, con su guía; si se cambia la guía a mano, se borra.
+- **En lote:** en la lista, el grupo de Shalom tiene 🏷️ rótulos, 🧾 tickets y
+  💳 comprobantes de los pedidos marcados. Sale un solo PDF por parte, que se
+  guarda en `lotes/<día>/` y se abre desde el aviso.
 
 ## DNI y agencias
 - DNI: `POST /account/person/search`. Si la respuesta trae otro DNI, el

@@ -3,6 +3,17 @@
 const ID_PEDIDO = /^[A-Za-z0-9_-]{1,80}$/;
 const registroShalom = require("./registroShalom");
 
+const TIPOS = {
+  ticket: {campo: "docGuia", archivo: "guia", nombreArchivo: "ticket-shalom",
+    nombre: "ticket", deLaGuia: false, trasDejar: true},
+  rotulo: {campo: "docRotulo", archivo: "rotulo",
+    nombreArchivo: "rotulo-shalom", nombre: "rótulo", deLaGuia: true,
+    trasDejar: false},
+  comprobante: {campo: "docComprobanteShalom", archivo: "comprobante-shalom",
+    nombreArchivo: "comprobante-shalom", nombre: "comprobante",
+    deLaGuia: true, trasDejar: true},
+};
+
 async function jalar(datos, deps) {
   const d = datos || {};
   const pid = String(d.pedidoId || "").trim();
@@ -17,14 +28,16 @@ async function jalar(datos, deps) {
     return {ok: false, motivo: "SIN_DATO",
       detalle: "el ticket de Shalom es solo para pedidos de Shalom"};
   }
-  const esRotulo = d.tipo === "rotulo";
+  const tipo = TIPOS[d.tipo] ? d.tipo : "ticket";
+  const def = TIPOS[tipo];
   const guiaPedido = String(pedido.trackingOrderNumber || pedido.shalomGuia ||
       "").trim();
-  if (esRotulo && String(d.orderNumber || "").trim() !== guiaPedido) {
+  const guia = String(d.orderNumber || "").trim();
+  if (def.deLaGuia && guia !== guiaPedido) {
     return {ok: false, motivo: "SIN_DATO",
-      detalle: "el rótulo es de la guía guardada en el pedido"};
+      detalle: "el " + def.nombre + " es de la guía guardada en el pedido"};
   }
-  if (!esRotulo && String(d.orderNumber || "").trim() === guiaPedido) {
+  if (def.trasDejar && guia === guiaPedido) {
     const sit = registroShalom.situacion(pedido,
         deps.ahora ? deps.ahora() : Date.now());
     if (sit.tipo === "porDejar" || sit.tipo === "vencida") {
@@ -38,13 +51,10 @@ async function jalar(datos, deps) {
     return {ok: false, motivo: "SIN_INSTANCIA",
       detalle: "Conecta tu cuenta de Shalom Pro en Config"};
   }
-  const r = await deps.descargar({
-    orderNumber: String(d.orderNumber || "").trim(),
-    instanceId: instanceId,
-  }, esRotulo ? "rotulo" : "ticket");
-  if (!esRotulo && r && !r.ok && r.motivo === "NO_ENCONTRADO" &&
-      deps.esPendiente &&
-      await deps.esPendiente(String(d.orderNumber || "").trim()) === true) {
+  const r = await deps.descargar({orderNumber: guia, instanceId: instanceId},
+      tipo);
+  if (def.trasDejar && r && !r.ok && r.motivo === "NO_ENCONTRADO" &&
+      deps.esPendiente && await deps.esPendiente(guia) === true) {
     return {ok: false, motivo: "POR_DEJAR"};
   }
   if (!r || !r.ok) {
@@ -53,14 +63,15 @@ async function jalar(datos, deps) {
   }
   const ext = {"application/pdf": "pdf", "image/jpeg": "jpg",
     "image/webp": "webp", "image/gif": "gif"}[r.tipo] || "png";
-  const ruta = "shipments/" + pid + "/" + (esRotulo ? "rotulo." : "guia.") +
-    ext;
+  const ruta = "shipments/" + pid + "/" + def.archivo + "." + ext;
   const url = await deps.subir(ruta, r.bytes, r.tipo);
-  const doc = {d: url, n: (esRotulo ? "rotulo-shalom." : "ticket-shalom.") +
-    ext, t: r.tipo, storage: true, path: ruta, origen: "shalom"};
-  if (esRotulo) doc.guia = guiaPedido;
-  await deps.guardar(esRotulo ? {docRotulo: doc} : {docGuia: doc});
-  return {ok: true, doc: doc, tipo: esRotulo ? "rotulo" : "ticket"};
+  const doc = {d: url, n: def.nombreArchivo + "." + ext, t: r.tipo,
+    storage: true, path: ruta, origen: "shalom"};
+  if (def.deLaGuia) doc.guia = guiaPedido;
+  const campos = {};
+  campos[def.campo] = doc;
+  await deps.guardar(campos);
+  return {ok: true, doc: doc, tipo: tipo};
 }
 
-module.exports = {ID_PEDIDO, jalar};
+module.exports = {ID_PEDIDO, TIPOS, jalar};

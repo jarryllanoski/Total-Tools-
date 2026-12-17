@@ -88,7 +88,7 @@ module.exports = async ({bloque, ok}) => {
     const idx = E.leer('functions/index.js');
     const blk = idx.slice(idx.indexOf('if (paso.orquestar === "imprimirLote")'), idx.indexOf('if (paso.orquestar === "medirApi")'));
     ok(P.ORQUESTADAS.imprimirLote === true, 'es una operación del servidor (sesión y administrador)');
-    ok(/const lista7 = loteDocs\.ids\(d7\.pedidoIds\);/.test(blk) && /lista7\.length > loteDocs\.MAX/.test(blk) && /db\.getAll\(/.test(blk),
+    ok(/const lista7 = loteDocs\.ids\(d7\.pedidoIds\);/.test(blk) && /lista7\.length > max7/.test(blk) && /const max7 = loteDocs\.maxDe\(tipo7\)/.test(blk) && /db\.getAll\(/.test(blk),
        'lee los pedidos marcados del servidor (no confía en guías mandadas por el navegador)');
     ok(/_lotePorLaPuerta\(\{instanceId: inst7,\s*guias: prep7\.guias\}, tipo7\)/.test(blk) && /cfg7\.shalomInstancia && cfg7\.shalomInstancia\.id/.test(blk),
        'la cuenta de Shalom Pro sale de la configuración del servidor');

@@ -256,7 +256,7 @@ module.exports = async ({bloque, ok}) => {
     v = await hacer(ped, {orderNumber: '101035310', tipo: 'ticket'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
     ok(v.r.ok === false && v.r.motivo === 'POR_DEJAR', 'el ticket, en cambio, espera a que dejes el paquete');
     const tk = E.leer('ticket.js');
-    ok(/TicketModule\.rotulo = async function/.test(tk) && /id = 'btnRotulo'/.test(tk), 'botón «Rótulo de Shalom (PDF)» en el formulario');
+    ok(/TicketModule\.rotulo = function \(\) \{ return _docDeLaGuia\('rotulo'\); \}/.test(tk) && /id = 'btnRotulo'/.test(tk), 'botón «Rótulo de Shalom (PDF)» en el formulario');
     ok(/String\(previo\.guia \|\| ''\) === guia/.test(tk), 'si ya está guardado para esa guía, lo abre sin volver a pedirlo');
     ok(/ventana = global\.open\('', '_blank'\)/.test(tk) && (tk.match(/if \(ventana\) ventana\.close\(\);/g) || []).length === 2,
        'abre la pestaña al tocar (así el navegador no la bloquea) y la cierra si falla');

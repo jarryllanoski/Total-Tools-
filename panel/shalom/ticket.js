@@ -99,39 +99,49 @@
     return !!w;
   }
 
-  TicketModule.rotulo = async function () {
+  var DOCS = {
+    rotulo: {campo: 'docRotulo', boton: 'btnRotulo', nombre: 'rótulo', bajando: '⏳ Bajando rótulo…', listo: '🏷️ Rótulo listo para imprimir'},
+    comprobante: {campo: 'docComprobanteShalom', boton: 'btnComprobanteShalom', nombre: 'comprobante', bajando: '⏳ Bajando comprobante…', listo: '💳 Comprobante de Shalom guardado'}
+  };
+
+  async function _docDeLaGuia(tipo) {
+    var def = DOCS[tipo];
     var id = (typeof _editId !== 'undefined') ? _editId : null;
     if (!id) { _toast('⚠️ Guarda el pedido primero'); return; }
     var s = _pedidoDe(id);
     var guia = s ? String(s.trackingOrderNumber || s.shalomGuia || '').trim() : '';
     if (!guia) { _toast('⚠️ Este pedido todavía no tiene guía de Shalom guardada'); return; }
-    var previo = s.docRotulo;
+    var aviso = '⚠️ Permite las ventanas emergentes para abrir el ' + def.nombre;
+    var previo = s[def.campo];
     if (previo && previo.d && String(previo.guia || '') === guia && /^https:\/\//.test(previo.d)) {
-      if (!_abrir(null, previo.d)) _toast('⚠️ Permite las ventanas emergentes para abrir el rótulo');
+      if (!_abrir(null, previo.d)) _toast(aviso);
       return;
     }
     var ventana = null;
     try { ventana = global.open('', '_blank'); } catch (e) { ventana = null; }
-    var btn = document.getElementById('btnRotulo');
+    var btn = document.getElementById(def.boton);
     var txt = btn ? btn.innerHTML : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Bajando rótulo…'; }
+    if (btn) { btn.disabled = true; btn.textContent = def.bajando; }
     try {
-      var rt = await global.Shalom.ticket(id, guia, 'rotulo');
+      var rt = await global.Shalom.ticket(id, guia, tipo);
       if (!rt || !rt.ok || !rt.doc || !/^https:\/\//.test(String(rt.doc.d || ''))) {
         if (ventana) ventana.close();
-        _toast(TicketModule.textoMotivo(rt).replace('ticket', 'rótulo'));
+        _toast(TicketModule.textoMotivo(rt).replace('ticket', def.nombre));
         return;
       }
-      s.docRotulo = rt.doc;
-      if (!_abrir(ventana, rt.doc.d)) _toast('⚠️ Permite las ventanas emergentes para abrir el rótulo');
-      _toast('🏷️ Rótulo listo para imprimir');
+      s[def.campo] = rt.doc;
+      if (!_abrir(ventana, rt.doc.d)) _toast(aviso);
+      _toast(def.listo);
     } catch (e) {
       if (ventana) ventana.close();
       _toast('📡 No se pudo conectar — revisa tu internet');
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = txt; }
     }
-  };
+  }
+
+  TicketModule.rotulo = function () { return _docDeLaGuia('rotulo'); };
+  TicketModule.comprobante = function () { return _docDeLaGuia('comprobante'); };
 
   function _injectBtn() {
     var addBtn = document.getElementById('addBtnGuia');
@@ -158,6 +168,15 @@
     r.title = 'Abre el rótulo para imprimirlo y pegarlo en el paquete';
     r.onclick = function () { TicketModule.rotulo(); };
     b.parentNode.insertBefore(r, b.nextSibling);
+
+    var c = document.createElement('button');
+    c.id = 'btnComprobanteShalom';
+    c.type = 'button';
+    c.className = 'btn-rotulo';
+    c.textContent = '💳 Comprobante de Shalom (PDF)';
+    c.title = 'Boleta o factura que Shalom emitió por este envío';
+    c.onclick = function () { TicketModule.comprobante(); };
+    r.parentNode.insertBefore(c, r.nextSibling);
   }
 
   function _patchOpenForm() {

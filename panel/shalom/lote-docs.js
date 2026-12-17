@@ -2,16 +2,20 @@
   'use strict';
 
   var TANDA = 10;
-  var NOMBRE = {rotulo: 'Rótulos', ticket: 'Tickets'};
+  var TANDA_DE = {comprobante: 5};
+  var NOMBRE = {rotulo: 'Rótulos', ticket: 'Tickets', comprobante: 'Comprobantes'};
   var _ocupado = false;
 
   function _esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function _https(u){ return /^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : ''; }
   function _toast(t){ if(typeof global.toast === 'function') global.toast(t); }
 
-  function partir(ids){
+  function tandaDe(tipo){ return TANDA_DE[tipo] || TANDA; }
+
+  function partir(ids, tipo){
+    var n = tandaDe(tipo);
     var out = [];
-    for(var i = 0; i < ids.length; i += TANDA) out.push(ids.slice(i, i + TANDA));
+    for(var i = 0; i < ids.length; i += n) out.push(ids.slice(i, i + n));
     return out;
   }
 
@@ -70,13 +74,13 @@
   }
 
   async function iniciar(courier, tipo){
-    var t = tipo === 'ticket' ? 'ticket' : 'rotulo';
+    var t = NOMBRE[tipo] ? tipo : 'rotulo';
     if(_ocupado){ _toast('Ya se está armando un PDF, espera a que termine'); return false; }
     var ids = marcadosDe(courier);
     if(!ids.length){ _toast('Marca los pedidos de ' + courier + ' primero'); return false; }
     if(!global.Shalom || typeof global.Shalom.imprimirLote !== 'function'){ _toast('Recarga la página'); return false; }
     _ocupado = true;
-    var estado = {tipo: t, sinGuia: [], partes: partir(ids).map(function(g){ return {ids: g, estado: 'esperando'}; })};
+    var estado = {tipo: t, sinGuia: [], partes: partir(ids, t).map(function(g){ return {ids: g, estado: 'esperando'}; })};
     pintar(estado);
     try{
       for(var i = 0; i < estado.partes.length; i++){
@@ -105,5 +109,5 @@
     return estado;
   }
 
-  global.LoteDocs = {iniciar: iniciar, partir: partir, marcadosDe: marcadosDe, textoMotivo: textoMotivo, TANDA: TANDA};
+  global.LoteDocs = {iniciar: iniciar, partir: partir, marcadosDe: marcadosDe, textoMotivo: textoMotivo, TANDA: TANDA, tandaDe: tandaDe};
 })(window);

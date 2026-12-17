@@ -606,3 +606,4 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .lote-aviso li.lote-mal{color:var(--peligro-texto)}
 .lote-abrir{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:8px;background:var(--accion);color:var(--sobre-accion);font-weight:700;text-decoration:none}
 .lote-nota{margin-top:6px;font-size:11.5px;color:var(--texto-2)}
+@media (max-width:480px){.cgroup-hdr{gap:4px;padding:10px 10px}.cgroup-name{min-width:4.6em}}

@@ -89,7 +89,7 @@
         return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
       }
       var d = {pedidoId: id, orderNumber: String(guia).trim()};
-      if (tipo === 'rotulo') d.tipo = 'rotulo';
+      if (tipo === 'rotulo' || tipo === 'comprobante') d.tipo = tipo;
       return _pedir({op: 'jalarTicket', datos: d});
     },
     registrar: _off,
@@ -122,7 +122,7 @@
     imprimirLote: function (pedidoIds, tipo) {
       var ids = Array.isArray(pedidoIds) ? pedidoIds.filter(Boolean).map(String) : [];
       if (!ids.length) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
-      return _pedir({op: 'imprimirLote', datos: {pedidoIds: ids, tipo: tipo === 'ticket' ? 'ticket' : 'rotulo'}});
+      return _pedir({op: 'imprimirLote', datos: {pedidoIds: ids, tipo: (tipo === 'ticket' || tipo === 'comprobante') ? tipo : 'rotulo'}});
     },
 
     medir: function (guia, codigo, dni) {

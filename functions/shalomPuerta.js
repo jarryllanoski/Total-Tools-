@@ -942,7 +942,8 @@ function buscarArchivo(v, prof) {
   return {};
 }
 
-const DOCS_SHALOM = {ticket: "/track/voucher", rotulo: "/track/label"};
+const DOCS_SHALOM = {ticket: "/track/voucher", rotulo: "/track/label",
+  comprobante: "/comprobante"};
 
 async function descargarDoc(clave, datos, cual) {
   const d = datos || {};
@@ -974,8 +975,13 @@ async function descargarDoc(clave, datos, cual) {
 }
 
 const DOCS_LOTE = {ticket: "/track/voucher/batch",
-  rotulo: "/track/label/batch"};
+  rotulo: "/track/label/batch", comprobante: "/comprobante/batch"};
 const DOC_LOTE_MAX = 10;
+const DOC_LOTE_MAX_DE = {comprobante: 5};
+
+function loteMaxDe(cual) {
+  return DOC_LOTE_MAX_DE[cual] || DOC_LOTE_MAX;
+}
 const LOTE_PDF_MAX = 15 * 1024 * 1024;
 
 function _num(v) {
@@ -992,9 +998,10 @@ async function descargarLoteDocs(clave, datos, cual) {
     const t = String(g || "").trim();
     if (GUIA_FORMA.test(t) && guias.indexOf(t) < 0) guias.push(t);
   });
-  if (!guias.length || guias.length > DOC_LOTE_MAX) {
+  const max = loteMaxDe(cual || "rotulo");
+  if (!guias.length || guias.length > max) {
     return {ok: false, motivo: "SIN_DATO",
-      detalle: "entre 1 y " + DOC_LOTE_MAX + " guías por lote"};
+      detalle: "entre 1 y " + max + " guías por lote"};
   }
   const instancia = String(d.instanceId || "").trim();
   if (!INSTANCIA_FORMA.test(instancia)) {
@@ -1233,6 +1240,7 @@ module.exports = {
   DOCS_SHALOM,
   DOCS_LOTE,
   DOC_LOTE_MAX,
+  loteMaxDe,
   PERMITIDAS,
   ORQUESTADAS,
   sanear,

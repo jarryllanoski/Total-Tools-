@@ -8,6 +8,17 @@ function _txt(v) {
   return v === null || v === undefined ? "" : String(v).trim();
 }
 
+const TIPOS = ["rotulo", "ticket", "comprobante"];
+const MAX_DE = {comprobante: 5};
+
+function tipoDe(t) {
+  return TIPOS.indexOf(t) >= 0 ? t : "rotulo";
+}
+
+function maxDe(tipo) {
+  return MAX_DE[tipo] || MAX;
+}
+
 function ids(lista) {
   const out = [];
   (Array.isArray(lista) ? lista : []).forEach((x) => {
@@ -42,9 +53,10 @@ function rutaPdf(tipo, ahora, azar) {
   const d = new Date(ahora);
   const dia = isFinite(d.getTime()) ? d.toISOString().slice(0, 10) :
     "sin-fecha";
-  const t = tipo === "ticket" ? "tickets" : "rotulos";
+  const t = {ticket: "tickets", comprobante: "comprobantes"}[tipo] ||
+    "rotulos";
   return "lotes/" + dia + "/" + t + "-" + _txt(azar).replace(/[^A-Za-z0-9-]/g,
       "").slice(0, 40) + ".pdf";
 }
 
-module.exports = {MAX, ids, preparar, rutaPdf};
+module.exports = {MAX, TIPOS, tipoDe, maxDe, ids, preparar, rutaPdf};

@@ -2063,12 +2063,13 @@ exports.shalomPuerta = onRequest(
           const d7 = (paso.datos && typeof paso.datos === "object") ?
             paso.datos : {};
           const lista7 = loteDocs.ids(d7.pedidoIds);
-          if (!lista7.length || lista7.length > loteDocs.MAX) {
+          const tipo7 = loteDocs.tipoDe(d7.tipo);
+          const max7 = loteDocs.maxDe(tipo7);
+          if (!lista7.length || lista7.length > max7) {
             res.status(200).json({ok: false, motivo: "SIN_DATO",
-              detalle: "Marca entre 1 y " + loteDocs.MAX + " pedidos."});
+              detalle: "Marca entre 1 y " + max7 + " pedidos."});
             return;
           }
-          const tipo7 = d7.tipo === "ticket" ? "ticket" : "rotulo";
           const snaps7 = await db.getAll(...lista7.map((id) =>
             db.doc(`${SHIP_COL}/${id}`)));
           const prep7 = loteDocs.preparar(snaps7.filter((x) => x.exists)

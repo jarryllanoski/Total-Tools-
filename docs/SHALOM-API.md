@@ -37,6 +37,8 @@
 | `avisosConfigurar` | `PUT /webhooks` | `url`, `rotateSecret: true` | Activar los avisos; devuelve el secreto una sola vez |
 | ticket | `GET /track/voucher?instanceId=&guia=&formato=pdf` | | Ticket PDF original |
 | rótulo | `GET /track/label?instanceId=&guia=&formato=pdf` | | Rótulo PDF para pegar en la caja |
+| comprobante | `GET /comprobante?instanceId=&guia=&formato=pdf` | | Boleta o factura que Shalom emitió por el envío |
+| `imprimirLote` | `POST /track/label/batch`, `/track/voucher/batch`, `/comprobante/batch` | `instanceId`, `guias`, `formato: "pdf"` | Un solo PDF con los rótulos, tickets o comprobantes de los marcados |
 
 ### Rastrear
 `POST /track` con `numero` (NRO. ORDEN) y `codigo` del ticket, o `ose_id`.
@@ -65,7 +67,12 @@ lote; registro, inicio de sesión, ticket y rótulo esperan **60 s**; lo demás,
 campo inválido. El panel lo muestra como «campo: mensaje».
 
 ### Documentos
-`/track/voucher` y `/track/label` entregan el PDF original de Shalom. Con
+`/track/voucher`, `/track/label` y `/comprobante` entregan el PDF original
+de Shalom. En lote se pide `formato=pdf` para recibir un solo PDF unido (el
+predeterminado de `/comprobante/batch` es un ZIP). Rótulos y tickets van de
+10 en 10; comprobantes de 5 en 5, porque cada uno pasa por un reCAPTCHA. Las
+cabeceras `X-Total`, `X-Exitosos`, `X-Fallidos` y `X-Fallos` dicen cuántos
+faltaron. Con
 `formato=url` devuelven un **enlace temporal**: el servidor lo descarga en el
 momento y guarda el PDF en Storage, porque el enlace vence.
 
@@ -102,7 +109,7 @@ La API manda un POST a la URL configurada cuando cambia el estado.
 - `POST /instance/logout` y `DELETE /instance/{id}`: borran la sesión o la
   cuenta y obligarían a volver a entrar.
 - `POST /account/register-bulk`, `GET /pedidos/masivo/*`: registro masivo.
-- `GET /comprobante*`, `/track/voucher/batch`, `/track/label/batch`.
+- `GET /comprobante/lista`: el comprobante se pide por la guía del pedido.
 - `POST /track/detail`, `POST /account/history`, `POST /account/quote`,
   `POST /shipments/pickup-code`, `GET /agencies/search`, `GET /agencies/ubigeo`,
   `GET /webhooks/deliveries`, `GET|DELETE /tracking/subscriptions`.
