@@ -1,0 +1,183 @@
+(function(global){
+  'use strict';
+
+  var MAX = 20;
+  var _ocupado = false;
+  var _vista = null;
+
+  function _d(){ return global.document; }
+  function _el(id){ return _d().getElementById(id); }
+  function _esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function _toast(t){ if(typeof global.toast === 'function') global.toast(t); }
+  function _motivo(r){
+    var m = r && r.motivo;
+    if(m === 'CAMBIO') return 'Algo cambió desde la revisión. Revisa de nuevo la lista.';
+    if(m === 'SIMULACRO') return 'Está en modo simulación: no se registró nada.';
+    if(global.Shalom && typeof global.Shalom.textoMotivo === 'function') return global.Shalom.textoMotivo(m);
+    return 'No se pudo completar.';
+  }
+
+  function _hoja(){
+    var h = _el('regMasivoHoja');
+    if(h) return h;
+    h = _d().createElement('div');
+    h.id = 'regMasivoHoja';
+    h.className = 'rm-hoja';
+    h.setAttribute('role', 'dialog');
+    h.setAttribute('aria-modal', 'true');
+    h.setAttribute('aria-labelledby', 'rmTitulo');
+    h.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !_ocupado) cerrar(); });
+    _d().body.appendChild(h);
+    return h;
+  }
+
+  function cerrar(){
+    var h = _el('regMasivoHoja');
+    if(h) h.classList.remove('on');
+    _vista = null;
+  }
+
+  function _sinGuardar(ids){
+    try{ return typeof _dirtyShips !== 'undefined' && ids.some(function(id){ return _dirtyShips.has(id); }); }
+    catch(e){ return false; }
+  }
+
+  function revisionHtml(v){
+    var listos = v.listos || [], fuera = v.fuera || [];
+    var h = '<div class="rm-cab"><b id="rmTitulo">Registrar en Shalom</b>' +
+      '<button type="button" class="rm-x" onclick="RegistroMasivo.cerrar()" aria-label="Cerrar" title="Cerrar">✕</button></div>';
+    if(v.simulacro) h += '<div class="rm-nota rm-sim">Modo simulación (Configuración): solo se revisa, no se registra nada.</div>';
+    h += listos.length ? '<div class="rm-sub">Se registrarán ' + listos.length + ' envío' + (listos.length === 1 ? '' : 's') + ':</div><ul class="rm-lista">' +
+      listos.map(function(x){
+        return '<li><b>' + _esc(x.nombre) + '</b><small>' + [x.agencia, x.contenido, x.clave ? 'clave ' + x.clave : ''].filter(Boolean).map(_esc).join(' · ') + '</small></li>';
+      }).join('') + '</ul>' : '<div class="rm-sub">Ninguno de los marcados está listo para registrar.</div>';
+    if(fuera.length){
+      h += '<div class="rm-sub">No van (' + fuera.length + '):</div><ul class="rm-lista rm-fuera">' + fuera.map(function(x){
+        return '<li><b>' + _esc(x.nombre) + '</b><small>' + _esc(x.motivo) + '</small></li>';
+      }).join('') + '</ul>';
+    }
+    if(listos.length && !v.simulacro){
+      h += '<div class="rm-nota rm-peligro">Shalom registra todo o nada, cobra cada envío y <b>no permite anularlos</b>.</div>' +
+        '<button type="button" class="rm-ir" id="rmConfirmar" onclick="RegistroMasivo.confirmar()">Registrar ' + listos.length + ' en Shalom</button>';
+    }
+    return h;
+  }
+
+  function resultadoHtml(r){
+    var h = '<div class="rm-cab"><b id="rmTitulo">Registro masivo</b>' +
+      '<button type="button" class="rm-x" onclick="RegistroMasivo.cerrar()" aria-label="Cerrar" title="Cerrar">✕</button></div>';
+    if(r && r.ok){
+      h += '<div class="rm-nota rm-bien">✅ Shalom recibió ' + r.registrados + ' envío' + (r.registrados === 1 ? '' : 's') + '. ' +
+        r.conGuia + ' ya tiene' + (r.conGuia === 1 ? '' : 'n') + ' guía.</div>';
+      if(r.porRecuperar && r.porRecuperar.length){
+        h += '<div class="rm-sub">Falta traer la guía de:</div><ul class="rm-lista">' + r.porRecuperar.map(function(x){
+          return '<li><b>' + _esc(x.nombre) + '</b><small>Ábrelo y pulsa «Recuperar» en un momento.</small></li>';
+        }).join('') + '</ul>';
+      }
+      return h;
+    }
+    if(r && r.estado === 'fallo'){
+      h += '<div class="rm-nota rm-peligro">Shalom no aceptó el lote: <b>no se registró ninguno</b>.' + (r.detalle ? ' ' + _esc(r.detalle) : '') + '</div>';
+      if(r.errores && r.errores.length){
+        h += '<ul class="rm-lista rm-fuera">' + r.errores.map(function(e){
+          return '<li>' + (e.nombre ? '<b>' + _esc(e.nombre) + '</b>' : '') + '<small>' + _esc(e.detalle) + '</small></li>';
+        }).join('') + '</ul>';
+      }
+      return h;
+    }
+    if(r && r.estado === 'duda'){
+      return h + '<div class="rm-nota rm-peligro">⚠️ No sabemos si Shalom creó los envíos. <b>No los registres otra vez.</b> ' +
+        'Revisa pro.shalom.pe: en cada pedido usa «Recuperar» para traer la guía, o «Liberar» si confirmaste que no se creó.</div>';
+    }
+    return h + '<div class="rm-nota rm-peligro">' + _esc(_motivo(r)) + '</div>';
+  }
+
+  function _pintar(html){
+    var h = _hoja();
+    h.innerHTML = html;
+    h.classList.add('on');
+    var b = h.querySelector('.rm-ir') || h.querySelector('.rm-x');
+    if(b && b.focus) b.focus();
+  }
+
+  async function iniciar(courier){
+    if(_ocupado) return null;
+    var ids = global.LoteDocs && typeof global.LoteDocs.marcadosDe === 'function' ? global.LoteDocs.marcadosDe(courier) : [];
+    if(!ids.length){ _toast('Marca los pedidos de ' + courier + ' primero'); return null; }
+    if(ids.length > MAX){ _toast('Máximo ' + MAX + ' pedidos por registro'); return null; }
+    if(_sinGuardar(ids)){ _toast('Espera a que se guarden los cambios y vuelve a intentar'); return null; }
+    if(!global.Shalom || typeof global.Shalom.registrarLote !== 'function'){ _toast('Recarga la página'); return null; }
+    _ocupado = true;
+    var r = null;
+    try{ r = await global.Shalom.registrarLote(ids, {}); }catch(e){ r = {ok: false, motivo: 'SIN_RED'}; }
+    _ocupado = false;
+    if(!r || !r.ok){ _toast('⚠️ ' + _motivo(r)); return r; }
+    _vista = r;
+    _pintar(revisionHtml(r));
+    return r;
+  }
+
+  function confirmar(){
+    var v = _vista;
+    if(!v || _ocupado || !v.listos || !v.listos.length || v.simulacro) return;
+    var n = v.listos.length;
+    if(typeof global.confirm === 'function' && !global.confirm('¿Registrar ' + n + ' envío' + (n === 1 ? '' : 's') + ' en Shalom?\n\nSe cobra cada uno y no se pueden anular.')) return;
+    if(typeof global.openPin !== 'function'){ _toast('Recarga la página'); return; }
+    global.openPin(function(){
+      var pin = typeof _pinEntry === 'string' ? _pinEntry : '';
+      enviar(v, pin);
+    }, 'Ingresa tu PIN para registrar en Shalom');
+  }
+
+  async function enviar(v, pin){
+    _ocupado = true;
+    var b = _el('rmConfirmar');
+    if(b){ b.disabled = true; b.textContent = '⏳ Registrando… no cierres el panel'; }
+    var r = null;
+    try{
+      r = await global.Shalom.registrarLote(v.listos.map(function(x){ return x.id; }), {confirmar: true, huella: v.huella, pin: pin});
+    }catch(e){ r = {ok: false, estado: 'duda', motivo: 'SIN_RED'}; }
+    _ocupado = false;
+    if(r && (r.motivo === 'PIN_MAL' || r.motivo === 'PIN_FRENADO')){
+      if(b){ b.disabled = false; b.textContent = 'Registrar ' + v.listos.length + ' en Shalom'; }
+      _toast('⚠️ ' + _motivo(r));
+      return r;
+    }
+    var lista = (global.S && global.S.shipments) || [];
+    if(r && r.ok && r.campos){
+      Object.keys(r.campos).forEach(function(id){
+        var p = lista.find(function(x){ return x.id === id; });
+        if(p) Object.assign(p, r.campos[id]);
+      });
+    }
+    _vista = null;
+    _pintar(resultadoHtml(r));
+    if(typeof global.render === 'function') global.render();
+    return r;
+  }
+
+  async function liberar(id){
+    if(!id || _ocupado) return null;
+    if(typeof global.confirm === 'function' && !global.confirm('¿Confirmaste en pro.shalom.pe que este envío NO se creó?\n\nSi se creó y lo liberas, podrías registrarlo dos veces y pagar doble.')) return null;
+    if(typeof global.openPin !== 'function'){ _toast('Recarga la página'); return null; }
+    return new Promise(function(fin){
+      global.openPin(async function(){
+        var pin = typeof _pinEntry === 'string' ? _pinEntry : '';
+        var r = null;
+        try{ r = await global.Shalom.liberarLote(id, pin); }catch(e){ r = {ok: false, motivo: 'SIN_RED'}; }
+        if(r && r.ok){
+          var p = ((global.S && global.S.shipments) || []).find(function(x){ return x.id === id; });
+          if(p) p.shalomLote = null;
+          _toast('Pedido liberado: ya se puede registrar');
+          if(typeof global._pintarRegistroShalom === 'function') global._pintarRegistroShalom();
+        } else {
+          _toast('⚠️ ' + _motivo(r));
+        }
+        fin(r);
+      }, 'Ingresa tu PIN para liberar el pedido');
+    });
+  }
+
+  global.RegistroMasivo = {iniciar: iniciar, confirmar: confirmar, enviar: enviar, cerrar: cerrar, liberar: liberar,
+    revisionHtml: revisionHtml, resultadoHtml: resultadoHtml, MAX: MAX};
+})(window);

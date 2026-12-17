@@ -20,6 +20,8 @@
     }
   }
 
+  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1};
+  var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;
 
@@ -118,6 +120,35 @@
     estadoCuenta: function () { return _pedir({op: 'estadoShalom'}); },
 
     validar: function () { return _pedir({op: 'validate'}); },
+
+    modulo: function (nombre) {
+      var v = MODULOS[nombre];
+      if (!v) return Promise.reject(new Error('modulo'));
+      if (_modulos[nombre]) return _modulos[nombre];
+      _modulos[nombre] = new Promise(function (ok, mal) {
+        var s = document.createElement('script');
+        s.src = 'panel/shalom/' + nombre + '.js?v=' + v;
+        s.onload = function () { ok(true); };
+        s.onerror = function () { delete _modulos[nombre]; mal(new Error('modulo')); };
+        document.head.appendChild(s);
+      });
+      return _modulos[nombre];
+    },
+
+    registrarLote: function (pedidoIds, opc) {
+      var ids = Array.isArray(pedidoIds) ? pedidoIds.filter(Boolean).map(String) : [];
+      var o = opc || {};
+      if (!ids.length) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      var d = {pedidoIds: ids};
+      if (o.confirmar === true) { d.confirmar = true; d.huella = String(o.huella || ''); d.pin = String(o.pin || ''); }
+      return _pedir({op: 'registrarLote', datos: d});
+    },
+
+    liberarLote: function (pedidoId, pin) {
+      var id = String(pedidoId || '').trim();
+      if (!id) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'liberarLote', datos: {pedidoId: id, pin: String(pin || '')}});
+    },
 
     revisarAvisos: function () { return _pedir({op: 'revisarAvisos', datos: {}}); },
 

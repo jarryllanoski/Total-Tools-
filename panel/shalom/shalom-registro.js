@@ -226,6 +226,18 @@ function _pintarResumenPaquete(ped, faltan, registrado){
   h.style.cssText = color;
 }
 
+function _regLoteHtml(p){
+  const l = p && p.shalomLote;
+  if(!l || typeof l !== 'object' || !l.estado || !/^[A-Za-z0-9_-]{1,80}$/.test(String(p.id || ''))) return '';
+  const duda = l.estado === 'duda';
+  return '<div class="rm-nota ' + (duda ? 'rm-peligro' : 'rm-sim') + '">' +
+    (duda ? '⚠️ Va en un registro masivo que quedó en duda: no sabemos si Shalom lo creó.' :
+      '📦 Va en un registro masivo: Shalom lo recibió, falta traer la guía.') +
+    '<div class="rm-acc"><button type="button" class="btn-sec" onclick="recuperarEnvioPanel()">🔎 Recuperar guía</button>' +
+    '<button type="button" class="btn-sec" onclick="Shalom.modulo(\'registro-masivo\').then(function(){RegistroMasivo.liberar(\'' + p.id + '\')})">Liberar</button></div>' +
+    '<div id="regShalomSalida" class="rm-salida"></div></div>';
+}
+
 function _pintarRegistroShalom(reintento){
   const box = $('shalomRegBlock'); if(!box) return;
   const R = window.RegistroShalom;
@@ -260,6 +272,13 @@ function _pintarRegistroShalom(reintento){
       'Código <b style="color:var(--text)">'+escH(ped.shalomCodigo||'—')+'</b>'+
       (isFinite(m)&&m>0 ? ' · <b style="color:var(--text)">S/ '+m.toFixed(2)+'</b>' : '')+
       '</div></div>' + _regPlazoHtml(ped, R);
+    return;
+  }
+
+  if(R.enLote && R.enLote(ped)){
+    _pintarResumenPaquete(ped, null, true);
+    _regAlGuardar = false; _regBotonGuardar();
+    box.innerHTML = tit + _regLoteHtml(ped);
     return;
   }
 

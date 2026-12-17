@@ -70,6 +70,7 @@ const CONFIG_JS = ['pedidos/pin-papelera', 'pedidos/pedido-docs', 'pedidos/pedid
   'pedidos/pedido-guardar', 'compartir/excel', 'compartir/links-tokens',
   'config/configuracion'].map((n) => 'panel/' + n + '.js');
 /** Todos los módulos del panel ('panel/capa/x.js'), en cualquier carpeta. */
+const BAJO_DEMANDA = ['panel/shalom/avisos-estado.js', 'panel/shalom/registro-masivo.js'];
 function modulosPanel() {
   const out = [];
   const ir = (d) => fs.readdirSync(path.join(RAIZ, d), {withFileTypes: true}).forEach((x) => {
@@ -77,7 +78,7 @@ function modulosPanel() {
     else if (/\.js$/.test(x.name)) out.push(d + '/' + x.name);
   });
   ir('panel');
-  return out.sort();
+  return out.filter((f) => BAJO_DEMANDA.indexOf(f) < 0).sort();
 }
 function leer(rel) {
   if (rel === 'config.js') return CONFIG_JS.map(leerReal).join('\n');
@@ -220,4 +221,4 @@ function scriptsEnLinea(rel) {
   return out;
 }
 
-module.exports = {cliente, trozoCliente, CLIENTE, leerReal, leerCrudo, CONFIG_JS, modulosPanel, MOVIDOS, ruta, RAIZ, leer, existe, cargar, trozo, scriptsEnLinea, domFalso };
+module.exports = {cliente, trozoCliente, CLIENTE, leerReal, leerCrudo, CONFIG_JS, modulosPanel, BAJO_DEMANDA, MOVIDOS, ruta, RAIZ, leer, existe, cargar, trozo, scriptsEnLinea, domFalso };

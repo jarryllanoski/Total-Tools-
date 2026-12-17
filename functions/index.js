@@ -33,6 +33,7 @@ const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
 const agenciasCerca = require("./agenciasCerca");
+const registroMasivo = require("./registroMasivo");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -1654,6 +1655,150 @@ async function _cancelarSuscripciones(pedidos) {
   return {pendientes: lista.length, hechas: hechas};
 }
 
+function _pinDe(correo, pin, cfgDoc) {
+  const ahora = Date.now();
+  if (claveRecojo.pinFrenado(_pinFallos.get(correo), ahora)) {
+    return "PIN_FRENADO";
+  }
+  const bueno = String(cfgDoc.statusPin || "").trim() || "1234";
+  if (String(pin || "") !== bueno) {
+    _pinFallos.set(correo, claveRecojo.anotarFallo(_pinFallos.get(correo),
+        ahora));
+    return "PIN_MAL";
+  }
+  _pinFallos.delete(correo);
+  return "";
+}
+
+async function _registroMasivo(paso) {
+  const t0 = Date.now();
+  const d = (paso.datos && typeof paso.datos === "object") ? paso.datos : {};
+  const correo = String(paso.correo || "");
+  const cfgSnap = await db.doc(CFG_DOC).get();
+  const cfgDoc = cfgSnap.exists ? cfgSnap.data() : {};
+
+  if (paso.orquestar === "liberarLote") {
+    const pid = String(d.pedidoId || "").trim();
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(pid)) {
+      return {ok: false, motivo: "SIN_DATO"};
+    }
+    const mal = _pinDe(correo, d.pin, cfgDoc);
+    if (mal) return {ok: false, motivo: mal};
+    const ref = db.doc(`${SHIP_COL}/${pid}`);
+    const s = await ref.get();
+    const p = s.exists ? s.data() : null;
+    if (!p || !registroShalom.enLote(p) || registroShalom.estaRegistrado(p)) {
+      return {ok: false, motivo: "SIN_CAMBIO"};
+    }
+    await ref.set(_conMts({shalomLote: null}), {merge: true});
+    console.log("liberarLote: pedido", pid);
+    return {ok: true};
+  }
+
+  const lista = registroMasivo.ids(d.pedidoIds);
+  if (!lista.length || lista.length > registroMasivo.MAX) {
+    return {ok: false, motivo: "SIN_DATO",
+      detalle: "Marca entre 1 y " + registroMasivo.MAX + " pedidos."};
+  }
+  const cfg = registroShalom.configDe(cfgDoc);
+  const simulacro = cfgDoc.shalomRegistroSimulacro !== false;
+  const refs = lista.map((id) => db.doc(`${SHIP_COL}/${id}`));
+  const leer = (snaps) => snaps.filter((x) => x.exists)
+      .map((x) => Object.assign({}, x.data(), {id: x.id}));
+  const prep = registroMasivo.preparar(leer(await db.getAll(...refs)), cfg);
+  const vista = (x) => ({id: x.id, nombre: x.nombre, agencia: x.agencia,
+    contenido: x.item.content, clave: x.item.clave});
+
+  if (d.confirmar !== true) {
+    return {ok: true, simulacro: simulacro, huella: prep.huella,
+      listos: prep.listos.map(vista), fuera: prep.fuera};
+  }
+  if (simulacro) return {ok: false, motivo: "SIMULACRO"};
+  const mal = _pinDe(correo, d.pin, cfgDoc);
+  if (mal) return {ok: false, motivo: mal};
+  if (!prep.listos.length || prep.fuera.length ||
+      prep.huella !== String(d.huella || "")) {
+    return {ok: false, motivo: "CAMBIO",
+      detalle: "Algo cambió desde la revisión. Revisa de nuevo la lista."};
+  }
+
+  const loteId = crypto.randomUUID().slice(0, 8);
+  const marcaEnvio = registroMasivo.marca(loteId, "enviando", Date.now());
+  const tomado = await db.runTransaction(async (tx) => {
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    const ok = snaps.every((s) => s.exists &&
+      !registroShalom.estaRegistrado(s.data()) &&
+      !registroShalom.enLote(s.data()));
+    if (!ok) return false;
+    refs.forEach((r) => tx.set(r, _conMts({shalomLote: marcaEnvio}),
+        {merge: true}));
+    return true;
+  });
+  if (!tomado) {
+    return {ok: false, motivo: "CAMBIO",
+      detalle: "Otro registro tomó alguno de estos pedidos."};
+  }
+  console.log("registrarLote:", loteId, prep.listos.length, "pedidos");
+
+  const marcarTodos = async (valor) => {
+    const b = db.batch();
+    refs.forEach((r) => b.set(r, _conMts({shalomLote: valor}), {merge: true}));
+    await b.commit();
+  };
+  const r = await _porLaPuerta("registerBulk",
+      registroMasivo.cuerpoLote(prep.listos, cfg));
+  const res = registroMasivo.resultadoLote(r, prep.listos);
+  if (res.estado === "fallo") {
+    await marcarTodos(null);
+    return {ok: false, estado: "fallo", motivo: res.motivo || "RECHAZADO",
+      detalle: res.detalle || "", errores: res.errores || []};
+  }
+  if (res.estado === "duda") {
+    await marcarTodos(registroMasivo.marca(loteId, "duda", Date.now()));
+    return {ok: false, estado: "duda", motivo: res.motivo || "ERROR_SHALOM",
+      detalle: res.detalle || ""};
+  }
+  await marcarTodos(registroMasivo.marca(loteId, "enviado", Date.now()));
+
+  const campos = {};
+  if (Date.now() - t0 < 70000) {
+    try {
+      const pr = await _porLaPuerta("pendientes", {instanceId: cfg.instanceId});
+      const pend = (pr && pr.ok) ? shalomPuerta.listaPendientes(pr.json) : null;
+      if (pend) {
+        const conocidas = [];
+        const q = await db.collection(SHIP_COL).where("shalomGuia", "!=", "")
+            .select("shalomGuia").get();
+        q.forEach((x) => conocidas.push(x.get("shalomGuia")));
+        const hallados = registroMasivo.conciliar(prep.listos, pend, conocidas);
+        const ahoraIso = new Date().toISOString();
+        const porId = {};
+        leer(await db.getAll(...refs)).forEach((p) => {
+          porId[p.id] = p;
+        });
+        const b = db.batch();
+        Object.keys(hallados).forEach((id) => {
+          const c = registroShalom.deEnvio(hallados[id], ahoraIso, porId[id]);
+          c.shalomLote = null;
+          campos[id] = c;
+          b.set(db.doc(`${SHIP_COL}/${id}`), _conMts(c), {merge: true});
+        });
+        if (Object.keys(campos).length) await b.commit();
+      }
+    } catch (e) {
+      console.warn("registrarLote: conciliar:", e && e.message);
+    }
+  }
+  try {
+    await db.doc(CFG_DOC).set({ts: Date.now(), syncV: SYNC_V}, {merge: true});
+  } catch (e) {}
+  return {ok: true, estado: "exito", lote: loteId,
+    registrados: prep.listos.length, conGuia: Object.keys(campos).length,
+    campos: campos,
+    porRecuperar: prep.listos.filter((x) => !campos[x.id])
+        .map((x) => ({id: x.id, nombre: x.nombre}))};
+}
+
 async function _avisosActivos() {
   try {
     const c = await db.doc(WEB_DOC).get();
@@ -2340,6 +2485,20 @@ exports.shalomPuerta = onRequest(
           console.error("historialShalom:", e && e.message);
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
             detalle: "No se pudo leer el historial. Intenta en un momento."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "registrarLote" ||
+          paso.orquestar === "liberarLote") {
+        try {
+          res.status(200).json(await _registroMasivo(paso));
+        } catch (e) {
+          console.error("registroMasivo:", e && e.message);
+          res.status(200).json({ok: false, estado: "duda",
+            motivo: "ERROR_SHALOM",
+            detalle: "Algo falló a mitad. NO SABEMOS si Shalom creó los " +
+              "envíos: revisa pro.shalom.pe antes de intentar otra vez."});
         }
         return;
       }

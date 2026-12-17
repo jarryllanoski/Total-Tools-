@@ -436,8 +436,8 @@ module.exports = async ({bloque, ok}) => {
   ok(Object.keys(P.PERMITIDAS).join(',') ===
      'validate,track,trackLote,instanceList,instanceMe,agencies,dni,instanceLogin,' +
      'instanceCrear,register,pendientes,borrarPendiente,suscribir,avisosConfigurar,trackingList,quote,pickupCode,' +
-     'avisosVer,avisosEntregas,desuscribir,detalle,agenciasCerca,historial',
-  'hoy hay veintitrés, y en el orden en que se reconstruyen');
+     'avisosVer,avisosEntregas,desuscribir,detalle,agenciasCerca,registerBulk,declaraciones,historial',
+  'hoy hay veinticinco, y en el orden en que se reconstruyen');
   ok(!P.PERMITIDAS.track.soloMedir,
      'track ya no es solo medible: su forma se midió y se tradujo');
   ok(P.PERMITIDAS.instanceList.metodo === 'GET' && P.PERMITIDAS.instanceMe.metodo === 'GET',

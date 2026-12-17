@@ -129,6 +129,19 @@ module.exports = async ({bloque, ok}) => {
     ok(Object.keys(def).length > 400, Object.keys(def).length + ' nombres repartidos en ' + archivos.length + ' módulos');
   }
 
+  bloque('Módulos que se cargan solo al usarlos');
+  {
+    const idx = E.leerReal('index.html');
+    const sh = E.leerReal('panel/shalom/shalom.js');
+    E.BAJO_DEMANDA.forEach((f) => {
+      const n = f.replace('panel/shalom/', '').replace('.js', '');
+      ok(fs.existsSync(path.join(E.RAIZ, f)) && idx.indexOf(f) < 0, f + ' existe y no se carga al abrir el panel');
+      ok(new RegExp("'" + n + "': \\d+").test(sh), n + ' está en la lista de Shalom.modulo, con versión');
+    });
+    ok(/s\.src = 'panel\/shalom\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
+       'Shalom.modulo solo carga nombres de su lista, del mismo sitio');
+  }
+
   bloque('Fase 7: el panel en carpetas por capa');
 
   {
@@ -138,7 +151,7 @@ module.exports = async ({bloque, ok}) => {
       pedidos: ['pedido-form.js', 'pedido-docs.js', 'reclamos.js', 'siguiente-paso.js', 'garantias-bandeja.js', 'actividad-campana.js', 'pedido-reniec.js', 'pedido-guardar.js', 'pedido-ui.js',
         'estados-papelera.js', 'pin-papelera.js', 'print.js', 'notify.js', 'delivery.js'],
       shalom: ['shalom-registro.js', 'shalom-origen.js', 'shalom-ajustes.js', 'shalom-cuenta.js', 'shalom.js', 'tracking.js',
-        'qrtracking.js', 'ticket.js', 'lote-docs.js', 'clave-tarifa.js', 'avisos-estado.js', 'guias.js', 'agencias-extractor.js'],
+        'qrtracking.js', 'ticket.js', 'lote-docs.js', 'clave-tarifa.js', 'guias.js', 'agencias-extractor.js'],
       compartir: ['links-tokens.js', 'excel.js', 'xlsx.js'],
       config: ['configuracion.js', 'recursos-ui.js', 'proveedores.js', 'recursos.js', 'cotizacion.js', 'vitrina.js', 'opiniones.js']};
     ok(fs.readdirSync(E.RAIZ).filter((f) => /\.js$/.test(f)).sort().join() ===

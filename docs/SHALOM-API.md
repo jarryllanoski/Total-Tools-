@@ -44,6 +44,8 @@
 | `desuscribir` | `DELETE /tracking/subscriptions?orderNumber=&orderCode=` | | Cancelar la suscripción de un pedido cerrado (el barrido, hasta 30 por corrida) |
 | `detalle` | `POST /track/detail` | `numero`, `codigo` | Detalle completo de una guía (sin tokens ni claves) |
 | `agenciasCerca` | `GET /agencies/search?near=lat,lng&per_page=20` | | Respaldo del catálogo en el formulario del cliente (`formApi?action=agencias`) |
+| `registerBulk` | `POST /account/register-bulk` | `instanceId`, `origen`, `pedidos`, `enviar: true`, `limpiar_previos: false` | Registro masivo, todo o nada (hasta 20 por vez) |
+| `declaraciones` | `GET /pedidos/masivo/declaraciones-juradas` | `instanceId` | Solo para medir: catálogo de declaraciones juradas |
 | `historial` | `POST /account/history` | `instanceId`, `page` | Envíos entregados de la cuenta; solo se muestra, no se guarda |
 | comprobante | `GET /comprobante?instanceId=&guia=&formato=pdf` | | Boleta o factura que Shalom emitió por el envío |
 | `imprimirLote` | `POST /track/label/batch`, `/track/voucher/batch`, `/comprobante/batch` | `instanceId`, `guias`, `formato: "pdf"` | Un solo PDF con los rótulos, tickets o comprobantes de los marcados |
@@ -116,7 +118,7 @@ La API manda un POST a la URL configurada cuando cambia el estado.
 
 - `POST /instance/logout` y `DELETE /instance/{id}`: borran la sesión o la
   cuenta y obligarían a volver a entrar.
-- `POST /account/register-bulk`, `GET /pedidos/masivo/*`: registro masivo.
+- `GET /pedidos/masivo/terminales`: el destino sale de la agencia elegida.
 - `GET /comprobante/lista`: el comprobante se pide por la guía del pedido.
 - `GET /agencies/ubigeo`, `GET /tracking/subscriptions`, `DELETE /webhooks`.
 - Administración de claves y `/panel/*`: son de quien administra la API.

@@ -106,6 +106,11 @@
     return String(v === null || v === undefined ? "" : v).trim();
   }
 
+  function enLote(pedido) {
+    const l = pedido && pedido.shalomLote;
+    return !!(l && typeof l === "object" && _txt(l.estado));
+  }
+
   function estaRegistrado(pedido) {
     const p = (pedido && typeof pedido === "object") ? pedido : {};
     return !!_txt(p.shalomGuia);
@@ -119,6 +124,13 @@
     if (estaRegistrado(p)) {
       f.push("Este pedido ya tiene guía de Shalom (" + _txt(p.shalomGuia) +
         "): ya está registrado y no se vuelve a registrar.");
+      return f;
+    }
+
+    if (enLote(p)) {
+      f.push("Este pedido va en un registro masivo: no se registra de " +
+        "nuevo. Usa «Recuperar» para traer su guía, o «Liberar» si " +
+        "confirmaste en pro.shalom.pe que no se creó.");
       return f;
     }
 
@@ -484,6 +496,7 @@
           "copia la guía a mano; si no está, no llegó a crearse."};
     }
     const campos = _deEnvio(env, "", pedido);
+    if (enLote(pedido)) campos.shalomLote = null;
     await deps.guardar(campos);
     return {ok: true, estado: "exito", recuperado: true, campos: campos};
   }
@@ -539,5 +552,6 @@
     notaConClave,
     puedeRenovar: _puedeRenovar, CONTENIDOS, clasificar, contenidoDe,
     faltantes, cuerpo, resultado, buscarEnPendientes, orquestar,
-    reniecDe, guiaDe, camposDe, recuperarEnvio, estaRegistrado, configDe};
+    reniecDe, guiaDe, camposDe, recuperarEnvio, estaRegistrado, configDe,
+    enLote, deEnvio: _deEnvio};
 });

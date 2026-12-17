@@ -153,6 +153,33 @@ le manda la clave.
 - Devuelve hasta 20 agencias en el formato del catálogo, solo con campos
   públicos. Si la persona ya escribió algo, no se le cambia la lista.
 
+## Registro masivo
+`functions/registroMasivo.js`, `_registroMasivo` en `functions/index.js` y
+`panel/shalom/registro-masivo.js` (se carga solo al usarlo).
+
+- En la lista, el grupo de Shalom tiene 📤: toma los pedidos marcados (hasta
+  20) y primero muestra la **revisión**: quiénes van y quiénes no, con el
+  motivo. Las reglas son las mismas del registro individual.
+- En modo simulación (Configuración) solo se revisa. Para registrar: confirmar
+  y PIN (el servidor lo vuelve a comprobar, con freno tras 5 fallos).
+- Si algo cambió entre la revisión y la confirmación (la «huella» no
+  coincide), no se envía.
+- Antes de llamar a Shalom, una transacción marca cada pedido con
+  `shalomLote` (`enviando`). Un pedido marcado no entra en otro lote ni se
+  registra uno por uno.
+- Shalom registra todo o nada:
+  - **Rechazado** (errores o 4xx, o la llamada ni salió): no se creó nada, se
+    quita la marca y se muestran los errores.
+  - **En duda** (5xx, corte, tiempo agotado): quedan marcados `duda`. No se
+    reintenta solo. En cada pedido: «Recuperar guía» (busca en pendientes por
+    DNI y agencia de destino) o «Liberar» (con PIN, solo si confirmaste en
+    pro.shalom.pe que no se creó).
+  - **Recibido**: si sobra tiempo, busca las guías en pendientes y las guarda.
+    Si hay dos posibles para el mismo cliente y destino, no adivina. Los que
+    quedan sin guía se recuperan desde el pedido.
+- Nunca se usa `limpiar_previos`, para no tocar otros lotes preparados en
+  Shalom.
+
 ## DNI y agencias
 - DNI: `POST /account/person/search`. Si la respuesta trae otro DNI, el
   nombre no se usa; si no trae ninguno, se pone el consultado. El formulario

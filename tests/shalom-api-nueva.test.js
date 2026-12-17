@@ -51,7 +51,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('«Medir la API»: solo nombres de campos, ningún dato');
   {
-    const EXTRA = ['detalle', 'historial', 'avisosVer', 'avisosEntregas'];
+    const EXTRA = ['detalle', 'historial', 'declaraciones', 'avisosVer', 'avisosEntregas'];
     const base = (lista) => lista.filter((x) => EXTRA.indexOf(x.de) < 0);
     ok(P.sondas({}).slice(-2).map((x) => x.de).join() === 'avisosVer,avisosEntregas', 'al final mide el estado de los avisos');
     const sinCuenta = base(P.sondas({}));
@@ -79,7 +79,7 @@ module.exports = async ({bloque, ok}) => {
     const det = todo.find((x) => x.de === 'detalle');
     ok(det && det.datos.orderNumber === '102891097' && det.datos.orderCode === 'WJ3C' && todo.find((x) => x.de === 'historial').datos.page === 1,
        'con guía también mide el detalle, y con cuenta el historial (página 1)');
-    const l = todo.filter((x) => ['detalle', 'historial', 'avisosVer', 'avisosEntregas'].indexOf(x.de) < 0);
+    const l = todo.filter((x) => ['detalle', 'historial', 'declaraciones', 'avisosVer', 'avisosEntregas'].indexOf(x.de) < 0);
     ok(l.map((x) => x.de).join() === 'validate,instanceList,instanceMe,track,trackLote,trackingList,pendientes,agencies', 'con guía: /track, el lote y la lista de seguimiento');
     ok(l[3].datos.orderNumber === '102891097' && l[3].datos.orderCode === 'WJ3C' && l[4].datos.envios.length === 1 && l[5].datos.per_page === '5',
        'una sola guía, y la lista con 5 filas (gasta lo mínimo)');

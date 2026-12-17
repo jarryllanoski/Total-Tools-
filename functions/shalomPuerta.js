@@ -106,6 +106,14 @@ const PERMITIDAS = {
   agenciasCerca: {metodo: "GET", ruta: "/agencies/search", soloServidor: true,
     consulta: {near: /^-?[0-9]{1,2}\.[0-9]{1,4},-?[0-9]{2}\.[0-9]{1,4}$/,
       per_page: /^[0-9]{1,2}$/}},
+  registerBulk: {metodo: "POST", ruta: "/account/register-bulk",
+    soloServidor: true, espera: ESPERA_LOTE_MS,
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
+      origen: /^[1-9][0-9]{0,5}$/},
+    cuerpoCampos: ["instanceId", "origen", "pedidos", "enviar",
+      "limpiar_previos"]},
+  declaraciones: {metodo: "GET", ruta: "/pedidos/masivo/declaraciones-juradas",
+    soloServidor: true, consulta: {instanceId: /^[A-Za-z0-9-]{8,64}$/}},
   historial: {metodo: "POST", ruta: "/account/history", soloServidor: true,
     cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
       page: /^[1-9][0-9]{0,2}$/},
@@ -115,7 +123,8 @@ const PERMITIDAS = {
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
   activarAvisos: true, medirApi: true, imprimirLote: true, cotizar: true,
-  cambiarRecojo: true, revisarAvisos: true, historialShalom: true};
+  cambiarRecojo: true, revisarAvisos: true, historialShalom: true,
+  registrarLote: true, liberarLote: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];
@@ -1287,6 +1296,7 @@ function sondas(cfg, datos) {
       orderCode: lote[0][0].codigo}});
   }
   if (id) out.push({de: "historial", datos: {instanceId: id, page: 1}});
+  if (id) out.push({de: "declaraciones", datos: {instanceId: id}});
   out.push({de: "avisosVer", datos: {}});
   out.push({de: "avisosEntregas", datos: {page: "1", per_page: "20"}});
   return out;
