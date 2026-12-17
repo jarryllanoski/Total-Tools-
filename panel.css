@@ -659,3 +659,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .rm-acc{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .rm-acc .btn-sec{flex:1}
 .rm-salida{display:none;margin-top:6px}
+.guia-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#formOverlay .sheet.foco>*:not(.sheet-handle):not(.sheet-title):not(.foco-ok):not(#btnGuardarEnvio):not(.btn-sec){display:none!important}
+#formOverlay .sheet.foco>.foco-ok{display:block!important}
+.btn-foco{flex-shrink:0}
+.trk-btn-ticket{white-space:nowrap}

@@ -517,6 +517,7 @@ Tracking.renderCardBlock = function(s) {
     '<button class="trk-btn trk-btn-save" onclick="Tracking.abrirEdicion(\''+_esc(s.id)+'\')">✏️ Editar</button>'+
     '<button class="trk-btn trk-btn-consult" id="btn-consult-'+_esc(s.id)+'" onclick="Tracking.consultarAhora(\''+_esc(s.id)+'\')">⟳ Consultar</button>'+
     (s.trackingHistory&&s.trackingHistory.length?'<button class="trk-btn trk-btn-hist" onclick="Tracking.verHistorial(\''+_esc(s.id)+'\')">📋 Historial</button>':'')+
+    (guia?'<button class="trk-btn trk-btn-ticket" onclick="if(window.TicketModule)TicketModule.desdeTarjeta(\''+_esc(s.id)+'\')" title="Jalar el ticket de Shalom de esta guía">🧾 Ticket</button>':'')+
     '</div>'+
     '</div>';
 };

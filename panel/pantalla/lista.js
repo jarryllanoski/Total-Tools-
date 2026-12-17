@@ -630,7 +630,9 @@ function cardHTML(s){
     ${msgsH}
     ${clasico?'':_detalleCierra(s,m1,m2)}
     <div class="card-actions">
+      ${/SHALOM/i.test(s.courier||'')?`<button class="btn-edit btn-foco" onclick="if(window.PedidoFoco)PedidoFoco.abrir('${s.id}','shalom')" aria-label="Shalom de este pedido" title="Shalom: registrar, guía, clave, rótulo, ticket">🚌</button>`:''}
       ${clasico?_estadoClasico(s):_estadoTotal(s)}
+      <button class="btn-edit btn-foco" onclick="if(window.PedidoFoco)PedidoFoco.abrir('${s.id}','docs')" aria-label="Documentos del envío" title="Documentos del envío">📎</button>
       <button class="btn-edit" onclick="openForm('${s.id}')" aria-label="Editar" title="Editar">✏️</button>
       <button class="btn-del" onclick="openDel('${s.id}')" aria-label="Mover a la papelera" title="Mover a la papelera">🗑️</button>
     </div>

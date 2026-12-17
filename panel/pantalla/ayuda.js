@@ -11,7 +11,7 @@
     envios: {
       titulo: 'Envíos (Panel principal)',
       icono: '🚚',
-      actualizado: '2026-10-30',
+      actualizado: '2026-12-17',
       toby: 'Usa la búsqueda avanzada con <b>Hoy</b> para ver de un vistazo lo que entró o sale hoy.',
       pasos: [
         'El panel muestra todos tus pedidos agrupados por courier.',
@@ -19,6 +19,7 @@
         'Usa el buscador de arriba para filtrar por nombre, teléfono o dirección.',
         'Toca los chips de estado (NUEVO PEDIDO, EN PROCESO, etc.) para ver solo esos pedidos.',
         'El botón ✏️ edita el pedido; el 🗑️ lo manda a la papelera.',
+        'El botón 📎 abre <b>solo los Documentos del envío</b> de ese pedido; en los de Shalom, el 🚌 abre <b>solo lo de Shalom</b> (guía, clave, registro, caja y tarifa). Se guarda igual que al editar.',
         'El botón 💬 abre WhatsApp con el cliente; el 🖨️ de la tarjeta imprime <b>solo ese pedido</b>.',
         'Búsqueda avanzada: filtra por <b>🚚 Fecha de envío</b> o <b>📝 Fecha de registro</b> (cuándo entró), o toca <b>Hoy</b>.'
       ],
@@ -37,13 +38,14 @@
     tracking: {
       titulo: 'Tracking Shalom',
       icono: '📦',
-      actualizado: '2026-10-30',
+      actualizado: '2026-12-17',
       toby: 'No tienes que consultar a mano: el <b>Seguimiento automático</b> revisa tus guías en los horarios que elijas, aunque el panel esté cerrado.',
       pasos: [
         'Al registrar el envío en Shalom (o al escribir guía y código en el pedido), el pedido queda con su guía.',
         'El <b>🕐 Seguimiento automático</b> (⚙️ Config → Shalom) consulta tus guías vivas desde el servidor en los horarios elegidos (de fábrica 08:00, 11:30, 16:30 y 19:00). Funciona con el panel cerrado.',
         '<b>Mover etiquetas</b> decide qué hace con lo que encuentra: <b>Apagado</b> (solo registra), <b>Semiautomática</b> (mueve todo menos FINALIZADO) o <b>Automática</b> (mueve todo).',
         'Con el botón ⟳ de la tarjeta consultas esa guía al instante.',
+        'Con <b>🧾 Ticket</b> de la tarjeta jalas el ticket de Shalom sin abrir el pedido; si ya está guardado, lo abre.',
         'Shalom «En tránsito» → <b>ENVIADO</b> · «En destino» → <b>LLEGÓ A DESTINO</b> · «Entregado» → <b>FINALIZADO</b>.'
       ],
       faq: [
@@ -123,7 +125,7 @@
     documentos: {
       titulo: 'Documentos del envío',
       icono: '📎',
-      actualizado: '2026-10-30',
+      actualizado: '2026-12-17',
       toby: 'Con la guía y el código puestos, <b>Jalar ticket de Shalom</b> trae el ticket oficial solo.',
       pasos: [
         'Cada envío tiene 3 documentos. De izquierda a derecha:',
@@ -136,7 +138,8 @@
       faq: [
         {q:'¿Subir un documento cambia el estado?', a:'No. El estado ya no se mueve solo al subir documentos: lo cambias tú (o el Seguimiento automático de Shalom).'},
         {q:'¿Puedo enviar los documentos por WhatsApp?', a:'Sí. Los tres se pueden marcar en el envío de WhatsApp del pedido. Vienen desmarcados; marca los que quieras adjuntar.'},
-        {q:'¿Qué es "Jalar ticket de Shalom"?', a:'Trae el ticket oficial de Shalom con el número de guía y el código, y lo coloca en Guía / Ticket. Entre un intento y otro espera <b>1 minuto</b>, para no saturar.'}
+        {q:'¿Qué es "Jalar ticket de Shalom"?', a:'Trae el ticket oficial de Shalom con el número de guía y el código, y lo coloca en Guía / Ticket. Entre un intento y otro espera <b>1 minuto</b>, para no saturar.'},
+        {q:'Dice que Shalom no encontró el ticket', a:'Primero se busca por la guía y, si no aparece, por el código interno que da el rastreo. Si aun así no sale, el paquete todavía no entró a la agencia o la guía o el código están mal escritos. El aviso muestra lo que respondió Shalom.'}
       ],
       tips: [
         'Los documentos se guardan como imagen/PDF en la nube (no pesan en la base), por eso siguen ahí aunque cambies de teléfono.',

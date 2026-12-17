@@ -83,7 +83,7 @@ async function jalar(datos, deps) {
   const url = await deps.subir(ruta, r.bytes, r.tipo);
   const doc = {d: url, n: def.nombreArchivo + "." + ext, t: r.tipo,
     storage: true, path: ruta, origen: "shalom"};
-  if (def.deLaGuia) doc.guia = guiaPedido;
+  doc.guia = def.deLaGuia ? guiaPedido : guia;
   const campos = {};
   campos[def.campo] = doc;
   await deps.guardar(campos);

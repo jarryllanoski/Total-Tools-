@@ -140,6 +140,40 @@
     }
   }
 
+  TicketModule.desdeTarjeta = async function (id) {
+    var s = _pedidoDe(id);
+    if (!s) { _toast('⚠️ Pedido no encontrado'); return null; }
+    var guia = String(s.trackingOrderNumber || s.shalomGuia || '').trim();
+    var codigo = String(s.trackingOrderCode || s.shalomCodigo || '').trim();
+    if (!guia) { _toast('⚠️ Este pedido no tiene guía de Shalom'); return null; }
+    var previo = s.docGuia;
+    var url = previo && /^https:\/\//.test(String(previo.d || '')) ? previo.d : '';
+    if (url && previo.origen === 'shalom' && (!previo.guia || String(previo.guia) === guia)) {
+      if (!_abrir(null, url)) _toast('⚠️ Permite las ventanas emergentes para abrir el ticket');
+      return {ok: true, abierto: true};
+    }
+    if (previo && previo.d && previo.origen !== 'shalom' && typeof global.confirm === 'function' &&
+        !global.confirm('Este pedido ya tiene una Guía / Ticket. ¿Reemplazarla por el ticket de Shalom?')) {
+      return null;
+    }
+    if (!global.Shalom || typeof global.Shalom.ticket !== 'function') { _toast('⚠️ Recarga la página'); return null; }
+    var ventana = null;
+    try { ventana = global.open('', '_blank'); } catch (e) { ventana = null; }
+    _toast('⏳ Jalando ticket de Shalom…');
+    var rt = null;
+    try { rt = await global.Shalom.ticket(id, guia, 'ticket', codigo); } catch (e) { rt = {ok: false, motivo: 'SIN_RED'}; }
+    if (!rt || !rt.ok || !rt.doc || !/^https:\/\//.test(String(rt.doc.d || ''))) {
+      if (ventana) ventana.close();
+      _toast(TicketModule.textoMotivo(rt));
+      return rt;
+    }
+    s.docGuia = rt.doc;
+    if (typeof global.render === 'function') global.render();
+    if (!_abrir(ventana, rt.doc.d)) _toast('⚠️ Permite las ventanas emergentes para abrir el ticket');
+    _toast('🧾 Ticket de Shalom guardado ✓');
+    return rt;
+  };
+
   TicketModule.rotulo = function () { return _docDeLaGuia('rotulo'); };
   TicketModule.comprobante = function () { return _docDeLaGuia('comprobante'); };
 

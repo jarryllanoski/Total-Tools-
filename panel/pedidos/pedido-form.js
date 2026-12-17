@@ -1,4 +1,5 @@
 function openForm(id){
+  if(window.PedidoFoco) PedidoFoco.quitar();
   var body = document.getElementById('docsBody');
   var arrow = document.getElementById('docsArrow');
   if(body) body.classList.remove('open');
