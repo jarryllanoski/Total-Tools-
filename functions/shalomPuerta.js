@@ -84,7 +84,7 @@ const PERMITIDAS = {
 
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
-  activarAvisos: true, medirApi: true};
+  activarAvisos: true, medirApi: true, imprimirLote: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];
@@ -962,6 +962,63 @@ async function descargarDoc(clave, datos, cual) {
     return {ok: false, motivo: corte ? "ERROR_SHALOM" : "SIN_RED",
       detalle: sanear(e && e.message)};
   }
+  return leerArchivo(r, clave, VOUCHER_MAX);
+}
+
+const DOCS_LOTE = {ticket: "/track/voucher/batch",
+  rotulo: "/track/label/batch"};
+const DOC_LOTE_MAX = 10;
+const LOTE_PDF_MAX = 15 * 1024 * 1024;
+
+function _num(v) {
+  const n = Number(v);
+  return isFinite(n) && n >= 0 ? n : null;
+}
+
+async function descargarLoteDocs(clave, datos, cual) {
+  const d = datos || {};
+  const ruta = DOCS_LOTE[cual || "rotulo"];
+  if (!ruta) return {ok: false, motivo: "NO_PERMITIDO"};
+  const guias = [];
+  (Array.isArray(d.guias) ? d.guias : []).forEach((g) => {
+    const t = String(g || "").trim();
+    if (GUIA_FORMA.test(t) && guias.indexOf(t) < 0) guias.push(t);
+  });
+  if (!guias.length || guias.length > DOC_LOTE_MAX) {
+    return {ok: false, motivo: "SIN_DATO",
+      detalle: "entre 1 y " + DOC_LOTE_MAX + " guías por lote"};
+  }
+  const instancia = String(d.instanceId || "").trim();
+  if (!INSTANCIA_FORMA.test(instancia)) {
+    return {ok: false, motivo: "SIN_INSTANCIA",
+      detalle: "no hay cuenta de Shalom Pro conectada"};
+  }
+  if (!clave) return {ok: false, motivo: "BLOQUEADO", detalle: "sin clave"};
+  let r;
+  try {
+    const h = cabeceras(clave);
+    h["Content-Type"] = "application/json";
+    r = await fetch(BASE + ruta, {method: "POST", headers: h,
+      body: JSON.stringify({instanceId: instancia, guias: guias,
+        formato: "pdf"}),
+      signal: AbortSignal.timeout(ESPERA_LOTE_MS)});
+  } catch (e) {
+    const corte = e && (e.name === "TimeoutError" || e.name === "AbortError");
+    return {ok: false, motivo: corte ? "ERROR_SHALOM" : "SIN_RED",
+      detalle: sanear(e && e.message)};
+  }
+  const h = (k) => (r.headers && r.headers.get ? r.headers.get(k) : null);
+  const resumen = {total: _num(h("x-total")), exitosos: _num(h("x-exitosos")),
+    fallidos: _num(h("x-fallidos")), fallos: sanear(h("x-fallos") || "")};
+  const res = await leerArchivo(r, clave, LOTE_PDF_MAX);
+  if (res.ok && res.tipo !== "application/pdf") {
+    return {ok: false, motivo: "FORMATO_DESCONOCIDO",
+      detalle: "el lote no volvió como un PDF"};
+  }
+  return Object.assign(res, {resumen: resumen, guias: guias});
+}
+
+async function leerArchivo(r, clave, max) {
   if (!r.ok) {
     let texto = "";
     try {
@@ -979,7 +1036,7 @@ async function descargarDoc(clave, datos, cual) {
   }
   const largo = Number(r.headers && r.headers.get &&
     r.headers.get("content-length")) || 0;
-  if (largo > VOUCHER_MAX) {
+  if (largo > max) {
     return {ok: false, motivo: "FORMATO_DESCONOCIDO",
       detalle: "archivo enorme"};
   }
@@ -989,7 +1046,7 @@ async function descargarDoc(clave, datos, cual) {
   } catch (e) {
     return {ok: false, motivo: "ERROR_SHALOM", detalle: "no se pudo leer"};
   }
-  if (!bytes.length || bytes.length > VOUCHER_MAX) {
+  if (!bytes.length || bytes.length > max) {
     return {ok: false, motivo: "FORMATO_DESCONOCIDO",
       detalle: bytes.length ? "archivo enorme" : "vacío"};
   }
@@ -1008,12 +1065,12 @@ async function descargarDoc(clave, datos, cual) {
     const hallado = buscarArchivo(json);
     if (hallado.bytes) {
       tipo = tipoPorFirma(hallado.bytes);
-      if (hallado.bytes.length <= VOUCHER_MAX) {
+      if (hallado.bytes.length <= max) {
         return {ok: true, bytes: hallado.bytes, tipo: tipo};
       }
     }
     if (hallado.url) {
-      const r2 = await _bajarUrl(hallado.url, clave);
+      const r2 = await _bajarUrl(hallado.url, clave, max);
       if (r2.ok) return r2;
     }
   }
@@ -1027,7 +1084,7 @@ async function descargarDoc(clave, datos, cual) {
       (ct || "sin tipo") + "; " + formaTxt + ")"};
 }
 
-async function _bajarUrl(url, clave) {
+async function _bajarUrl(url, clave, max) {
   let u;
   try {
     u = new URL(url);
@@ -1043,7 +1100,7 @@ async function _bajarUrl(url, clave) {
     if (!r.ok) return {ok: false};
     const b = Buffer.from(await r.arrayBuffer());
     const t = tipoPorFirma(b);
-    if (!t || b.length > VOUCHER_MAX) return {ok: false};
+    if (!t || b.length > (max || VOUCHER_MAX)) return {ok: false};
     return {ok: true, bytes: b, tipo: t};
   } catch (e) {
     return {ok: false};
@@ -1163,7 +1220,11 @@ module.exports = {
   tipoPorFirma,
   buscarArchivo,
   descargarDoc,
+  descargarLoteDocs,
+  leerArchivo,
   DOCS_SHALOM,
+  DOCS_LOTE,
+  DOC_LOTE_MAX,
   PERMITIDAS,
   ORQUESTADAS,
   sanear,

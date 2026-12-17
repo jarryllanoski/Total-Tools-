@@ -119,6 +119,12 @@
 
     validar: function () { return _pedir({op: 'validate'}); },
 
+    imprimirLote: function (pedidoIds, tipo) {
+      var ids = Array.isArray(pedidoIds) ? pedidoIds.filter(Boolean).map(String) : [];
+      if (!ids.length) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'imprimirLote', datos: {pedidoIds: ids, tipo: tipo === 'ticket' ? 'ticket' : 'rotulo'}});
+    },
+
     medir: function (guia, codigo, dni) {
       var d = {};
       if (guia && codigo) { d.guia = String(guia).trim(); d.codigo = String(codigo).trim(); }

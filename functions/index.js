@@ -29,6 +29,7 @@ const enlace = require("./enlaceSeguimiento");
 const registroShalom = require("./registroShalom");
 const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
+const loteDocs = require("./loteDocs");
 const cuentaShalom = require("./cuentaShalom");
 const reniecPublico = require("./reniecPublico");
 const credenciales = require("./credenciales");
@@ -177,6 +178,19 @@ async function _docPorLaPuerta(datos, tipo) {
     return {ok: false, motivo: llave.motivo, reabre: llave.reabre};
   }
   const r = await shalomPuerta.descargarDoc(SHALOM_API_KEY.value(), datos,
+      tipo);
+  const cambios = interruptor.tras(estado, r, Date.now(), llave.probando);
+  if (cambios) await _guardarPuerta(cambios);
+  return r;
+}
+
+async function _lotePorLaPuerta(datos, tipo) {
+  const estado = await _leerPuerta();
+  const llave = interruptor.decidir(estado, Date.now(), false);
+  if (!llave.pasa) {
+    return {ok: false, motivo: llave.motivo, reabre: llave.reabre};
+  }
+  const r = await shalomPuerta.descargarLoteDocs(SHALOM_API_KEY.value(), datos,
       tipo);
   const cambios = interruptor.tras(estado, r, Date.now(), llave.probando);
   if (cambios) await _guardarPuerta(cambios);
@@ -2040,6 +2054,51 @@ exports.shalomPuerta = onRequest(
           console.error("jalarTicket:", e);
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
             detalle: "No se pudo guardar el ticket. Intenta de nuevo."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "imprimirLote") {
+        try {
+          const d7 = (paso.datos && typeof paso.datos === "object") ?
+            paso.datos : {};
+          const lista7 = loteDocs.ids(d7.pedidoIds);
+          if (!lista7.length || lista7.length > loteDocs.MAX) {
+            res.status(200).json({ok: false, motivo: "SIN_DATO",
+              detalle: "Marca entre 1 y " + loteDocs.MAX + " pedidos."});
+            return;
+          }
+          const tipo7 = d7.tipo === "ticket" ? "ticket" : "rotulo";
+          const snaps7 = await db.getAll(...lista7.map((id) =>
+            db.doc(`${SHIP_COL}/${id}`)));
+          const prep7 = loteDocs.preparar(snaps7.filter((x) => x.exists)
+              .map((x) => x.data()));
+          if (!prep7.guias.length) {
+            res.status(200).json({ok: false, motivo: "SIN_GUIAS",
+              sinGuia: prep7.sinGuia, noShalom: prep7.noShalom});
+            return;
+          }
+          const c7 = await db.doc(CFG_DOC).get();
+          const cfg7 = c7.exists ? c7.data() : {};
+          const inst7 = (cfg7.shalomInstancia && cfg7.shalomInstancia.id) || "";
+          const r7 = await _lotePorLaPuerta({instanceId: inst7,
+            guias: prep7.guias}, tipo7);
+          if (!r7 || !r7.ok) {
+            res.status(200).json({ok: false,
+              motivo: (r7 && r7.motivo) || "ERROR_SHALOM",
+              detalle: (r7 && r7.detalle) || "", http: r7 && r7.http,
+              sinGuia: prep7.sinGuia, noShalom: prep7.noShalom});
+            return;
+          }
+          const url7 = await _subirAlBucket(loteDocs.rutaPdf(tipo7, Date.now(),
+              crypto.randomUUID()), r7.bytes, "application/pdf");
+          res.status(200).json({ok: true, tipo: tipo7, url: url7,
+            guias: prep7.guias.length, resumen: r7.resumen,
+            sinGuia: prep7.sinGuia, noShalom: prep7.noShalom});
+        } catch (e) {
+          console.error("imprimirLote:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo armar el PDF. Intenta de nuevo."});
         }
         return;
       }
