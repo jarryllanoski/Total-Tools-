@@ -50,6 +50,12 @@
     var box = global.document.getElementById('atencionBox');
     if(!box) return;
     var grupos = _grupos();
+    var dash = function(){
+      if(!global.Dash) return;
+      var t = grupos.reduce(function(a, g){ return a + g.ids.length; }, 0);
+      global.Dash.actualizar(t, grupos.some(function(g){ return g.urgente; }), !!_activo);
+    };
+    dash();
     if(_activo){
       var g = grupos.filter(function(x){ return x.k === _activo; })[0];
       var r = REGLAS.filter(function(x){ return x.k === _activo; })[0];

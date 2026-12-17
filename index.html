@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=optional" media="print" onload="this.media='all'">
 <script src="panel/pantalla/tema.js?v=2"></script>
 <link rel="stylesheet" href="panel/pantalla/tema.css?v=1">
-<link rel="stylesheet" href="panel.css?v=23">
+<link rel="stylesheet" href="panel.css?v=24">
 <link rel="stylesheet" href="panel/pantalla/clasico.css?v=3">
 <style>#arranque{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;background:var(--fondo);color:var(--texto);font-family:'DM Sans',system-ui,sans-serif;text-align:center}#arranque .lg{font-size:48px;margin-bottom:8px;line-height:1}#arranque .nm{width:100%;max-width:340px;font-family:'Syne',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px}#arranque .sb{font-size:12px;color:var(--texto-2);margin-top:6px}body:has(#arranque)>:not(#arranque):not(#authOverlay),body:has(#authOverlay)>:not(#authOverlay):not(#arranque){visibility:hidden}</style>
 </head>
@@ -73,7 +73,9 @@
 </div>
 
 <div class="page active" id="page-envios">
-  <div id="atencionBox"></div>
+  <div class="dash-desliza" id="dashDesliza">
+  <div class="dash-pista" id="dashPista" tabindex="0" aria-label="Resumen y pendientes: desliza para cambiar">
+  <section class="dash-hoja" id="dashHojaResumen" aria-label="Resumen">
   <div class="stats" id="statsArea">
     <div class="stat"><div class="stat-n c-texto" id="sTotal">0</div><div class="stat-l">Total envíos</div></div>
     <div class="stat"><div class="stat-n c-accion" id="sPend">0</div><div class="stat-l">Nuevos / En proceso</div></div>
@@ -81,6 +83,16 @@
     <div class="stat"><div class="stat-n c-suave" id="sEnt">0</div><div class="stat-l">Finalizados</div></div>
   </div>
   <div id="suppStatsArea" style="display:none;margin-bottom:12px;background:var(--bg3);border-radius:11px;border:1px solid var(--bd);padding:12px"></div>
+  </section>
+  <section class="dash-hoja" id="dashHojaAtencion" aria-label="Requiere atención">
+  <div id="atencionBox"></div>
+  </section>
+  </div>
+  <div class="dash-puntos" id="dashPuntos">
+    <button type="button" class="dash-punto on" data-hoja="0" aria-current="true" onclick="Dash.ir(0)">Resumen</button>
+    <button type="button" class="dash-punto" data-hoja="1" aria-current="false" onclick="Dash.ir(1)">Atención <span id="dashAtencionN"></span></button>
+  </div>
+  </div>
   <div class="toolbar">
     <div class="tb-top">
       <div class="tb-search" style="flex:1">
@@ -956,7 +968,8 @@
 <script defer src="panel/pantalla/whatsapp.js?v=2"></script>
 <script defer src="panel/pantalla/navegacion.js?v=3"></script>
 <script defer src="panel/pantalla/lista.js?v=6"></script>
-<script defer src="panel/pantalla/atencion.js?v=1"></script>
+<script defer src="panel/pantalla/atencion.js?v=2"></script>
+<script defer src="panel/pantalla/dash-desliza.js?v=1"></script>
 <script defer src="panel/pantalla/atajos.js?v=1"></script>
 <script defer src="panel/pantalla/accesible.js?v=1"></script>
 <script defer src="panel/shalom/shalom-ajustes.js?v=11"></script>
@@ -1002,7 +1015,7 @@
 <script defer src="panel/shalom/agencias-extractor.js?v=13"></script>
 <script defer src="panel/datos/respaldo.js?v=4"></script>
 <script defer src="narrador/toby.js?v=2"></script>
-<script defer src="panel/pantalla/ayuda.js?v=15"></script>
+<script defer src="panel/pantalla/ayuda.js?v=16"></script>
 <script defer src="panel/config/recursos.js?v=3"></script>
 <script defer src="panel/pantalla/dashboard.js?v=4"></script>
 <script defer src="panel/pantalla/voz.js?v=5"></script>

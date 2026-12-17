@@ -136,7 +136,7 @@ module.exports = async ({bloque, ok}) => {
       openPin: (cb) => { hecho.pin = true; cb(); },
       LoteDocs: {marcadosDe: () => w._marcados},
       document: {getElementById: (id) => (id === 'regMasivoHoja' && els.hoja ? hoja : els[id] || null),
-        createElement: () => { els.hoja = true; return hoja; }, body: {appendChild() {}}},
+        createElement: (t) => { if (t === 'style') return {}; els.hoja = true; return hoja; }, head: {appendChild(x) { els.estilos = x; }}, body: {appendChild() {}}},
       Shalom: {textoMotivo: (m) => 'motivo ' + m, registrarLote: async (ids, o) => { hecho.llamadas.push([ids.join(), o]); return w._r.shift(); },
         liberarLote: async (id, pin) => { hecho.llamadas.push(['lib', id, pin]); return w._r.shift(); }}};
     const ctx = {window: w, _pinEntry: '4821', _dirtyShips: new Set()};
@@ -160,6 +160,7 @@ module.exports = async ({bloque, ok}) => {
     hoja.tecla({key: 'Escape'});
     ok(!hoja.classList.on, 'Escape cierra el diálogo');
     await V.iniciar('SHALOM');
+    ok(els.estilos && /\.rm-hoja\{position:fixed/.test(els.estilos.textContent), 'los estilos del diálogo llegan con el módulo (no pesan al abrir el panel)');
     ok(/role/.test(src) && /aria-modal/.test(src) && /aria-label="Cerrar"/.test(hoja.innerHTML), 'es un diálogo accesible');
     hecho.confirmar = false;
     V.confirmar();

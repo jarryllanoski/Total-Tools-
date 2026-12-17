@@ -111,7 +111,7 @@ module.exports = (t) => {
     ok(/if\(window\.ChipsNav\) window\.ChipsNav\.verActivo\(\);/.test(html),
         'renderChips trae el chip activo a la vista');
     const css = E.leer('panel.css');
-    ok(/scroll-snap-type:x proximity/.test(css) && !/x mandatory/.test(css),
+    ok(/scroll-snap-type:x proximity/.test(css) && !/x mandatory/.test(css.replace(/\.dash-pista\{[^}]*\}/, '')),
         'scroll snap en proximity — mandatory atraparía la etiqueta más ancha que la pantalla');
   }
 };

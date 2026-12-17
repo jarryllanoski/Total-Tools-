@@ -16,7 +16,8 @@
       pasos: [
         'El panel muestra todos tus pedidos agrupados por courier.',
         'Cada tarjeta tiene el nombre, teléfono, dirección y estado del pedido.',
-        'Usa el buscador de arriba para filtrar por nombre, teléfono o dirección.',
+        'Arriba, <b>desliza</b> el resumen hacia la izquierda (o toca <b>Atención</b>) para ver lo que <b>Requiere atención</b>: posibles bots, nuevos sin atender y pendientes de pago. El número en rojo avisa que hay algo urgente.',
+        'Usa el buscador de arriba para filtrar por nombre, teléfono o dirección. Al bajar por la lista, el buscador, los filtros y los botones se quedan fijos arriba.',
         'Toca los chips de estado (NUEVO PEDIDO, EN PROCESO, etc.) para ver solo esos pedidos.',
         'El botón ✏️ edita el pedido; el 🗑️ lo manda a la papelera.',
         'El botón 📎 abre <b>solo los Documentos del envío</b> de ese pedido; en los de Shalom, el 🚌 abre <b>solo lo de Shalom</b> (guía, clave, registro, caja y tarifa). Se guarda igual que al editar.',
