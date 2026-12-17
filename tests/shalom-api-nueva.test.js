@@ -51,12 +51,15 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('«Medir la API»: solo nombres de campos, ningún dato');
   {
-    const sinCuenta = P.sondas({});
+    const EXTRA = ['detalle', 'historial', 'avisosVer', 'avisosEntregas'];
+    const base = (lista) => lista.filter((x) => EXTRA.indexOf(x.de) < 0);
+    ok(P.sondas({}).slice(-2).map((x) => x.de).join() === 'avisosVer,avisosEntregas', 'al final mide el estado de los avisos');
+    const sinCuenta = base(P.sondas({}));
     ok(sinCuenta.map((x) => x.de).join() === 'validate,instanceList,agencies', 'sin cuenta guardada: valida la clave, lista las instancias y mira agencias');
-    const conCuenta = P.sondas({shalomInstancia: {id: 'inst-12345678'}});
+    const conCuenta = base(P.sondas({shalomInstancia: {id: 'inst-12345678'}}));
     ok(conCuenta.map((x) => x.de).join() === 'validate,instanceList,instanceMe,trackingList,pendientes,agencies' && conCuenta[2].datos.instanceId === 'inst-12345678',
        'con cuenta: también mira su sesión');
-    ok(P.sondas({shalomInstancia: {id: '../x'}}).length === 3, 'un id raro guardado no se manda');
+    ok(base(P.sondas({shalomInstancia: {id: '../x'}})).length === 3, 'un id raro guardado no se manda');
     const m = P.medida('instanceList', {ok: true, json: {instances: [{instanceId: 'abc-123', username: 'maria@ejemplo.pe', isLoggedIn: true}]}});
     const txt = JSON.stringify(m);
     ok(m.ok && m.traduce === true && /username\\?":\\?"string/.test(txt) && !/maria@ejemplo|abc-123/.test(txt),
@@ -72,11 +75,15 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('«Medir la API» también mide el rastreo, con una guía tuya');
   {
-    const l = P.sondas({shalomInstancia: {id: 'inst-12345678'}}, {guia: '102891097', codigo: 'wj3c'});
+    const todo = P.sondas({shalomInstancia: {id: 'inst-12345678'}}, {guia: '102891097', codigo: 'wj3c'});
+    const det = todo.find((x) => x.de === 'detalle');
+    ok(det && det.datos.orderNumber === '102891097' && det.datos.orderCode === 'WJ3C' && todo.find((x) => x.de === 'historial').datos.page === 1,
+       'con guía también mide el detalle, y con cuenta el historial (página 1)');
+    const l = todo.filter((x) => ['detalle', 'historial', 'avisosVer', 'avisosEntregas'].indexOf(x.de) < 0);
     ok(l.map((x) => x.de).join() === 'validate,instanceList,instanceMe,track,trackLote,trackingList,pendientes,agencies', 'con guía: /track, el lote y la lista de seguimiento');
     ok(l[3].datos.orderNumber === '102891097' && l[3].datos.orderCode === 'WJ3C' && l[4].datos.envios.length === 1 && l[5].datos.per_page === '5',
        'una sola guía, y la lista con 5 filas (gasta lo mínimo)');
-    ok(P.sondas({}, {guia: '12', codigo: 'x'}).length === 3, 'una guía mal escrita no se manda');
+    ok(P.sondas({}, {guia: '12', codigo: 'x'}).filter((x) => x.de !== 'avisosVer' && x.de !== 'avisosEntregas').length === 3, 'una guía mal escrita no se manda');
     const lote = P.medida('trackLote', {ok: true, json: {results: [{numero: '102891097', estado: 'En destino'}]}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]});
     ok(lote.ok && lote.traduce === true, 'el lote se reconoce si vuelve un resultado por guía');
     ok(P.medida('trackLote', {ok: true, json: {nada: 1}}, {envios: [{numero: '102891097', codigo: 'WJ3C'}]}).traduce === false, 'y avisa si no');

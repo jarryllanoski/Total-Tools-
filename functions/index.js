@@ -31,6 +31,7 @@ const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
+const avisosEstado = require("./avisosEstado");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -1579,6 +1580,25 @@ async function _suscribirGuias(pedidos) {
   return {pendientes: lista.length, hechas: hechas};
 }
 
+async function _cancelarSuscripciones(pedidos) {
+  const lista = avisosShalom.porCancelar(pedidos, 30);
+  let hechas = 0;
+  for (const x of lista) {
+    const r = await _porLaPuerta("desuscribir",
+        {orderNumber: x.guia, orderCode: x.codigo});
+    if ((r && r.ok) || (r && r.motivo === "NO_ENCONTRADO")) {
+      await db.doc(SHIP_COL + "/" + x.id).set(
+          _conMts({shalomAvisos: ""}), {merge: true});
+      hechas++;
+    } else if (r && (r.motivo === "PUERTA_CERRADA" ||
+        r.motivo === "APAGADA")) {
+      break;
+    }
+    await new Promise((res) => setTimeout(res, PAUSA_MS));
+  }
+  return {pendientes: lista.length, hechas: hechas};
+}
+
 async function _avisosActivos() {
   try {
     const c = await db.doc(WEB_DOC).get();
@@ -1788,6 +1808,15 @@ async function _correrBarrido(forzado) {
     }
   }
 
+  let cancelacion = null;
+  if (!cortado && Date.now() - arranque < TOPE_MS - 60000) {
+    try {
+      cancelacion = await _cancelarSuscripciones(docs);
+    } catch (e) {
+      console.warn("barrido: cancelar suscripciones:", e && e.message);
+    }
+  }
+
   let escritas = 0;
   if (escrituras.length) {
     for (let i = 0; i < escrituras.length; i += 400) {
@@ -1819,6 +1848,7 @@ async function _correrBarrido(forzado) {
     candidatos: sel.consultar.length, consultadas: consultadas,
     fallidas: fallidas, motivos: motivos, porDejar: porDejar, porPro: porPro,
     suscritas: suscripcion ? suscripcion.hechas : 0,
+    canceladas: cancelacion ? cancelacion.hechas : 0,
     conCambio: escrituras.length, escritas: escritas,
     movidas: escrituras.filter((w) => w.campos.status).length,
     saltados: sel.saltados, guiasMalas: sel.guiasMalas.slice(0, 20),
@@ -2199,6 +2229,62 @@ exports.shalomPuerta = onRequest(
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
             detalle: "No se pudo cambiar la clave. Revisa en Shalom antes " +
               "de intentar otra vez."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "revisarAvisos") {
+        try {
+          const [v10, e10, w10] = await Promise.all([
+            _porLaPuerta("avisosVer", {}),
+            _porLaPuerta("avisosEntregas", {page: "1", per_page: "50"}),
+            db.doc(WEB_DOC).get(),
+          ]);
+          const url10 = await _urlAvisos();
+          const local10 = w10.exists ? w10.data() : {};
+          res.status(200).json({ok: true,
+            activo: local10.activo === true,
+            webhook: v10 && v10.ok ?
+              avisosEstado.traducirWebhook(v10.json, url10) :
+              {ok: false, motivo: (v10 && v10.motivo) || "ERROR_SHALOM"},
+            entregas: e10 && e10.ok ? avisosEstado.traducirEntregas(e10.json) :
+              {ok: false, motivo: (e10 && e10.motivo) || "ERROR_SHALOM"}});
+        } catch (e) {
+          console.error("revisarAvisos:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo revisar. Intenta en un momento."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "historialShalom") {
+        try {
+          const pag11 = parseInt(paso.datos && paso.datos.page, 10);
+          const page11 = pag11 > 0 && pag11 <= 500 ? pag11 : 1;
+          const c11 = await db.doc(CFG_DOC).get();
+          const cfg11 = c11.exists ? c11.data() : {};
+          const inst11 = (cfg11.shalomInstancia && cfg11.shalomInstancia.id) ||
+            "";
+          if (!inst11) {
+            res.status(200).json({ok: false, motivo: "SIN_INSTANCIA"});
+            return;
+          }
+          const r11 = await _porLaPuerta("historial", {instanceId: inst11,
+            page: page11});
+          if (!r11 || !r11.ok) {
+            res.status(200).json({ok: false,
+              motivo: (r11 && r11.motivo) || "ERROR_SHALOM",
+              detalle: (r11 && r11.detalle) || ""});
+            return;
+          }
+          const t11 = avisosEstado.traducirHistorial(r11.json);
+          res.status(200).json(t11.ok ? Object.assign({page: page11}, t11) :
+            {ok: false, motivo: t11.motivo,
+              forma: shalomPuerta.forma(r11.json)});
+        } catch (e) {
+          console.error("historialShalom:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo leer el historial. Intenta en un momento."});
         }
         return;
       }

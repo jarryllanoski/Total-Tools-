@@ -65,6 +65,7 @@ async function _pintarUltimoBarrido(){
     ' · movió ' + (u.movidas||0) + ' etiqueta' + (u.movidas===1?'':'s') +
     (u.porDejar ? ' · 📦 ' + u.porDejar + ' por dejar en agencia' : '') +
     (u.suscritas ? ' · ⚡ ' + u.suscritas + ' guía(s) suscrita(s) a avisos' : '') +
+    (u.canceladas ? ' · 🗑️ ' + u.canceladas + ' suscripción(es) de pedidos cerrados cancelada(s)' : '') +
     (u.porPro ? ' · 🔁 ' + u.porPro + ' leída(s) desde tu Shalom Pro' : '') +
     (u.fallidas ? ' · <b style="color:var(--amber)">' + u.fallidas + ' fallaron</b>' +
       _motivosBarrido(u.motivos) : '') +

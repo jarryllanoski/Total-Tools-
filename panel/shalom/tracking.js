@@ -718,6 +718,9 @@ Tracking.verHistorial = function(shipId) {
 
   var hist  = ship.trackingHistory || [];
   var histS = ship.trackingHistorialShalom || [];
+  var dGuia = String(ship.trackingOrderNumber || ship.shalomGuia || '').trim();
+  var dCod  = String(ship.trackingOrderCode || ship.shalomCodigo || '').trim().toUpperCase();
+  var conDetalle = /^(?:[0-9]{8}|1[0-9]{8})$/.test(dGuia) && /^[A-Z0-9]{4,8}$/.test(dCod) && !!window.AvisosEstado;
 
   cnt.innerHTML = [
     '<div style="font-family:Syne,sans-serif;font-weight:800;font-size:16px;margin-bottom:4px">📋 Historial</div>',
@@ -733,6 +736,8 @@ Tracking.verHistorial = function(shipId) {
       ship.trackingLastAutoCheck ? '<div style="font-size:10px;color:var(--text2)">Última consulta: '+_esc(_haceCuanto(Number(ship.trackingLastAutoCheck)))+'</div>' : '',
       '</div>'
     ].join('') : '',
+
+    conDetalle ? '<button type="button" class="btn-sec trk-detalle-btn" onclick="AvisosEstado.detalle(\''+dGuia+'\',\''+dCod+'\')">🔎 Detalle completo en Shalom</button><div id="trkDetalleShalom" class="shalom-info"></div>' : '',
 
     histS.length ? [
       '<div style="font-size:10px;font-weight:800;color:var(--text2);letter-spacing:.8px;margin-bottom:8px">ESTADOS SHALOM</div>',

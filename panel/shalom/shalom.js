@@ -119,6 +119,19 @@
 
     validar: function () { return _pedir({op: 'validate'}); },
 
+    revisarAvisos: function () { return _pedir({op: 'revisarAvisos', datos: {}}); },
+
+    historial: function (page) {
+      var p = parseInt(page, 10);
+      return _pedir({op: 'historialShalom', datos: {page: p > 0 ? p : 1}});
+    },
+
+    detalle: function (guia, codigo) {
+      var g = String(guia || '').trim(), c = String(codigo || '').trim();
+      if (!g || !c) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'detalle', datos: {orderNumber: g, orderCode: c}});
+    },
+
     cotizar: function (destino) {
       var d = parseInt(destino, 10);
       if (!(d > 0)) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});

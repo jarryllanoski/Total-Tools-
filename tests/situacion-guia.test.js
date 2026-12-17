@@ -247,8 +247,8 @@ module.exports = async ({bloque, ok}) => {
 
   {
     ok(P.PERMITIDAS.trackingList && P.PERMITIDAS.trackingList.soloServidor === true, 'trackingList: solo el servidor');
-    ok(!P.PERMITIDAS.historial && !P.PERMITIDAS.trackBatch && !P.ORQUESTADAS.medirShalomPro,
-       'lo que solo servía para medir se retiró');
+    ok(P.PERMITIDAS.historial.soloServidor === true && P.PERMITIDAS.historial.ruta === '/account/history' && !P.PERMITIDAS.trackBatch && !P.ORQUESTADAS.medirShalomPro,
+       'lo que solo servía para medir se retiró (el historial volvió con traductor y solo para el servidor)');
 
     // El querystring: solo lo declarado, con su forma, codificado.
     const llamadas = [];

@@ -364,7 +364,7 @@ module.exports = async ({bloque, ok}) => {
     const otros = claves.filter((k) => P.PERMITIDAS[k].metodo !== 'GET' && P.PERMITIDAS[k].metodo !== 'POST');
     const bp = P.PERMITIDAS.borrarPendiente || {};
     const av = P.PERMITIDAS.avisosConfigurar || {};
-    ok(otros.join() === 'borrarPendiente,avisosConfigurar', 'solo dos operaciones que no son GET ni POST');
+    ok(otros.join() === 'borrarPendiente,avisosConfigurar,desuscribir', 'solo tres operaciones que no son GET ni POST');
     ok(bp.metodo === 'DELETE' && bp.ruta === '/account/pending-shipments' &&
        bp.soloServidor === true && JSON.stringify(bp.cuerpoCampos) === '["instanceId","guias","simular"]' && !bp.cuerpoCampos.includes('todos'),
        'un solo DELETE: el del envio pendiente vencido, solo del servidor, con instanceId, guias y simular (NUNCA «todos»)');
@@ -435,8 +435,9 @@ module.exports = async ({bloque, ok}) => {
 
   ok(Object.keys(P.PERMITIDAS).join(',') ===
      'validate,track,trackLote,instanceList,instanceMe,agencies,dni,instanceLogin,' +
-     'instanceCrear,register,pendientes,borrarPendiente,suscribir,avisosConfigurar,trackingList,quote,pickupCode',
-  'hoy hay diecisiete, y en el orden en que se reconstruyen');
+     'instanceCrear,register,pendientes,borrarPendiente,suscribir,avisosConfigurar,trackingList,quote,pickupCode,' +
+     'avisosVer,avisosEntregas,desuscribir,detalle,historial',
+  'hoy hay veintidós, y en el orden en que se reconstruyen');
   ok(!P.PERMITIDAS.track.soloMedir,
      'track ya no es solo medible: su forma se midió y se tradujo');
   ok(P.PERMITIDAS.instanceList.metodo === 'GET' && P.PERMITIDAS.instanceMe.metodo === 'GET',

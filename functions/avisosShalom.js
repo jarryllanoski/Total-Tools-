@@ -77,6 +77,22 @@ function porSuscribir(pedidos, max) {
   return out;
 }
 
+function porCancelar(pedidos, max) {
+  const out = [];
+  (pedidos || []).forEach((p) => {
+    if (!p || !p.id || out.length >= (max || 30)) return;
+    const guia = _txt(p.trackingOrderNumber || p.shalomGuia);
+    if (!guia || _txt(p.shalomAvisos) !== marca(guia)) return;
+    const cerrado = _txt(p.status).toUpperCase() === "FINALIZADO" ||
+      /ENTREGAD/i.test(_txt(p.trackingStatus));
+    if (!cerrado) return;
+    const codigo = _txt(p.trackingOrderCode || p.shalomCodigo).toUpperCase();
+    if (!GUIA.test(guia) || !CODIGO.test(codigo)) return;
+    out.push({id: p.id, guia, codigo});
+  });
+  return out;
+}
+
 function idDelEvento(cabeceras, cuerpo) {
   const c = cabeceras && typeof cabeceras === "object" ? cabeceras : {};
   let v = c["x-shalom-event-id"];
@@ -88,4 +104,4 @@ function idDelEvento(cabeceras, cuerpo) {
 }
 
 module.exports = {POR_CODIGO, buscarFirma, leer, esDelPedido, porSuscribir,
-  idDelEvento, marca};
+  idDelEvento, marca, porCancelar};

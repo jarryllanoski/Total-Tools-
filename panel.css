@@ -617,3 +617,21 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .tarifas li{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 6px;border-radius:6px;color:var(--texto)}
 .tarifas li.tarifa-tuya{background:var(--accion-suave);color:var(--accion-texto);font-weight:700}
 .tarifas-nota{font-size:11px;color:var(--text2);margin-top:6px}
+.avisos-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.avisos-acciones .btn-sec{width:100%}
+@media (max-width:420px){.avisos-acciones{grid-template-columns:1fr}}
+.shalom-info:empty{display:none}
+.shalom-info{margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--borde);background:var(--superficie);font-size:12px;line-height:1.5;color:var(--texto)}
+.shalom-info .info-bien{color:var(--green)}
+.shalom-info .info-mal,.shalom-info .info-alerta{color:var(--amber)}
+.shalom-info .info-cab{font-weight:700;margin-bottom:4px}
+.info-lista{margin:6px 0 0;padding-left:16px}
+.hist-shalom{list-style:none;padding:0}
+.hist-shalom li{padding:6px 0;border-bottom:1px solid var(--borde)}
+.hist-shalom li:last-child{border-bottom:none}
+.hist-mas{width:100%;margin-top:8px}
+.trk-detalle-btn{width:100%;margin-bottom:12px}
+#trkDetalleShalom{margin:-4px 0 12px}
+.detalle-shalom{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:4px 10px;margin:0}
+.detalle-shalom dt{color:var(--text2);overflow-wrap:anywhere}
+.detalle-shalom dd{margin:0;overflow-wrap:anywhere}

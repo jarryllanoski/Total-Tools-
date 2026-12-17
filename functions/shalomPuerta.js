@@ -1,6 +1,7 @@
 "use strict";
 
 const shalomEstado = require("./shalomEstado");
+const avisosEstado = require("./avisosEstado");
 
 const BASE = "https://shalomapi.webnova.pe";
 const TIEMPO_MAX_MS = 20000;
@@ -89,12 +90,29 @@ const PERMITIDAS = {
     cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
       guia: /^(?:[0-9]{8}|1[0-9]{8})$/, clave: /^[0-9]{4}$/},
     cuerpoCampos: ["instanceId", "guia", "codigo", "clave"]},
+  avisosVer: {metodo: "GET", ruta: "/webhooks", soloServidor: true},
+  avisosEntregas: {metodo: "GET", ruta: "/webhooks/deliveries",
+    soloServidor: true,
+    consulta: {page: /^[0-9]{1,3}$/, per_page: /^[0-9]{1,2}$/,
+      status: /^(SUCCESS|FAILED|PENDING|CANCELLED)$/}},
+  desuscribir: {metodo: "DELETE", ruta: "/tracking/subscriptions",
+    soloServidor: true, cuerpoCampos: [],
+    consulta: {orderNumber: /^[0-9]{8,12}$/, orderCode: /^[A-Za-z0-9]{4,8}$/}},
+  detalle: {metodo: "POST", ruta: "/track/detail",
+    renombrar: {orderNumber: "numero", orderCode: "codigo"},
+    cuerpoForma: {numero: /^(?:[0-9]{8}|1[0-9]{8})$/,
+      codigo: /^[A-Za-z0-9]{4,8}$/},
+    cuerpoCampos: ["numero", "codigo"]},
+  historial: {metodo: "POST", ruta: "/account/history", soloServidor: true,
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
+      page: /^[1-9][0-9]{0,2}$/},
+    cuerpoCampos: ["instanceId", "page"]},
 };
 
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
   activarAvisos: true, medirApi: true, imprimirLote: true, cotizar: true,
-  cambiarRecojo: true};
+  cambiarRecojo: true, revisarAvisos: true, historialShalom: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];
@@ -933,6 +951,10 @@ function traducir(op, json) {
   if (op === "dni") return traducirDni(json);
   if (op === "instanceMe") return traducirInstanceMe(json);
   if (op === "quote") return traducirTarifas(json);
+  if (op === "detalle") return avisosEstado.traducirDetalle(json);
+  if (op === "avisosVer") return avisosEstado.traducirWebhook(json);
+  if (op === "avisosEntregas") return avisosEstado.traducirEntregas(json);
+  if (op === "historial") return avisosEstado.traducirHistorial(json);
   return {ok: false, motivo: "SIN_TRADUCTOR"};
 }
 
@@ -1257,6 +1279,13 @@ function sondas(cfg, datos) {
   }
   const dni = String(d.dni || "").replace(/\D/g, "");
   if (/^[0-9]{8}$/.test(dni)) out.push({de: "dni", datos: {dni: dni}});
+  if (lote.length) {
+    out.push({de: "detalle", datos: {orderNumber: lote[0][0].numero,
+      orderCode: lote[0][0].codigo}});
+  }
+  if (id) out.push({de: "historial", datos: {instanceId: id, page: 1}});
+  out.push({de: "avisosVer", datos: {}});
+  out.push({de: "avisosEntregas", datos: {page: "1", per_page: "20"}});
   return out;
 }
 

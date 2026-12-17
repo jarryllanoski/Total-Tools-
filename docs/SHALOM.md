@@ -124,6 +124,22 @@ le manda la clave.
     (sin guardar claves). Si Shalom dice que no, el pedido no se toca.
   - Guardar el pedido a medio cambio conserva la clave anterior.
 
+## Estado de los avisos, limpieza, detalle e historial
+`functions/avisosEstado.js` y `panel/shalom/avisos-estado.js`.
+
+- **Revisar avisos** (Configuración → Shalom): pregunta a Shalom a qué
+  dirección avisa y si es la de este proyecto, y cuenta las últimas 50
+  entregas (bien, fallidas, en espera) con los últimos fallos.
+- **Limpieza:** el barrido cancela la suscripción de los pedidos finalizados o
+  entregados que siguen suscritos (`shalomAvisos` = `w1:<guía>`), hasta 30 por
+  corrida y solo si le sobra tiempo. Usa los pedidos que ya leyó, sin lecturas
+  extra. Si Shalom ya no la tenía, también se limpia la marca. Solo corre en
+  los horarios del barrido.
+- **Detalle de guía:** en el historial de una guía, «🔎 Detalle completo en
+  Shalom» muestra los datos de `/track/detail`, sin tokens, llaves ni claves.
+- **Entregados en Shalom:** lista paginada de `/account/history`, marcando las
+  guías que ya están en el panel. No se guarda nada.
+
 ## DNI y agencias
 - DNI: `POST /account/person/search`. Si la respuesta trae otro DNI, el
   nombre no se usa; si no trae ninguno, se pone el consultado. El formulario
