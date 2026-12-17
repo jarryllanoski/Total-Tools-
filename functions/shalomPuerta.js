@@ -1039,7 +1039,20 @@ async function descargarDoc(clave, datos, cual) {
   if (!ruta) return {ok: false, motivo: "NO_PERMITIDO"};
   const guia = String(d.orderNumber || "").trim();
   const instancia = String(d.instanceId || "").trim();
-  if (!GUIA_FORMA.test(guia)) {
+  const ose = String(d.oseId === undefined || d.oseId === null ? "" :
+    d.oseId).trim();
+  const serie = String(d.serie || "").trim().toUpperCase();
+  const numero = String(d.numero || "").trim();
+  let por = "";
+  if (/^[1-9][0-9]{0,11}$/.test(ose)) {
+    por = "&ose_id=" + encodeURIComponent(ose);
+  } else if (cual === "comprobante" && /^[A-Z0-9]{4}$/.test(serie) &&
+      /^[0-9]{1,10}$/.test(numero)) {
+    por = "&serie=" + encodeURIComponent(serie) + "&numero=" +
+      encodeURIComponent(numero);
+  } else if (GUIA_FORMA.test(guia)) {
+    por = "&guia=" + encodeURIComponent(guia);
+  } else {
     return {ok: false, motivo: "SIN_DATO",
       detalle: "guía con forma no válida"};
   }
@@ -1049,7 +1062,7 @@ async function descargarDoc(clave, datos, cual) {
   }
   if (!clave) return {ok: false, motivo: "BLOQUEADO", detalle: "sin clave"};
   const url = BASE + ruta + "?instanceId=" + encodeURIComponent(instancia) +
-    "&guia=" + encodeURIComponent(guia) + "&formato=pdf";
+    por + "&formato=pdf";
   let r;
   try {
     r = await fetch(url, {method: "GET", headers: cabeceras(clave),
@@ -1060,6 +1073,27 @@ async function descargarDoc(clave, datos, cual) {
       detalle: sanear(e && e.message)};
   }
   return leerArchivo(r, clave, VOUCHER_MAX);
+}
+
+function idsDeRastreo(j) {
+  const c = [j, j && j.data, j && j.resultado].filter((x) => x &&
+    typeof x === "object" && !Array.isArray(x));
+  for (let i = 0; i < c.length; i++) {
+    const o = c[i];
+    const ose = String(_primero(o, ["ose_id", "oseId", "ose"]) || "").trim();
+    const orden = o.orden && typeof o.orden === "object" ? o.orden : {};
+    const comp = orden.comprobante && typeof orden.comprobante === "object" ?
+      orden.comprobante : (o.comprobante && typeof o.comprobante === "object" ?
+        o.comprobante : {});
+    const serie = String(comp.serie || "").trim().toUpperCase();
+    const numero = String(comp.numero || "").trim();
+    if (/^[1-9][0-9]{0,11}$/.test(ose) || (serie && numero)) {
+      return {oseId: /^[1-9][0-9]{0,11}$/.test(ose) ? ose : "",
+        serie: /^[A-Z0-9]{4}$/.test(serie) ? serie : "",
+        numero: /^[0-9]{1,10}$/.test(numero) ? numero : ""};
+    }
+  }
+  return null;
 }
 
 const DOCS_LOTE = {ticket: "/track/voucher/batch",
@@ -1338,6 +1372,7 @@ module.exports = {
   tipoPorFirma,
   buscarArchivo,
   descargarDoc,
+  idsDeRastreo,
   descargarLoteDocs,
   leerArchivo,
   DOCS_SHALOM,

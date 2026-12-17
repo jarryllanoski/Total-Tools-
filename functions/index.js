@@ -2276,6 +2276,12 @@ exports.shalomPuerta = onRequest(
               return (cfg5.shalomInstancia && cfg5.shalomInstancia.id) || "";
             },
             descargar: _docPorLaPuerta,
+            rastrear: async (g, c) => {
+              if (!c) return null;
+              const rt = await _porLaPuerta("track",
+                  {orderNumber: g, orderCode: c});
+              return rt && rt.ok ? shalomPuerta.idsDeRastreo(rt.json) : null;
+            },
             esPendiente: (g) => _esPendiente(g),
             subir: _subirAlBucket,
             guardar: async (campos) => {

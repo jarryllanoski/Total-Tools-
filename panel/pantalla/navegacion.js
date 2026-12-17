@@ -1,4 +1,21 @@
-function toast(m){const e=$('toastEl');e.textContent=m;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+function _toastTipo(t){
+  if(/^\s*(❌|🚫|⛔)/u.test(t)) return 'mal';
+  if(/^\s*(⚠|🔒|📡|⏳|🚪|🔌|📴)/u.test(t)) return 'aviso';
+  if(/^\s*(✅|✓|☑)/u.test(t)) return 'bien';
+  return 'info';
+}
+function _toastMs(t){ return Math.min(9000, Math.max(4000, 1500 + String(t).length * 55)); }
+function toast(m){
+  const e=$('toastEl'); if(!e) return;
+  const t=String(m==null?'':m);
+  e.className='toast t-'+_toastTipo(t);
+  e.textContent=t;
+  void e.offsetWidth;
+  e.classList.add('show');
+  clearTimeout(e._t);
+  e._t=setTimeout(()=>e.classList.remove('show'),_toastMs(t));
+}
+function cerrarToast(){ const e=$('toastEl'); if(!e) return; clearTimeout(e._t); e.classList.remove('show'); }
 
 const _PANTALLAS_NUBE = ['configurar', 'recursos'];
 

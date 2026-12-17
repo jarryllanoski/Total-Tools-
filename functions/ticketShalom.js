@@ -51,8 +51,24 @@ async function jalar(datos, deps) {
     return {ok: false, motivo: "SIN_INSTANCIA",
       detalle: "Conecta tu cuenta de Shalom Pro en Config"};
   }
-  const r = await deps.descargar({orderNumber: guia, instanceId: instanceId},
+  let r = await deps.descargar({orderNumber: guia, instanceId: instanceId},
       tipo);
+  if (r && !r.ok && r.motivo === "NO_ENCONTRADO" && deps.rastrear) {
+    const codigo = String(d.orderCode || (guia === guiaPedido ?
+      (pedido.trackingOrderCode || pedido.shalomCodigo) : "") || "").trim();
+    const ids = await deps.rastrear(guia, codigo);
+    let r2 = null;
+    if (ids && ids.oseId) {
+      r2 = await deps.descargar({oseId: ids.oseId, instanceId: instanceId},
+          tipo);
+    }
+    if ((!r2 || !r2.ok) && tipo === "comprobante" && ids && ids.serie &&
+        ids.numero) {
+      r2 = await deps.descargar({serie: ids.serie, numero: ids.numero,
+        instanceId: instanceId}, tipo);
+    }
+    if (r2 && (r2.ok || r2.motivo !== "NO_ENCONTRADO")) r = r2;
+  }
   if (def.trasDejar && r && !r.ok && r.motivo === "NO_ENCONTRADO" &&
       deps.esPendiente && await deps.esPendiente(guia) === true) {
     return {ok: false, motivo: "POR_DEJAR"};

@@ -46,7 +46,7 @@
     var txt = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Jalando ticket…'; }
     try {
-      var rt = await global.Shalom.ticket(id, data.orderNumber);
+      var rt = await global.Shalom.ticket(id, data.orderNumber, 'ticket', data.orderCode);
       if (!rt || !rt.ok || !rt.doc) {
         _toast(TicketModule.textoMotivo(rt));
         return;
@@ -70,7 +70,7 @@
     if (m === 'SIN_DATO') return '⚠️ Revisa la guía (8 o 9 dígitos)' + (rt && rt.detalle ? ': ' + String(rt.detalle).slice(0, 120) : '');
     if (m === 'POR_DEJAR') return '📦 El comprobante sale cuando dejes el paquete en la agencia — después jálalo aquí';
     if (m === 'VENCIDA') return '⏰ Esta guía venció sin dejar el paquete — regístrala de nuevo';
-    if (m === 'NO_ENCONTRADO') return '⚠️ Shalom aún no tiene el comprobante de esa guía — sale cuando el paquete entra a la agencia; si ya lo dejaste, revisa número y código';
+    if (m === 'NO_ENCONTRADO') return '⚠️ Shalom no encontró el ticket de esa guía (también se buscó por su código). Si ya dejaste el paquete, revisa número y código' + (rt && rt.detalle ? '. Shalom dijo: ' + String(rt.detalle).slice(0, 140) : '');
     if (m === 'SIN_SESION') return '🔒 Tu sesión venció — ingresa de nuevo';
     if (m === 'SIN_PERMISO') return '🚫 Tu cuenta no está autorizada';
     if (m === 'SIN_RED') return '📡 Sin conexión con Shalom — intenta en un momento';

@@ -14,7 +14,7 @@ module.exports = async ({bloque, ok}) => {
     const css = E.leerReal('panel.css');
     ok(!/#[0-9a-fA-F]{3,6}\b/.test(css), 'panel.css sin colores escritos a mano');
     ok(!/linear-gradient\(135deg,var/.test(css + E.modulosPanel().map(E.leerReal).join('\n')), 'botones planos con el teal de la marca, sin degradados viejos');
-    ok(/\.toast\{[^}]*white-space:normal;width:max-content;max-width:calc\(100vw - 32px\)/.test(css), '⚠️ avisos largos hacen salto de línea en el celular, no se salen de la pantalla');
+    ok(/\.toast\{[^}]*white-space:normal;width:max-content;max-width:min\(440px,calc\(100vw - 32px\)\)/.test(css), '⚠️ avisos largos hacen salto de línea en el celular, no se salen de la pantalla');
     ok(/\.rec-wa\{background:var\(--wa\)\}/.test(css) && /--wa:#1f883d/.test(E.leerReal('panel/pantalla/tema.css')), 'un solo verde de WhatsApp en la paleta');
   }
   bloque('Seguimiento del cliente: claro y con los colores de Total');

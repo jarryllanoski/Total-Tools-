@@ -85,13 +85,14 @@
       }});
     },
 
-    ticket: function (pedidoId, guia, tipo) {
+    ticket: function (pedidoId, guia, tipo, codigo) {
       var id = String(pedidoId || '').trim();
       if (!id || !String(guia || '').trim()) {
         return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
       }
       var d = {pedidoId: id, orderNumber: String(guia).trim()};
       if (tipo === 'rotulo' || tipo === 'comprobante') d.tipo = tipo;
+      if (codigo && /^[A-Za-z0-9]{4,8}$/.test(String(codigo).trim())) d.orderCode = String(codigo).trim().toUpperCase();
       return _pedir({op: 'jalarTicket', datos: d});
     },
     registrar: _off,
