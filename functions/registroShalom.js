@@ -216,9 +216,9 @@
           (d.quote !== undefined ? d.quote :
             (j.costo !== undefined ? j.costo : d.costo)));
     return {
-      guia: buscar(["guia", "numero", "orderNumber", "tracking_number",
-        "service_order_guia_empresarial"]),
-      codigo: buscar(["codigo", "orderCode", "tracking_code",
+      guia: buscar(["guia", "numero", "guideNumber", "orderNumber",
+        "tracking_number", "service_order_guia_empresarial"]),
+      codigo: buscar(["codigo", "orderCode", "code", "tracking_code",
         "code_service_order_empresarial"]),
       monto: (isFinite(monto) && monto > 0) ? monto : 0,
     };
@@ -248,40 +248,54 @@
     return "duda";
   }
 
+  function _guiaDeFila(x) {
+    return _txt(x.guideNumber || x.service_order_guia_empresarial || x.guia ||
+      x.orderNumber);
+  }
+
+  function _destinoDeFila(x) {
+    const est = [x.destination, x.destination_station, x.destino].find((o) =>
+      o && typeof o === "object") || {};
+    const v = est.id !== undefined ? est.id : (est.ter_id !== undefined ?
+      est.ter_id : (x.destino_id !== undefined ? x.destino_id : x.destino));
+    return parseInt(v, 10);
+  }
+
+  function _filas(lista) {
+    if (!lista || typeof lista !== "object") return [];
+    const base = (!Array.isArray(lista) && lista.data &&
+      typeof lista.data === "object") ? lista.data : lista;
+    return Array.isArray(base) ? base : Object.keys(base).map((k) => base[k]);
+  }
+
   function buscarEnPendientes(lista, cuerpoEnviado, excluir) {
-    if (!lista || typeof lista !== "object") return null;
     const c = (cuerpoEnviado && typeof cuerpoEnviado === "object") ?
       cuerpoEnviado : {};
     const clave = _dig(c.clave);
+    const doc = _dig(c.documento);
     const destino = parseInt(c.destino, 10);
-    if (clave.length !== 4 || !(destino > 0)) return null;
-    const todos = Array.isArray(lista) ? lista : Object.keys(lista)
-        .map((k) => lista[k]);
+    if (!(destino > 0) || (clave.length !== 4 && doc.length < 8)) return null;
     const fuera = Array.isArray(excluir) ? excluir.map(_txt) : [];
-    const casan = todos.filter((x) => {
+    const casan = _filas(lista).filter((x) => {
       if (!x || typeof x !== "object") return false;
-      if (fuera.length && fuera.indexOf(_txt(x.service_order_guia_empresarial ||
-          x.guia || x.orderNumber)) >= 0) return false;
-      const est = (x.destination_station && typeof x.destination_station ===
-        "object") ? x.destination_station :
-        ((x.destino && typeof x.destino === "object") ? x.destino : {});
-      const dest = est.ter_id !== undefined ? est.ter_id :
-        (x.destino_id !== undefined ? x.destino_id : x.destino);
-      return _dig(x.code_val !== undefined ? x.code_val : x.clave) === clave &&
-        parseInt(dest, 10) === destino;
+      if (fuera.length && fuera.indexOf(_guiaDeFila(x)) >= 0) return false;
+      if (_destinoDeFila(x) !== destino) return false;
+      const claveFila = x.code_val !== undefined ? x.code_val : x.clave;
+      if (claveFila !== undefined && clave.length === 4) {
+        return _dig(claveFila) === clave;
+      }
+      const rec = (x.receiver && typeof x.receiver === "object") ? x.receiver :
+        {};
+      return doc.length >= 8 && _dig(rec.document) === doc;
     });
     return casan.length === 1 ? casan[0] : null;
   }
 
   function enPendientes(lista, guia) {
     const g = _dig(guia);
-    if (!g || !lista || typeof lista !== "object") return false;
-    const base = (lista.data && typeof lista.data === "object") ?
-      lista.data : lista;
-    const todos = Array.isArray(base) ? base : Object.keys(base)
-        .map((k) => base[k]);
-    return todos.some((x) => x && typeof x === "object" &&
-      _dig(x.service_order_guia_empresarial || x.guia || x.orderNumber) === g);
+    if (!g) return false;
+    return _filas(lista).some((x) => x && typeof x === "object" &&
+      _dig(_guiaDeFila(x)) === g);
   }
 
   function reniecDe(persona, dniDelPedido) {
@@ -316,11 +330,10 @@
 
   function _deEnvio(env, nacimiento, pedido) {
     const e = env || {};
-    const guia = _txt(e.service_order_guia_empresarial || e.guia ||
-      e.orderNumber);
+    const guia = _guiaDeFila(e);
     const cod = _txt(e.code_service_order_empresarial || e.codigo ||
-      e.orderCode);
-    const monto = Number(e.quote);
+      e.orderCode || e.code);
+    const monto = Number(e.quote !== undefined ? e.quote : e.price);
     const campos = {
       shalomGuia: guia,
       shalomCodigo: cod,
@@ -449,11 +462,12 @@
     const cfg = await deps.leerConfig();
 
     const clave = _dig(pedido.shalomClave);
+    const documento = _dig(pedido.dni);
     const destino = parseInt(_txt(pedido.agenciaId), 10);
-    if (clave.length !== 4 || !(destino > 0)) {
+    if (!(destino > 0) || (clave.length !== 4 && documento.length < 8)) {
       return {ok: false, motivo: "SIN_DATO",
-        detalle: "Hacen falta la clave de recojo y la agencia de destino " +
-          "para reconocer el envío entre los pendientes."};
+        detalle: "Hacen falta la agencia de destino y el DNI de quien " +
+          "recibe para reconocer el envío entre los pendientes."};
     }
     let lista = null;
     try {
@@ -461,7 +475,8 @@
     } catch (e) {
       lista = null;
     }
-    const env = buscarEnPendientes(lista, {clave: clave, destino: destino});
+    const env = buscarEnPendientes(lista, {clave: clave, documento: documento,
+      destino: destino});
     if (!env) {
       return {ok: false, motivo: "NO_ENCONTRADO",
         detalle: "Ese envío no aparece en los pendientes de Shalom. No se " +

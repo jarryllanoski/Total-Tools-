@@ -70,8 +70,15 @@ campo inválido. El panel lo muestra como «campo: mensaje».
 momento y guarda el PDF en Storage, porque el enlace vence.
 
 ### Pendientes
-`completo=true` devuelve los items tal como los entrega Shalom
-(`service_order_guia_empresarial`, `code_val`, `destination_station.ter_id`);
+`completo=true` devuelve los items tal como los entrega Shalom. Medido en
+diciembre de 2026 vienen en `envios`, con `guideNumber`, `code`,
+`destination.id`, `receiver.document` y `price`, y **ya no traen la clave de
+recojo**; se siguen aceptando los nombres anteriores
+(`service_order_guia_empresarial`, `code_val`, `destination_station.ter_id`).
+La lista de seguimiento también viene en `envios`, el DNI en `persona`
+(`name`, `lastname`, `surname`, `document`) y el rastreo por lote en
+`resultados`, donde cada fila trae `ok`; una fila con `ok: false` sin código
+HTTP se marca `NO_ENCONTRADO` si el mensaje lo dice, si no `ERROR_SHALOM`.
 `todas=true` recorre hasta 30 páginas. Borrar es **irreversible**: solo toca
 envíos pendientes de aprobación, y lo demás vuelve en `no_encontrados`. Con
 `simular=true` solo muestra qué se borraría. `todos=true` borra todo: el panel

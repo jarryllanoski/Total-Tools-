@@ -535,14 +535,19 @@ function partirLote(j, enviados) {
       return {ok: false, motivo: "FORMATO_DESCONOCIDO",
         detalle: "el lote volvió en otro orden"};
     }
-    const err = _primero(x, ["error", "errores"]);
+    const campoError = _primero(x, ["error", "errores"]);
+    const err = campoError || _primero(x, ["mensaje", "message"]);
     const st = Number(_primero(x, ["status", "http", "statusCode"]));
-    if (err || (isFinite(st) && st >= 400)) {
+    const conCodigo = isFinite(st) && st >= 400;
+    if (x.ok === false || x.success === false || conCodigo || campoError) {
       const txt = typeof err === "string" ? err :
         (err && typeof err === "object" ? (err.message || err.detail || "") :
           "");
-      return {ok: false, motivo: motivoDeHttp(isFinite(st) ? st : 500, txt),
-        http: isFinite(st) ? st : null, detalle: sanear(txt)};
+      const motivo = conCodigo ? motivoDeHttp(st, txt) :
+        (/no (se )?encontr|not found|no existe|sin resultado/i.test(txt) ?
+          "NO_ENCONTRADO" : "ERROR_SHALOM");
+      return {ok: false, motivo: motivo, http: conCodigo ? st : null,
+        detalle: sanear(txt)};
     }
     return {ok: true, json: x};
   });
@@ -756,7 +761,8 @@ function traducirAgencias(j) {
       referencia: t(a, ["referencia", "reference"]),
       telefono: t(a, ["telefono", "phone"]),
       horario: t(a, ["hora_atencion", "horario", "schedule"]),
-      horarioDom: t(a, ["hora_atencion_domingo", "horario_domingo"]),
+      horarioDom: t(a, ["hora_domingo", "hora_atencion_domingo",
+        "horario_domingo"]),
       latitud: t(a, ["latitud", "lat", "latitude"]),
       longitud: t(a, ["longitud", "lng", "lon", "longitude"]),
     });
@@ -779,8 +785,8 @@ function traducirDni(j) {
   for (let i = 0; i < cands.length; i++) {
     const c = cands[i];
     if (c && typeof c === "object" && !Array.isArray(c) &&
-        typeof _primero(c, ["nombres", "names", "nombre", "first_name"]) ===
-          "string") {
+        typeof _primero(c, ["nombres", "names", "nombre", "first_name",
+          "name"]) === "string") {
       d = c;
       break;
     }
@@ -788,17 +794,19 @@ function traducirDni(j) {
   if (!d) return raro;
   const txt = (x) => (typeof x === "string" ? x.trim() : "");
   const nombres = txt(_primero(d, ["nombres", "names", "nombre",
-    "first_name"]));
+    "first_name", "name"]));
   if (!nombres) return raro;
   const pat = txt(_primero(d, ["apellidoPaterno", "apellido_paterno",
-    "apePaterno", "ape_paterno", "paternal_surname", "first_last_name"]));
+    "apePaterno", "ape_paterno", "paternal_surname", "first_last_name",
+    "last_name", "lastname"]));
   const mat = txt(_primero(d, ["apellidoMaterno", "apellido_materno",
-    "apeMaterno", "ape_materno", "maternal_surname", "second_last_name"]));
+    "apeMaterno", "ape_materno", "maternal_surname", "second_last_name",
+    "sur_name", "surname"]));
   return {
     ok: true,
     persona: {
       dni: txt(String(_primero(d, ["dni", "documento", "numero",
-        "document_number", "numeroDocumento"]) || "")),
+        "document_number", "numeroDocumento", "document"]) || "")),
       nombres: nombres,
       apePaterno: pat,
       apeMaterno: mat,
@@ -1108,8 +1116,8 @@ async function _bajarUrl(url, clave, max) {
 }
 
 function filasDe(j) {
-  const cands = [j, j && j.items, j && j.data, j && j.data && j.data.items,
-    j && j.data && j.data.data];
+  const cands = [j, j && j.envios, j && j.items, j && j.data,
+    j && j.data && j.data.items, j && j.data && j.data.data];
   for (let i = 0; i < cands.length; i++) {
     const c = cands[i];
     if (Array.isArray(c)) return c;

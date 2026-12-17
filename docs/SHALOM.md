@@ -80,8 +80,9 @@ llega con otra firma) y solo mueve el pedido con un `statusCode` conocido
 
 - Shalom no puede anular un envío y el registro no tiene llave de
   idempotencia. Si la conexión se corta, **no se registra de nuevo**: se busca
-  el envío en pendientes por clave de recojo y agencia de destino. Si hay dos
-  iguales, no se elige ninguno.
+  el envío en pendientes por agencia de destino y DNI de quien recibe (o por
+  clave de recojo, si la fila la trae). Si hay dos iguales, no se elige
+  ninguno.
 - Renovar una guía vencida: se registra la nueva y se borra la vieja de
   pendientes. El borrado primero se **simula** y solo se hace si la guía sale
   como borrable. Nunca se usa «borrar todos».
