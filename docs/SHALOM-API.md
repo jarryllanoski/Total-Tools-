@@ -43,6 +43,7 @@
 | `avisosEntregas` | `GET /webhooks/deliveries` | `page`, `per_page`, `status` | Cómo van las últimas entregas de avisos |
 | `desuscribir` | `DELETE /tracking/subscriptions?orderNumber=&orderCode=` | | Cancelar la suscripción de un pedido cerrado (el barrido, hasta 30 por corrida) |
 | `detalle` | `POST /track/detail` | `numero`, `codigo` | Detalle completo de una guía (sin tokens ni claves) |
+| `agenciasCerca` | `GET /agencies/search?near=lat,lng&per_page=20` | | Respaldo del catálogo en el formulario del cliente (`formApi?action=agencias`) |
 | `historial` | `POST /account/history` | `instanceId`, `page` | Envíos entregados de la cuenta; solo se muestra, no se guarda |
 | comprobante | `GET /comprobante?instanceId=&guia=&formato=pdf` | | Boleta o factura que Shalom emitió por el envío |
 | `imprimirLote` | `POST /track/label/batch`, `/track/voucher/batch`, `/comprobante/batch` | `instanceId`, `guias`, `formato: "pdf"` | Un solo PDF con los rótulos, tickets o comprobantes de los marcados |
@@ -117,8 +118,7 @@ La API manda un POST a la URL configurada cuando cambia el estado.
   cuenta y obligarían a volver a entrar.
 - `POST /account/register-bulk`, `GET /pedidos/masivo/*`: registro masivo.
 - `GET /comprobante/lista`: el comprobante se pide por la guía del pedido.
-- `GET /agencies/search`, `GET /agencies/ubigeo`,
-  `GET /tracking/subscriptions`, `DELETE /webhooks`.
+- `GET /agencies/ubigeo`, `GET /tracking/subscriptions`, `DELETE /webhooks`.
 - Administración de claves y `/panel/*`: son de quien administra la API.
 
 Si alguno entra, se agrega a la lista blanca `PERMITIDAS` con su forma

@@ -168,6 +168,29 @@ var AgLista = {
   }
 };
 
+var _AG_LEJOS_KM=25;
+var AgRespaldo = {
+  necesita: function(key, cercanas){
+    if(key!=='SHALOM') return false;
+    var c=cercanas||[];
+    return !c.length || !(c[0]._distKm <= _AG_LEJOS_KM);
+  },
+  unir: function(todas, nuevas){
+    var ids={};
+    (todas||[]).forEach(function(a){ if(a && a.ter_id) ids[String(a.ter_id)]=1; });
+    return (todas||[]).concat((nuevas||[]).filter(function(a){
+      if(!a || !a.ter_id || ids[String(a.ter_id)] || !AgLista.coords(a)) return false;
+      ids[String(a.ter_id)]=1; return true;
+    }));
+  },
+  pedir: async function(la, lo){
+    try{
+      var r=await _api('agencias', {lat: Number(la).toFixed(2), lng: Number(lo).toFixed(2)});
+      return (r && r.ok && Array.isArray(r.agencias)) ? r.agencias : [];
+    }catch(e){ return []; }
+  }
+};
+
 function _agTodas(key){ return (window._agData && window._agData[key]) || []; }
 function _agElegidaObj(key){
   if(!_agElegidaK) return null;

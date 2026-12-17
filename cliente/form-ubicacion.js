@@ -112,7 +112,7 @@ async function agUbicarme(key, opc){
   var t0=Date.now();
   var luego=function(fn){ var r=opc.silencioso?0:Math.max(0, 700-(Date.now()-t0)); if(r) setTimeout(fn, r); else fn(); };
   if(!_agTodas(key).length){ try{ await agPrecargar(key); }catch(e){} }
-  if(myToken!==_cercaToken || !_agTodas(key).length){ _cercaEnCurso=false; _cercaBtnBuscando(false); return; }
+  if(myToken!==_cercaToken || (!_agTodas(key).length && key!=='SHALOM')){ _cercaEnCurso=false; _cercaBtnBuscando(false); return; }
   _obtenerUbicacion(function(pos){ luego(function(){
     _cercaEnCurso=false; _cercaBtnBuscando(false);
     if(myToken!==_cercaToken) return;
@@ -132,6 +132,16 @@ function _agUbicExito(key, pos, opc){
   _ubicReintento=null; _ubicReintentoGps=false;
   var caja=$('agUbicCaja'); if(caja) caja.style.display='none';
   var inp=$('shalomAgInput'); if(inp) inp.value='';
+  var cerca=AgLista.cercanas(_agTodas(key), la, lo, _AG_CERCA_N);
+  agMostrar(key, cerca, '');
+  if(AgRespaldo.necesita(key, cerca)) _agRespaldo(key, la, lo);
+}
+async function _agRespaldo(key, la, lo){
+  var token=_cercaToken;
+  var nuevas=await AgRespaldo.pedir(la, lo);
+  if(!nuevas.length || token!==_cercaToken) return;
+  var inp=$('shalomAgInput'); if(inp && inp.value) return;
+  window._agData[key]=AgRespaldo.unir(_agTodas(key), nuevas);
   agMostrar(key, AgLista.cercanas(_agTodas(key), la, lo, _AG_CERCA_N), '');
 }
 function _agUbicError(codigo, estado){

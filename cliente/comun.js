@@ -2,7 +2,7 @@
 
 const FORM_API = 'https://us-central1-total-tools-24ce8.cloudfunctions.net/formApi';
 
-const CON_APPCHECK = {reniec: true, create: true};
+const CON_APPCHECK = {reniec: true, create: true, agencias: true};
 const APPCHECK_ESPERA_MS = 2500;
 
 async function _api(action, params, opts){

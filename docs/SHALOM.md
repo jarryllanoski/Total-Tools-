@@ -140,6 +140,19 @@ le manda la clave.
 - **Entregados en Shalom:** lista paginada de `/account/history`, marcando las
   guías que ya están en el panel. No se guarda nada.
 
+## Agencias cercanas en el formulario del cliente
+`functions/agenciasCerca.js`, `formApi?action=agencias` y `AgRespaldo` en
+`cliente/form-agencias.js`.
+
+- El formulario sigue usando el catálogo guardado (`data/agencias-shalom.json`)
+  para «Usar mi ubicación». Solo si no cargó o no tiene ninguna agencia de
+  Shalom a menos de 25 km, pregunta al servidor por las cercanas.
+- El navegador manda la ubicación redondeada a 2 decimales (~1 km). El
+  servidor exige App Check, frena a 10 por minuto por IP y 300 al día, y
+  responde de memoria la misma zona durante 24 horas.
+- Devuelve hasta 20 agencias en el formato del catálogo, solo con campos
+  públicos. Si la persona ya escribió algo, no se le cambia la lista.
+
 ## DNI y agencias
 - DNI: `POST /account/person/search`. Si la respuesta trae otro DNI, el
   nombre no se usa; si no trae ninguno, se pone el consultado. El formulario

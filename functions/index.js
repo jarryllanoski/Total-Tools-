@@ -32,6 +32,7 @@ const ticketShalom = require("./ticketShalom");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
+const agenciasCerca = require("./agenciasCerca");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -290,6 +291,7 @@ exports.formApi = onRequest(
         else if (action === "avisos") await handleAvisos(req, res);
         else if (action === "client") await handleClient(req, res);
         else if (action === "reniec") await handleReniec(req, res);
+        else if (action === "agencias") await handleAgencias(req, res);
         else {
           res.status(400).json(
               {status: "error", error: "Acción desconocida"});
@@ -703,6 +705,58 @@ async function handleReniec(req, res) {
   return res.json({ok: true, persona: _reniecFuera(guardar)});
 }
 
+const _agCerca = new Map();
+
+async function handleAgencias(req, res) {
+  res.set("Cache-Control", "no-store");
+  const no = (motivo, detalle) =>
+    res.json({ok: false, motivo: motivo, detalle: detalle || ""});
+  if (!(await checkRateLimit("formApi_agencias", req))) {
+    return no("MUCHAS_CONSULTAS", "Espera un momento e intenta de nuevo.");
+  }
+  const pt = agenciasCerca.punto(req.query.lat, req.query.lng);
+  const ahora = Date.now();
+  const refDia = db.doc("panel/agenciasCerca/dias/" +
+    reniecPublico.diaDe(ahora));
+  const memo = pt ? _agCerca.get(pt.llave) : null;
+  let hoy = 0;
+  if (pt && !memo) {
+    try {
+      const d = await refDia.get();
+      hoy = (d.exists && Number(d.data().consultas)) || 0;
+    } catch (e) {
+      console.warn("agencias: no se pudo leer el contador:", e && e.message);
+    }
+  }
+  const plan = agenciasCerca.decidir({punto: pt,
+    appCheck: await appCheckOk(req), cache: memo, consultasHoy: hoy,
+    ahora: ahora});
+  if (plan.accion === "rechazar") return no(plan.motivo, plan.detalle);
+  if (plan.accion === "cache") {
+    return res.json({ok: true, agencias: plan.filas, deCache: true});
+  }
+  try {
+    await refDia.set({consultas: FieldValue.increment(1)}, {merge: true});
+  } catch (e) {
+    console.warn("agencias: no se pudo contar:", e && e.message);
+  }
+  let r = null;
+  try {
+    r = await shalomPuerta.llamar("agenciasCerca", SHALOM_API_KEY.value(),
+        {near: pt.la + "," + pt.lo, per_page: String(agenciasCerca.MAX)});
+  } catch (e) {
+    r = {ok: false, motivo: "SIN_RED"};
+  }
+  if (!r || !r.ok) {
+    return no((r && r.motivo) || "ERROR_SHALOM",
+        "No pudimos buscar agencias ahora. Búscala por nombre o distrito.");
+  }
+  const lista = agenciasCerca.filas(r.json);
+  if (_agCerca.size > 2000) _agCerca.clear();
+  _agCerca.set(pt.llave, {ts: ahora, filas: lista});
+  return res.json({ok: true, agencias: lista});
+}
+
 function _reniecFuera(p) {
   const o = p || {};
   return {
@@ -920,6 +974,7 @@ const RATE_LIMITS = {
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
   formApi_reniec: {windowMs: 60000, max: 10},
+  formApi_agencias: {windowMs: 60000, max: 10, memoria: true},
 };
 
 const _frenoMem = new Map();
