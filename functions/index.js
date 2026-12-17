@@ -1460,6 +1460,42 @@ exports.agenciasOlva = onRequest(
 );
 
 const PV = comprobante.PARSER_VERSION;
+const _pdfMemo = new Map();
+const PDF_MEMO_MS = 10 * 60 * 1000;
+
+async function _verComprobante(pedidoId, res) {
+  res.set("Cache-Control", "private, no-store");
+  if (!ticketShalom.ID_PEDIDO.test(pedidoId)) {
+    res.status(400).json({ok: false, motivo: "Pedido no valido"});
+    return;
+  }
+  const snap = await db.doc(SHIP_COL + "/" + pedidoId).get();
+  const link = snap.exists ? comprobante.buscarLink(snap.data().links) : "";
+  const v = comprobante.validarUrl(link);
+  if (!v.ok) {
+    res.status(404).json({ok: false, motivo: link ? v.motivo :
+      "El pedido no tiene link de comprobante"});
+    return;
+  }
+  const llave = comprobante.hashUrl(v.url);
+  const memo = _pdfMemo.get(llave);
+  let buf = memo && Date.now() - memo.ts < PDF_MEMO_MS ? memo.buf : null;
+  if (!buf) {
+    try {
+      buf = await comprobante.descargarPdf(v.url);
+    } catch (e) {
+      res.status(502).json({ok: false, motivo: "No se pudo traer el " +
+        "comprobante: " + String((e && e.message) || "").slice(0, 120)});
+      return;
+    }
+    if (_pdfMemo.size > 30) _pdfMemo.clear();
+    _pdfMemo.set(llave, {ts: Date.now(), buf: buf});
+  }
+  res.set("Content-Type", "application/pdf");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.status(200).send(buf);
+}
+
 exports.extraerComprobante = onRequest(
     {region: "us-central1"},
     async (req, res) => {
@@ -1478,10 +1514,20 @@ exports.extraerComprobante = onRequest(
           res.status(401).json({ok: false, motivo: "No autorizado"});
           return;
         }
+        let quien;
         try {
-          await getAuth().verifyIdToken(bearer[1]);
+          quien = await getAuth().verifyIdToken(bearer[1]);
         } catch (e) {
           res.status(401).json({ok: false, motivo: "Token invalido"});
+          return;
+        }
+        if (!shalomPuerta.esAdminDe(quien, ADMINS)) {
+          res.status(403).json({ok: false, motivo: "Sin permiso"});
+          return;
+        }
+
+        if (_texto(req.query.modo) === "pdf") {
+          await _verComprobante(pedidoId, res);
           return;
         }
 

@@ -20,7 +20,8 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1};
+  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1, 'comprobante-visor': 1};
+  var CARPETA = {'comprobante-visor': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;
@@ -128,7 +129,7 @@
       if (_modulos[nombre]) return _modulos[nombre];
       _modulos[nombre] = new Promise(function (ok, mal) {
         var s = document.createElement('script');
-        s.src = 'panel/shalom/' + nombre + '.js?v=' + v;
+        s.src = 'panel/' + (CARPETA[nombre] || 'shalom') + '/' + nombre + '.js?v=' + v;
         s.onload = function () { ok(true); };
         s.onerror = function () { delete _modulos[nombre]; mal(new Error('modulo')); };
         document.head.appendChild(s);

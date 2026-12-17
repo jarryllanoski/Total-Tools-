@@ -187,6 +187,7 @@
       +       '<span onclick="if(window.Ayuda)Ayuda.abrir(\'cotizacion\')" style="font-size:12px;color:var(--purple);cursor:pointer;font-weight:600" title="Ayuda">📖</span>'
       +     '</span>'
       +   '</div>'
+      +   '<div id="cotizDoc"></div>'
       +   '<div id="cotizDesc" style="font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:10px">Se <b>jala solo</b> del comprobante del pedido, o subí el <b>PDF</b> / <b>pegá el texto</b>. Se extrae código, descripción y cantidad — todo editable.</div>'
       +   '<div id="cotizInputRow" style="display:flex;gap:8px;margin-bottom:10px">'
       +     '<label style="flex:1;padding:12px 8px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text);font-weight:600;font-size:13px;text-align:center;cursor:pointer">📄 Subir PDF'
@@ -436,6 +437,9 @@
       _renderRows();
       if(typeof openOverlay==='function') openOverlay('cotizOverlay');
       else document.getElementById('cotizOverlay').style.display='flex';
+      var dv=document.getElementById('cotizDoc'); if(dv) dv.innerHTML='';
+      if(window.ComprobanteVisor && !_apisaleLink(s)) ComprobanteVisor.mostrar(s, 'cotizDoc');
+      if(_apisaleLink(s) && window.Shalom && Shalom.modulo) Shalom.modulo('comprobante-visor').then(function(){ if(_curId===id) ComprobanteVisor.mostrar(s, 'cotizDoc'); }, function(){});
       if(_readonly){
         if(_puedeJalar(s)) _extraer(s);
       } else {
@@ -639,9 +643,10 @@
   var AYUDA_COTIZ = {
     titulo: 'Cotización',
     icono: '🧾',
-    actualizado: '2026-08-26',
+    actualizado: '2026-12-17',
     pasos: [
       'En cualquier pedido, tocá el icono <b>🧾</b> (al lado del 💬) para abrir la cotización.',
+      'Si el pedido tiene el link del comprobante, la boleta se ve <b>arriba, dentro del panel</b>. Con <b>Ocultar</b> la plegás (se recuerda) y con <b>🔗</b> la abrís aparte.',
       'Si el pedido trae el <b>comprobante de venta</b> (link de la boleta), los productos se <b>jalan solos</b> al abrir el 🧾 en los estados de preparación (NUEVO PEDIDO, EN PROCESO, POR ALISTAR). Si no se jalan, tocá <b>📥 Jalar del comprobante</b>. Funciona con boletas <b>ticket</b> y <b>A4</b>.',
       'También podés subir el <b>PDF</b> de la boleta o <b>pegar el texto</b>: se extraen <b>código, descripción y cantidad</b> automáticamente. Todo es editable — corregí, agregá (➕ Fila) o borrá (✕) lo que haga falta.',
       'Cada fila tiene un <b>selector</b> a la izquierda: elegí a dónde va ese ítem — <b>🏬 Tienda</b> (ya lo tenés) o el <b>🏭 proveedor</b> que corresponda (el que ya tiene ese código en su Excel aparece primero, con ✓). Queda asignado al toque, sin pasos extra.',

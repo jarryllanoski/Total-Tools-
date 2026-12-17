@@ -16,11 +16,11 @@
       pasos: [
         'El panel muestra todos tus pedidos agrupados por courier.',
         'Cada tarjeta tiene el nombre, teléfono, dirección y estado del pedido.',
-        'Arriba, <b>desliza</b> el resumen hacia la izquierda (o toca <b>Atención</b>) para ver lo que <b>Requiere atención</b>: posibles bots, nuevos sin atender y pendientes de pago. El número en rojo avisa que hay algo urgente.',
-        'Usa el buscador de arriba para filtrar por nombre, teléfono o dirección. Al bajar por la lista, el buscador, los filtros y los botones se quedan fijos arriba.',
+        '<b>Desliza</b> el resumen (o toca <b>Atención</b>) para ver lo que <b>Requiere atención</b>: bots, nuevos sin atender, pendientes de pago. En rojo = urgente.',
+        'Usa el buscador para filtrar por nombre, teléfono o dirección; al bajar, se quedan fijos arriba.',
         'Toca los chips de estado (NUEVO PEDIDO, EN PROCESO, etc.) para ver solo esos pedidos.',
         'El botón ✏️ edita el pedido; el 🗑️ lo manda a la papelera.',
-        'El botón 📎 abre <b>solo los Documentos del envío</b> de ese pedido; en los de Shalom, el 🚌 abre <b>solo lo de Shalom</b> (guía, clave, registro, caja y tarifa). Se guarda igual que al editar.',
+        'El botón 📎 abre <b>solo los Documentos del envío</b>; el 🚌 abre <b>solo lo de Shalom</b> (guía, clave, registro, caja, tarifa).',
         'El botón 💬 abre WhatsApp con el cliente; el 🖨️ de la tarjeta imprime <b>solo ese pedido</b>.',
         'Búsqueda avanzada: filtra por <b>🚚 Fecha de envío</b> o <b>📝 Fecha de registro</b> (cuándo entró), o toca <b>Hoy</b>.'
       ],
@@ -140,7 +140,7 @@
         {q:'¿Subir un documento cambia el estado?', a:'No. El estado ya no se mueve solo al subir documentos: lo cambias tú (o el Seguimiento automático de Shalom).'},
         {q:'¿Puedo enviar los documentos por WhatsApp?', a:'Sí. Los tres se pueden marcar en el envío de WhatsApp del pedido. Vienen desmarcados; marca los que quieras adjuntar.'},
         {q:'¿Qué es "Jalar ticket de Shalom"?', a:'Trae el ticket oficial de Shalom con el número de guía y el código, y lo coloca en Guía / Ticket. Entre un intento y otro espera <b>1 minuto</b>, para no saturar.'},
-        {q:'Dice que Shalom no encontró el ticket', a:'Primero se busca por la guía y, si no aparece, por el código interno que da el rastreo. Si aun así no sale, el paquete todavía no entró a la agencia o la guía o el código están mal escritos. El aviso muestra lo que respondió Shalom.'}
+        {q:'Dice que Shalom no encontró el ticket', a:'Se busca por la guía y luego por el código interno del rastreo. Si no sale, el paquete aún no entra a la agencia o la guía o el código están mal. El aviso dice lo que respondió Shalom.'}
       ],
       tips: [
         'Los documentos se guardan como imagen/PDF en la nube (no pesan en la base), por eso siguen ahí aunque cambies de teléfono.',

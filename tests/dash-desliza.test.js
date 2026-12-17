@@ -69,6 +69,6 @@ module.exports = async ({bloque, ok}) => {
     ok(/#page-envios \.toolbar\{position:sticky;top:calc\(var\(--hdr-h,60px\) \+ var\(--tabs-h,46px\)\);z-index:7;/.test(css), 'el buscador queda fijo bajo las pestañas');
     ok(/\.cgroup-hdr\{top:calc\(var\(--hdr-h,60px\) \+ var\(--tabs-h,46px\) \+ var\(--tb-h,0px\) \+ 12px\)\}/.test(css), 'y la cabecera de cada grupo justo debajo');
     const ay = E.leerReal('panel/pantalla/ayuda.js');
-    ok(/<b>desliza<\/b> el resumen/.test(ay) && /se quedan fijos arriba/.test(ay), 'la Ayuda lo explica');
+    ok(/<b>Desliza<\/b> el resumen/.test(ay) && /se quedan fijos arriba/.test(ay), 'la Ayuda lo explica');
   }
 };

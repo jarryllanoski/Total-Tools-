@@ -649,8 +649,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .guia-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 #formOverlay .sheet.foco>*:not(.sheet-handle):not(.sheet-title):not(.foco-ok):not(#btnGuardarEnvio):not(.btn-sec){display:none!important}
 #formOverlay .sheet.foco>.foco-ok{display:block!important}
-.btn-foco{flex-shrink:0}
-.trk-btn-ticket{white-space:nowrap}
 .dash-desliza{margin-bottom:12px}
 .dash-pista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:14px}
 .dash-pista::-webkit-scrollbar{display:none}

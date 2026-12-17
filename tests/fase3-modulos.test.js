@@ -134,11 +134,11 @@ module.exports = async ({bloque, ok}) => {
     const idx = E.leerReal('index.html');
     const sh = E.leerReal('panel/shalom/shalom.js');
     E.BAJO_DEMANDA.forEach((f) => {
-      const n = f.replace('panel/shalom/', '').replace('.js', '');
+      const n = f.replace(/^panel\/[a-z]+\//, '').replace('.js', '');
       ok(fs.existsSync(path.join(E.RAIZ, f)) && idx.indexOf(f) < 0, f + ' existe y no se carga al abrir el panel');
       ok(new RegExp("'" + n + "': \\d+").test(sh), n + ' está en la lista de Shalom.modulo, con versión');
     });
-    ok(/s\.src = 'panel\/shalom\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
+    ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
        'Shalom.modulo solo carga nombres de su lista, del mismo sitio');
   }
 
