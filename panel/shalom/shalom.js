@@ -119,6 +119,19 @@
 
     validar: function () { return _pedir({op: 'validate'}); },
 
+    cotizar: function (destino) {
+      var d = parseInt(destino, 10);
+      if (!(d > 0)) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'cotizar', datos: {destino: d}});
+    },
+
+    cambiarClave: function (pedidoId, clave, pin) {
+      var id = String(pedidoId || '').trim();
+      var c = String(clave || '').replace(/\D/g, '');
+      if (!id || c.length !== 4) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'cambiarRecojo', datos: {pedidoId: id, clave: c, pin: String(pin || '')}});
+    },
+
     imprimirLote: function (pedidoIds, tipo) {
       var ids = Array.isArray(pedidoIds) ? pedidoIds.filter(Boolean).map(String) : [];
       if (!ids.length) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
@@ -157,6 +170,11 @@
         YA_EN_AGENCIA: 'Shalom ya recibió este paquete: no se registra de nuevo.',
         NO_VERIFICADO: 'No pudimos confirmar con Shalom que la guía venció. No se registró nada.',
         BLOQUEADO:     'Shalom rechazó la clave de la API, o el plan venció.',
+        PIN_MAL:       'PIN incorrecto. No se cambió nada.',
+        PIN_FRENADO:   'Demasiados intentos con PIN incorrecto. Espera 10 minutos.',
+        SIN_GUIA:      'Este pedido todavía no tiene guía de Shalom.',
+        ENTREGADO:     'El paquete ya fue entregado: la clave ya no se puede cambiar.',
+        SIN_CAMBIO:    'Esa ya es la clave de este envío.',
         CORTAFUEGOS:   'La protección (Cloudflare) de la API bloqueó la consulta antes de llegar. No es tu clave: quien administra la API debe permitir las peticiones del servidor.',
         VARIAS_INSTANCIAS: 'Hay más de una instancia con tu correo en tu panel de Shalom API. Deja una sola y vuelve a pulsar Conectar.',
         PLAN_LLENO: 'Tu plan de Shalom API llegó al límite de instancias. Libera una en tu panel de Shalom API y vuelve a pulsar Conectar.',

@@ -106,6 +106,24 @@ le manda la clave.
   💳 comprobantes de los pedidos marcados. Sale un solo PDF por parte, que se
   guarda en `lotes/<día>/` y se abre desde el aviso.
 
+## Cotizar y cambiar la clave de recojo
+`functions/claveRecojo.js` y `panel/shalom/clave-tarifa.js`.
+
+- **Cotizar:** en «Paquete y envío», «💰 Cotizar tarifa a esta agencia»
+  consulta `POST /account/quote` de tu agencia de origen a la de destino del
+  pedido y marca la tarifa de la caja elegida. No registra nada. El servidor
+  guarda la respuesta 6 horas para no gastar consultas.
+- **Cambiar la clave:** con guía de Shalom y sin entregar, junto a la clave
+  aparece «🔄 Cambiar». Se escribe la nueva, se confirma y se pide el PIN.
+  - El servidor vuelve a comprobar el PIN (el de Configuración, `1234` si no
+    se cambió) y frena tras 5 intentos fallidos en 10 minutos.
+  - Guía, código y cuenta salen del pedido y la configuración, no del
+    navegador. El PIN nunca sale hacia Shalom ni a los registros.
+  - Si Shalom confirma, se guarda la clave nueva, se reemplaza la línea
+    «🔑 Clave Shalom» de la nota y queda en `shalomClaveCambios` quién y cuándo
+    (sin guardar claves). Si Shalom dice que no, el pedido no se toca.
+  - Guardar el pedido a medio cambio conserva la clave anterior.
+
 ## DNI y agencias
 - DNI: `POST /account/person/search`. Si la respuesta trae otro DNI, el
   nombre no se usa; si no trae ninguno, se pone el consultado. El formulario

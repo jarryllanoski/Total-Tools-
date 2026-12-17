@@ -138,7 +138,7 @@ module.exports = async ({bloque, ok}) => {
       pedidos: ['pedido-form.js', 'pedido-docs.js', 'reclamos.js', 'siguiente-paso.js', 'garantias-bandeja.js', 'actividad-campana.js', 'pedido-reniec.js', 'pedido-guardar.js', 'pedido-ui.js',
         'estados-papelera.js', 'pin-papelera.js', 'print.js', 'notify.js', 'delivery.js'],
       shalom: ['shalom-registro.js', 'shalom-origen.js', 'shalom-ajustes.js', 'shalom-cuenta.js', 'shalom.js', 'tracking.js',
-        'qrtracking.js', 'ticket.js', 'lote-docs.js', 'guias.js', 'agencias-extractor.js'],
+        'qrtracking.js', 'ticket.js', 'lote-docs.js', 'clave-tarifa.js', 'guias.js', 'agencias-extractor.js'],
       compartir: ['links-tokens.js', 'excel.js', 'xlsx.js'],
       config: ['configuracion.js', 'recursos-ui.js', 'proveedores.js', 'recursos.js', 'cotizacion.js', 'vitrina.js', 'opiniones.js']};
     ok(fs.readdirSync(E.RAIZ).filter((f) => /\.js$/.test(f)).sort().join() ===

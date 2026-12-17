@@ -30,6 +30,11 @@ const registroShalom = require("./registroShalom");
 const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
 const loteDocs = require("./loteDocs");
+const claveRecojo = require("./claveRecojo");
+
+const TARIFAS_MS = 6 * 3600 * 1000;
+const _tarifas = new Map();
+const _pinFallos = new Map();
 const cuentaShalom = require("./cuentaShalom");
 const reniecPublico = require("./reniecPublico");
 const credenciales = require("./credenciales");
@@ -2100,6 +2105,100 @@ exports.shalomPuerta = onRequest(
           console.error("imprimirLote:", e && e.message);
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
             detalle: "No se pudo armar el PDF. Intenta de nuevo."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "cotizar") {
+        try {
+          const d8 = (paso.datos && typeof paso.datos === "object") ?
+            paso.datos : {};
+          const destino8 = parseInt(d8.destino, 10);
+          const c8 = await db.doc(CFG_DOC).get();
+          const cfg8 = c8.exists ? c8.data() : {};
+          const origen8 = parseInt((cfg8.agenciaOrigen &&
+            cfg8.agenciaOrigen.agenciaId) || "", 10);
+          const inst8 = (cfg8.shalomInstancia && cfg8.shalomInstancia.id) || "";
+          if (!(destino8 > 0) || !(origen8 > 0)) {
+            res.status(200).json({ok: false, motivo: "SIN_DATO",
+              detalle: !(origen8 > 0) ? "Falta tu agencia de origen en " +
+                "Configuración." : "Elige la agencia de destino."});
+            return;
+          }
+          if (!inst8) {
+            res.status(200).json({ok: false, motivo: "SIN_INSTANCIA"});
+            return;
+          }
+          const llave8 = origen8 + "-" + destino8;
+          const memo8 = _tarifas.get(llave8);
+          if (memo8 && Date.now() - memo8.ts < TARIFAS_MS) {
+            res.status(200).json({ok: true, tarifas: memo8.tarifas,
+              origen: origen8, destino: destino8, memo: true});
+            return;
+          }
+          const r8 = await _porLaPuerta("quote", {instanceId: inst8,
+            origen: origen8, destino: destino8});
+          if (!r8 || !r8.ok) {
+            res.status(200).json({ok: false,
+              motivo: (r8 && r8.motivo) || "ERROR_SHALOM",
+              detalle: (r8 && r8.detalle) || ""});
+            return;
+          }
+          const t8 = shalomPuerta.traducirTarifas(r8.json);
+          if (!t8.ok) {
+            res.status(200).json({ok: false, motivo: t8.motivo,
+              forma: shalomPuerta.forma(r8.json)});
+            return;
+          }
+          if (_tarifas.size > 500) _tarifas.clear();
+          _tarifas.set(llave8, {ts: Date.now(), tarifas: t8.tarifas});
+          res.status(200).json({ok: true, tarifas: t8.tarifas,
+            origen: origen8, destino: destino8});
+        } catch (e) {
+          console.error("cotizar:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo cotizar. Intenta en un momento."});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "cambiarRecojo") {
+        try {
+          const correo9 = String(paso.correo || "");
+          const pid9 = String((paso.datos && paso.datos.pedidoId) || "").trim();
+          const ref9 = ticketShalom.ID_PEDIDO.test(pid9) ?
+            db.doc(`${SHIP_COL}/${pid9}`) : null;
+          const r9 = await claveRecojo.cambiar(paso.datos, {
+            correo: correo9,
+            pinRegistro: () => _pinFallos.get(correo9),
+            pinFallo: (t) => _pinFallos.set(correo9,
+                claveRecojo.anotarFallo(_pinFallos.get(correo9), t)),
+            leerConfig: async () => {
+              const c9 = await db.doc(CFG_DOC).get();
+              return c9.exists ? c9.data() : {};
+            },
+            leerPedido: async () => {
+              if (!ref9) return null;
+              const s9 = await ref9.get();
+              return s9.exists ? s9.data() : null;
+            },
+            llamar: (cuerpo) => _porLaPuerta("pickupCode", cuerpo),
+            guardar: async (campos) => {
+              await ref9.set(_conMts(campos), {merge: true});
+              await db.doc(CFG_DOC).set({ts: Date.now(), syncV: SYNC_V},
+                  {merge: true});
+            },
+          });
+          if (r9.ok) {
+            _pinFallos.delete(correo9);
+            console.log("cambiarRecojo: pedido", pid9);
+          }
+          res.status(200).json(r9);
+        } catch (e) {
+          console.error("cambiarRecojo:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
+            detalle: "No se pudo cambiar la clave. Revisa en Shalom antes " +
+              "de intentar otra vez."});
         }
         return;
       }

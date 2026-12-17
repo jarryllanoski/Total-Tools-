@@ -37,6 +37,8 @@
 | `avisosConfigurar` | `PUT /webhooks` | `url`, `rotateSecret: true` | Activar los avisos; devuelve el secreto una sola vez |
 | ticket | `GET /track/voucher?instanceId=&guia=&formato=pdf` | | Ticket PDF original |
 | rótulo | `GET /track/label?instanceId=&guia=&formato=pdf` | | Rótulo PDF para pegar en la caja |
+| `cotizar` (`quote`) | `POST /account/quote` | `instanceId`, `origen`, `destino` | Tarifas por tipo de paquete, sin registrar nada; se guardan 6 h en memoria |
+| `cambiarRecojo` (`pickupCode`) | `POST /shipments/pickup-code` | `instanceId`, `guia`, `codigo`, `clave` | Cambiar la clave de recojo; consume una operación |
 | comprobante | `GET /comprobante?instanceId=&guia=&formato=pdf` | | Boleta o factura que Shalom emitió por el envío |
 | `imprimirLote` | `POST /track/label/batch`, `/track/voucher/batch`, `/comprobante/batch` | `instanceId`, `guias`, `formato: "pdf"` | Un solo PDF con los rótulos, tickets o comprobantes de los marcados |
 
@@ -110,8 +112,7 @@ La API manda un POST a la URL configurada cuando cambia el estado.
   cuenta y obligarían a volver a entrar.
 - `POST /account/register-bulk`, `GET /pedidos/masivo/*`: registro masivo.
 - `GET /comprobante/lista`: el comprobante se pide por la guía del pedido.
-- `POST /track/detail`, `POST /account/history`, `POST /account/quote`,
-  `POST /shipments/pickup-code`, `GET /agencies/search`, `GET /agencies/ubigeo`,
+- `POST /track/detail`, `POST /account/history`, `GET /agencies/search`, `GET /agencies/ubigeo`,
   `GET /webhooks/deliveries`, `GET|DELETE /tracking/subscriptions`.
 - Administración de claves y `/panel/*`: son de quien administra la API.
 

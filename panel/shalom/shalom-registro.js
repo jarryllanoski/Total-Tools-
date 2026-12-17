@@ -23,6 +23,7 @@ function _congelarSiRegistrado(s){
   }
   const btn = $('btnRegenClave');
   if(btn) btn.style.display = reg ? 'none' : '';
+  if(window.ClaveTarifa) ClaveTarifa.pintar();
   const ag = $('fAddr');
   if(ag && reg){
     ag.title = 'Ya registrado en Shalom: la agencia de destino no se cambia';

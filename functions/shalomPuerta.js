@@ -80,11 +80,21 @@ const PERMITIDAS = {
     soloServidor: true,
     consulta: {instanceId: /^[A-Za-z0-9-]{1,64}$/, page: /^[0-9]{1,3}$/,
       per_page: /^[0-9]{1,3}$/}},
+  quote: {metodo: "POST", ruta: "/account/quote", soloServidor: true,
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
+      origen: /^[1-9][0-9]{0,5}$/, destino: /^[1-9][0-9]{0,5}$/},
+    cuerpoCampos: ["instanceId", "origen", "destino"]},
+  pickupCode: {metodo: "POST", ruta: "/shipments/pickup-code",
+    soloServidor: true, espera: 60000,
+    cuerpoForma: {instanceId: /^[A-Za-z0-9-]{8,64}$/,
+      guia: /^(?:[0-9]{8}|1[0-9]{8})$/, clave: /^[0-9]{4}$/},
+    cuerpoCampos: ["instanceId", "guia", "codigo", "clave"]},
 };
 
 const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
-  activarAvisos: true, medirApi: true, imprimirLote: true};
+  activarAvisos: true, medirApi: true, imprimirLote: true, cotizar: true,
+  cambiarRecojo: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];
@@ -872,6 +882,49 @@ function traducirCon(op, json, datos) {
   return t;
 }
 
+const _TIPO_TARIFA = ["tipo", "tipo_paquete", "paquete", "type", "nombre",
+  "name", "descripcion", "description", "producto"];
+const _PRECIO_TARIFA = ["precio", "price", "tarifa", "monto", "costo", "total",
+  "amount", "flete", "importe"];
+
+function _precio(v) {
+  const n = typeof v === "number" ? v :
+    parseFloat(String(v === undefined || v === null ? "" : v)
+        .replace(/[^0-9.,]/g, "").replace(",", "."));
+  return isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
+}
+
+function traducirTarifas(j) {
+  const raro = {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+  if (!j || typeof j !== "object") return raro;
+  const filas = [];
+  const lista = _listaDe(j, ["tarifas", "data", "items", "precios", "rates",
+    "resultados", "results", "paquetes"]);
+  if (lista) {
+    lista.forEach((x) => {
+      if (!x || typeof x !== "object") return;
+      const tipo = String(_primero(x, _TIPO_TARIFA) || "").trim();
+      const precio = _precio(_primero(x, _PRECIO_TARIFA));
+      if (tipo && precio !== null) filas.push({tipo: tipo, precio: precio});
+    });
+  } else {
+    const mapa = [j.tarifas, j.data, j.precios, j].find((m) => m &&
+      typeof m === "object" && !Array.isArray(m) && Object.keys(m).some((k) =>
+      _precio(m[k]) !== null));
+    if (mapa) {
+      Object.keys(mapa).forEach((k) => {
+        const precio = _precio(mapa[k]);
+        if (precio !== null && !/^(success|ok|total|status|code)$/i.test(k)) {
+          filas.push({tipo: k, precio: precio});
+        }
+      });
+    }
+  }
+  if (!filas.length) return raro;
+  return {ok: true, tarifas: filas.slice(0, 30).map((f) => ({
+    tipo: sanear(f.tipo).slice(0, 60), precio: f.precio}))};
+}
+
 function traducir(op, json) {
   if (op === "validate") return traducirValidate(json);
   if (op === "track") return traducirTrack(json);
@@ -879,6 +932,7 @@ function traducir(op, json) {
   if (op === "agencies") return traducirAgencias(json);
   if (op === "dni") return traducirDni(json);
   if (op === "instanceMe") return traducirInstanceMe(json);
+  if (op === "quote") return traducirTarifas(json);
   return {ok: false, motivo: "SIN_TRADUCTOR"};
 }
 
@@ -1194,6 +1248,13 @@ function sondas(cfg, datos) {
     out.push({de: "pendientes", datos: {instanceId: id}});
   }
   out.push({de: "agencies", datos: {q: "Lima"}});
+  const ori = c.agenciaOrigen && typeof c.agenciaOrigen === "object" ?
+    parseInt(c.agenciaOrigen.agenciaId, 10) : 0;
+  const des = parseInt(d.destino, 10);
+  if (id && ori > 0) {
+    out.push({de: "quote", datos: {instanceId: id, origen: ori,
+      destino: des > 0 ? des : ori}});
+  }
   const dni = String(d.dni || "").replace(/\D/g, "");
   if (/^[0-9]{8}$/.test(dni)) out.push({de: "dni", datos: {dni: dni}});
   return out;
@@ -1255,6 +1316,7 @@ module.exports = {
   traducirAgencias,
   traducirInstanceMe,
   traducirDni,
+  traducirTarifas,
   listaPendientes,
   resultadoBorrado,
   borrarSeguro,

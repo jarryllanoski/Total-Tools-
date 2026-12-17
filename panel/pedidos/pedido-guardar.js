@@ -32,7 +32,9 @@ function saveShipment(confirmadoReg){
     const _clv = (($('fShalomClave')||{value:''}).value||'').replace(/\D/g,'').slice(0,4);
     const _prevClv = _editId ?
       ((S.shipments||[]).find(x=>x.id===_editId)||{}).shalomClave : undefined;
-    if(_clv || (_prevClv !== undefined && _prevClv !== '')) data.shalomClave = _clv;
+    const _enCambio = !!(window.ClaveTarifa && ClaveTarifa.estado().editando);
+    if(_enCambio) data.shalomClave = _prevClv || '';
+    else if(_clv || (_prevClv !== undefined && _prevClv !== '')) data.shalomClave = _clv;
   }
   {
     const _nro = _nroLimpio(($('fComprobante')||{value:''}).value);
