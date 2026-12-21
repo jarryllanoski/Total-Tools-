@@ -153,6 +153,14 @@ le manda la clave.
 - Devuelve hasta 20 agencias en el formato del catálogo, solo con campos
   públicos. Si la persona ya escribió algo, no se le cambia la lista.
 
+## Declaración jurada
+Configuración → Shalom → **📝 Declaración jurada** (con PIN). Viene
+**HERRAMIENTAS / FERRETERÍA (USO PERSONAL)**. Se manda en cada registro, uno o
+masivo. El servidor solo acepta las 8 de la documentación o las que trajo
+**🔄** desde `GET /pedidos/masivo/declaraciones-juradas`; cualquier otra
+vuelve a la de por defecto. Se guarda en `shalomDeclaracion` (y la lista en
+`shalomDeclaraciones`) de `panel/config`.
+
 ## Registro masivo
 `functions/registroMasivo.js`, `_registroMasivo` en `functions/index.js` y
 `panel/shalom/registro-masivo.js` (se carga solo al usarlo).

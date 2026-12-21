@@ -4,7 +4,7 @@
   var Ayuda = {};
   window.Ayuda = Ayuda;
 
-  var ACTUALIZADO = '2026-11-10';
+  var ACTUALIZADO = '2026-12-21';
 
   var DOCS = {
 
@@ -46,7 +46,7 @@
         'El <b>🕐 Seguimiento automático</b> (⚙️ Config → Shalom) consulta tus guías vivas desde el servidor en los horarios elegidos (de fábrica 08:00, 11:30, 16:30 y 19:00). Funciona con el panel cerrado.',
         '<b>Mover etiquetas</b> decide qué hace con lo que encuentra: <b>Apagado</b> (solo registra), <b>Semiautomática</b> (mueve todo menos FINALIZADO) o <b>Automática</b> (mueve todo).',
         'Con el botón ⟳ de la tarjeta consultas esa guía al instante.',
-        'Con <b>🧾 Ticket</b> de la tarjeta jalas el ticket de Shalom sin abrir el pedido; si ya está guardado, lo abre.',
+        'Con <b>🧾 Ticket</b> de la tarjeta jalas el ticket de Shalom sin abrir el pedido ni otra página: queda guardado en 📎 Documentos. Si ya estaba, solo te avisa.',
         'Shalom «En tránsito» → <b>ENVIADO</b> · «En destino» → <b>LLEGÓ A DESTINO</b> · «Entregado» → <b>FINALIZADO</b>.'
       ],
       faq: [
@@ -288,7 +288,7 @@
     shalomConfig: {
       titulo: 'Configuración Shalom',
       icono: '🚚',
-      actualizado: '2026-10-30',
+      actualizado: '2026-12-21',
       toby: 'Todo lo de esta sección pide tu <b>clave para cambiar estado</b> 🔒: así nadie apaga el seguimiento por un toque sin querer.',
       pasos: [
         '<b>🚪 Puerta a Shalom</b> 🔒: el interruptor maestro. Apagada, nada consulta a Shalom (ni el botón ⟳). Debajo ves su <b>estado real</b>: puede pausarse sola tras varios fallos de Shalom aunque la tengas encendida.',
@@ -296,6 +296,7 @@
         '<b>Mover etiquetas</b> 🔒: Apagado (solo registra) · Semiautomática (todo menos FINALIZADO) · Automática (mueve todo).',
         '<b>▶️ Correr ahora</b>: una vuelta del seguimiento sin esperar al horario. Debajo, la <b>Última corrida</b>.',
         '<b>📱 Mostrar en el link del cliente</b> 🔒: si el cliente ve el estado de Shalom en su seguimiento.',
+        '<b>📝 Declaración jurada</b> 🔒: la que Shalom pide en cada registro (uno o masivo). Viene <b>Herramientas / Ferretería</b>; con <b>🔄</b> traes la lista vigente de Shalom.',
         '<b>Shalom Pro</b>: una línea, «● Conectada · tu correo». Si no hay cuenta, aparecen correo, contraseña y <b>Conectar</b>; con «cambiar cuenta» puedes poner otra.',
         '<b>🏢 Agencia de origen</b>: desde dónde despachas (una sola para todo el negocio).'
       ],
@@ -447,5 +448,8 @@
   };
 
   Ayuda.modulos = function(){ return Object.keys(DOCS); };
+
+  (window._ayudaCola || []).forEach(function(x){ Ayuda.register(x[0], x[1]); });
+  window._ayudaCola = [];
 
 })();

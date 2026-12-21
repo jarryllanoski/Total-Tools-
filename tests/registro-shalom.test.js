@@ -235,8 +235,8 @@ module.exports = async ({bloque, ok}) => {
     ok(c.content === 'PAQUETE S',
        '30x20x12 y 1.5 kg es la caja S — salio: ' + c.content);
     ok(c.cantidad === 1, 'un bulto por defecto');
-    ok(c.declaracion_jurada === '',
-       'declaracion jurada vacia: medido en la otra app, funciona asi');
+    ok(c.declaracion_jurada === 'HERRAMIENTAS / FERRETERÍA (USO PERSONAL)',
+       'declaracion jurada: Herramientas / Ferretería por defecto (Shalom la pide)');
   }
 
   {
@@ -738,7 +738,7 @@ module.exports = async ({bloque, ok}) => {
     ok(cfg.agenciaOrigen.agenciaId === '576',
        'la agencia de origen sale del documento de config');
     ok(cfg.instanceId === 'abc', 'y la cuenta de Shalom tambien');
-    ok(Object.keys(cfg).length === 2,
+    ok(Object.keys(cfg).join() === 'agenciaOrigen,instanceId,declaracion',
        'y nada mas: lo que el registro no necesita, no viaja');
   }
   {

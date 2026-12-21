@@ -18,6 +18,7 @@ function loadCfgUI(){
   }
   if(typeof _pintarUltimoBarrido==='function') _pintarUltimoBarrido();
   if(typeof _pintarAvisos==='function') _pintarAvisos();
+  if(window.Shalom&&Shalom.modulo) Shalom.modulo('shalom-declaracion').then(function(){ShalomDeclaracion.pintar()},function(){});
   if(typeof _pintarOrigen==='function') _pintarOrigen();
   if(typeof _pintarShalomConfig==='function') _pintarShalomConfig();
   {

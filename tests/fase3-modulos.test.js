@@ -136,6 +136,10 @@ module.exports = async ({bloque, ok}) => {
     E.BAJO_DEMANDA.forEach((f) => {
       const n = f.replace(/^panel\/[a-z]+\//, '').replace('.js', '');
       ok(fs.existsSync(path.join(E.RAIZ, f)) && idx.indexOf(f) < 0, f + ' existe y no se carga al abrir el panel');
+      if (n === 'ayuda') {
+        ok(/s\.src = 'panel\/pantalla\/ayuda\.js\?v=' \+ VERSION;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda la carga su puerta, con versión');
+        return;
+      }
       ok(new RegExp("'" + n + "': \\d+").test(sh), n + ' está en la lista de Shalom.modulo, con versión');
     });
     ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
@@ -147,7 +151,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const CAPAS = {datos: ['nube.js', 'estado.js', 'storage.js', 'fotos.js', 'respaldo.js', 'mezclaConfig.js', 'errores.js', 'copia-local.js'],
       pantalla: ['tema.js', 'atencion.js', 'dash-desliza.js', 'atajos.js', 'accesible.js', 'navegacion.js', 'iconos.js', 'lista.js', 'acciones.js', 'escaner.js', 'inicio.js', 'whatsapp.js',
-        'floatpanel.js', 'seleccion.js', 'voz.js', 'dashboard.js', 'ayuda.js'],
+        'floatpanel.js', 'seleccion.js', 'voz.js', 'dashboard.js', 'ayuda-puerta.js'],
       pedidos: ['pedido-form.js', 'pedido-foco.js', 'pedido-docs.js', 'reclamos.js', 'siguiente-paso.js', 'garantias-bandeja.js', 'actividad-campana.js', 'pedido-reniec.js', 'pedido-guardar.js', 'pedido-ui.js',
         'estados-papelera.js', 'pin-papelera.js', 'print.js', 'notify.js', 'delivery.js'],
       shalom: ['shalom-registro.js', 'shalom-origen.js', 'shalom-ajustes.js', 'shalom-cuenta.js', 'shalom.js', 'tracking.js',

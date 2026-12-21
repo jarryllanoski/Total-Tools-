@@ -696,7 +696,14 @@ function selAll(){
 }
 
 let _buscarTimer=null;
+function telBusqueda(v){
+  const t=String(v==null?'':v);
+  if(!/^[\d\s+().-]+$/.test(t)||t.replace(/\D/g,'').length<9||typeof normPeruPhone!=='function') return t;
+  return normPeruPhone(t);
+}
 function buscarDebounce(){
+  const el=$('fSearch');
+  if(el){ const n=telBusqueda(el.value); if(n!==el.value) el.value=n; }
   clearTimeout(_buscarTimer);
   _buscarTimer=setTimeout(render, 150);
 }

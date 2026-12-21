@@ -2555,6 +2555,32 @@ exports.shalomPuerta = onRequest(
         return;
       }
 
+      if (paso.orquestar === "declaracionesShalom") {
+        try {
+          const c12 = await db.doc(CFG_DOC).get();
+          const cfg12 = c12.exists ? c12.data() : {};
+          const inst12 = (cfg12.shalomInstancia && cfg12.shalomInstancia.id) ||
+            "";
+          if (!inst12) {
+            res.status(200).json({ok: false, motivo: "SIN_INSTANCIA"});
+            return;
+          }
+          const r12 = await _porLaPuerta("declaraciones",
+              {instanceId: inst12});
+          if (!r12 || !r12.ok) {
+            res.status(200).json({ok: false,
+              motivo: (r12 && r12.motivo) || "ERROR_SHALOM",
+              detalle: (r12 && r12.detalle) || ""});
+            return;
+          }
+          res.status(200).json(shalomPuerta.traducirDeclaraciones(r12.json));
+        } catch (e) {
+          console.error("declaracionesShalom:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM"});
+        }
+        return;
+      }
+
       if (paso.orquestar === "medirApi") {
         try {
           const c6 = await db.doc(CFG_DOC).get();

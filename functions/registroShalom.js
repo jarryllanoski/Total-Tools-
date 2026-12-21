@@ -9,6 +9,12 @@
   }
 })(typeof globalThis !== "undefined" ? globalThis : window, () => {
   const ESTADO_PUERTA = "POR ALISTAR";
+  const DECLARACIONES = ["HERRAMIENTAS / FERRETERÍA (USO PERSONAL)",
+    "ELECTRODOMÉSTICOS (USO PERSONAL)", "REPUESTOS (USO PERSONAL)",
+    "ROPA (USO PERSONAL)", "CALZADO (USO PERSONAL)",
+    "JUGUETES (USO PERSONAL)", "COSMÉTICOS / BISUTERÍA (USO PERSONAL)",
+    "DOCUMENTOS (USO PERSONAL)"];
+  const DECLARACION_DEFECTO = DECLARACIONES[0];
   const ESTADOS_PUERTA = ["POR ALISTAR", "ALISTADO"];
 
   const PLAZO_MS = 24 * 3600 * 1000;
@@ -208,7 +214,7 @@
       content: contenidoDe(p),
       cantidad: 1,
       clave: _dig(p.shalomClave),
-      declaracion_jurada: "",
+      declaracion_jurada: _txt(cfg.declaracion) || DECLARACION_DEFECTO,
     };
   }
 
@@ -324,6 +330,26 @@
     };
   }
 
+  function limpiarDeclaraciones(lista) {
+    const out = [];
+    (Array.isArray(lista) ? lista : []).forEach((x) => {
+      const t = _txt(x).toUpperCase().replace(/\s+/g, " ");
+      if (/^[A-ZÁÉÍÓÚÑÜ0-9 /().,-]{3,80}$/.test(t) && out.indexOf(t) < 0 &&
+          out.length < 40) {
+        out.push(t);
+      }
+    });
+    return out;
+  }
+
+  function declaracionDe(c) {
+    const elegida = _txt(c && c.shalomDeclaracion).toUpperCase()
+        .replace(/\s+/g, " ");
+    const validas = DECLARACIONES.concat(
+        limpiarDeclaraciones(c && c.shalomDeclaraciones));
+    return validas.indexOf(elegida) >= 0 ? elegida : DECLARACION_DEFECTO;
+  }
+
   function configDe(raw) {
     const c = (raw && typeof raw === "object") ? raw : {};
     const inst = (c.shalomInstancia && typeof c.shalomInstancia === "object") ?
@@ -331,6 +357,7 @@
     return {
       agenciaOrigen: c.agenciaOrigen || null,
       instanceId: _txt(inst.id),
+      declaracion: declaracionDe(c),
     };
   }
 
@@ -553,5 +580,6 @@
     puedeRenovar: _puedeRenovar, CONTENIDOS, clasificar, contenidoDe,
     faltantes, cuerpo, resultado, buscarEnPendientes, orquestar,
     reniecDe, guiaDe, camposDe, recuperarEnvio, estaRegistrado, configDe,
-    enLote, deEnvio: _deEnvio};
+    enLote, deEnvio: _deEnvio, DECLARACIONES, DECLARACION_DEFECTO,
+    declaracionDe, limpiarDeclaraciones};
 });

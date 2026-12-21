@@ -2,6 +2,7 @@
 
 const shalomEstado = require("./shalomEstado");
 const avisosEstado = require("./avisosEstado");
+const registroShalom = require("./registroShalom");
 
 const BASE = "https://shalomapi.webnova.pe";
 const TIEMPO_MAX_MS = 20000;
@@ -124,7 +125,7 @@ const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   conectarShalom: true, estadoShalom: true, jalarTicket: true,
   activarAvisos: true, medirApi: true, imprimirLote: true, cotizar: true,
   cambiarRecojo: true, revisarAvisos: true, historialShalom: true,
-  registrarLote: true, liberarLote: true};
+  registrarLote: true, liberarLote: true, declaracionesShalom: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];
@@ -955,6 +956,18 @@ function traducirTarifas(j) {
     tipo: sanear(f.tipo).slice(0, 60), precio: f.precio}))};
 }
 
+function traducirDeclaraciones(j) {
+  const lista = _listaDe(j, ["declaraciones", "declaraciones_juradas", "data",
+    "items", "opciones", "options", "results"]);
+  if (!lista) return {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+  const textos = lista.map((x) => (typeof x === "string" ? x :
+    (x && typeof x === "object" ? _primero(x, ["nombre", "descripcion",
+      "label", "value", "texto", "name"]) : "")));
+  const limpias = registroShalom.limpiarDeclaraciones(textos);
+  return limpias.length ? {ok: true, declaraciones: limpias} :
+    {ok: false, motivo: "FORMATO_DESCONOCIDO"};
+}
+
 function traducir(op, json) {
   if (op === "validate") return traducirValidate(json);
   if (op === "track") return traducirTrack(json);
@@ -967,6 +980,7 @@ function traducir(op, json) {
   if (op === "avisosVer") return avisosEstado.traducirWebhook(json);
   if (op === "avisosEntregas") return avisosEstado.traducirEntregas(json);
   if (op === "historial") return avisosEstado.traducirHistorial(json);
+  if (op === "declaraciones") return traducirDeclaraciones(json);
   return {ok: false, motivo: "SIN_TRADUCTOR"};
 }
 
@@ -1394,6 +1408,7 @@ module.exports = {
   traducirInstanceMe,
   traducirDni,
   traducirTarifas,
+  traducirDeclaraciones,
   listaPendientes,
   resultadoBorrado,
   borrarSeguro,

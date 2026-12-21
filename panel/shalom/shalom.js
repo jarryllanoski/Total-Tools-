@@ -20,7 +20,7 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1, 'comprobante-visor': 1};
+  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1};
   var CARPETA = {'comprobante-visor': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
@@ -151,6 +151,8 @@
       if (!id) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
       return _pedir({op: 'liberarLote', datos: {pedidoId: id, pin: String(pin || '')}});
     },
+
+    declaraciones: function () { return _pedir({op: 'declaracionesShalom', datos: {}}); },
 
     revisarAvisos: function () { return _pedir({op: 'revisarAvisos', datos: {}}); },
 

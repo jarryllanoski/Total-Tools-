@@ -363,6 +363,8 @@
       recursos:data.recursos||[],
       agenciaOrigen:data.agenciaOrigen||null,
       shalomRegistroSimulacro:data.shalomRegistroSimulacro,
+      shalomDeclaracion:data.shalomDeclaracion||'',
+      shalomDeclaraciones:Array.isArray(data.shalomDeclaraciones)?data.shalomDeclaraciones:[],
     };
     if(o.shalomRegistroSimulacro === undefined) o.shalomRegistroSimulacro = null;
     return JSON.parse(JSON.stringify(o));

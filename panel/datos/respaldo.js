@@ -49,7 +49,8 @@
       trash:         S.trash         || [],
       recursos:      Array.isArray(S.recursos) ? S.recursos : [],
       agenciaOrigen: S.agenciaOrigen || null,
-      shalomInstancia: S.shalomInstancia || null
+      shalomInstancia: S.shalomInstancia || null,
+      shalomDeclaracion: S.shalomDeclaracion || ''
     };
     return JSON.parse(JSON.stringify(snapshot));
   }
@@ -146,6 +147,7 @@
       if(Object.prototype.hasOwnProperty.call(data, 'recursos')){
         S.recursos = Array.isArray(data.recursos) ? data.recursos : [];
       }
+      if(typeof data.shalomDeclaracion === 'string') S.shalomDeclaracion = data.shalomDeclaracion;
       if(Object.prototype.hasOwnProperty.call(data, 'agenciaOrigen')){
         S.agenciaOrigen = (data.agenciaOrigen && typeof data.agenciaOrigen === 'object')
           ? data.agenciaOrigen : null;

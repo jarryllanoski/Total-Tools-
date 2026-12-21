@@ -22,7 +22,7 @@
 <script defer src="functions/etiquetas.js?v=3"></script>
 <script defer src="functions/agencias.js?v=2"></script>
 <script defer src="functions/enlaceSeguimiento.js?v=2"></script>
-<script defer src="functions/registroShalom.js?v=10"></script>
+<script defer src="functions/registroShalom.js?v=11"></script>
 <script defer src="functions/dniPedido.js?v=2"></script>
 <script defer src="functions/sincro.js?v=2"></script>
 <script defer src="panel/datos/mezclaConfig.js?v=2"></script>
@@ -30,7 +30,7 @@
 <script defer src="functions/montoPedido.js?v=2"></script>
 <script defer src="functions/fechaPedido.js?v=2"></script>
 <script defer src="appcheck.js?v=5"></script>
-<script defer src="panel/datos/nube.js?v=7"></script>
+<script defer src="panel/datos/nube.js?v=8"></script>
 <script defer src="panel/datos/copia-local.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -369,6 +369,14 @@
     <div class="tgl-row" style="border:none">
       <div style="max-width:74%"><div class="tgl-n">📱 Mostrar en el link del cliente <span class="cfg-lock" title="Pide la clave">🔒</span></div><div class="tgl-s">El cliente ve el estado de Shalom en su link de seguimiento. Apagado = solo tú lo ves en el panel.</div></div>
       <div class="tgl" id="tglTrackingWebCliente" onclick="toggleTrackingWebCliente()"></div>
+    </div>
+    <div class="fg" style="margin-top:11px">
+      <label class="fl" for="cfgDeclaracion">📝 Declaración jurada para Shalom <span class="cfg-lock" title="Pide la clave">🔒</span></label>
+      <div style="display:flex;gap:7px;align-items:center">
+        <select class="fs" id="cfgDeclaracion" style="flex:1;min-width:0" onchange="Shalom.modulo('shalom-declaracion').then(function(){ShalomDeclaracion.cambiar()})"></select>
+        <button type="button" class="btn-sec" id="btnDeclaraciones" style="width:auto;flex-shrink:0;margin:0" onclick="Shalom.modulo('shalom-declaracion').then(function(){ShalomDeclaracion.actualizar()})" aria-label="Actualizar la lista desde Shalom" title="Actualizar la lista desde Shalom">🔄</button>
+      </div>
+      <div class="tgl-s" style="padding-top:4px">Se manda en cada registro en Shalom, uno o masivo.</div>
     </div>
     <div style="border-top:1px solid var(--bd);margin-top:11px;padding-top:11px">
       <div id="shalomCfgBloque"></div>
@@ -967,7 +975,7 @@
 <script defer src="panel/datos/estado.js?v=5"></script>
 <script defer src="panel/pantalla/whatsapp.js?v=2"></script>
 <script defer src="panel/pantalla/navegacion.js?v=3"></script>
-<script defer src="panel/pantalla/lista.js?v=6"></script>
+<script defer src="panel/pantalla/lista.js?v=7"></script>
 <script defer src="panel/pantalla/atencion.js?v=2"></script>
 <script defer src="panel/pantalla/dash-desliza.js?v=1"></script>
 <script defer src="panel/pantalla/atajos.js?v=1"></script>
@@ -998,24 +1006,24 @@
 <script defer src="panel/compartir/xlsx.js?v=2"></script>
 <script defer src="panel/compartir/excel.js?v=3"></script>
 <script defer src="panel/compartir/links-tokens.js?v=3"></script>
-<script defer src="panel/config/configuracion.js?v=4"></script>
+<script defer src="panel/config/configuracion.js?v=5"></script>
 <script defer src="panel/config/vitrina.js?v=1"></script>
 <script defer src="panel/config/opiniones.js?v=1"></script>
 <script defer src="panel/pedidos/print.js?v=23"></script>
 <script defer src="panel/pedidos/notify.js?v=9"></script>
 <script defer src="panel/pedidos/actividad-campana.js?v=1"></script>
-<script defer src="panel/shalom/shalom.js?v=49"></script>
+<script defer src="panel/shalom/shalom.js?v=50"></script>
 <script defer src="panel/shalom/tracking.js?v=31"></script>
 <script defer src="panel/pantalla/floatpanel.js?v=7"></script>
 <script defer src="panel/pedidos/delivery.js?v=12"></script>
 <script defer src="panel/shalom/qrtracking.js?v=5"></script>
-<script defer src="panel/shalom/ticket.js?v=16"></script>
+<script defer src="panel/shalom/ticket.js?v=17"></script>
 <script defer src="panel/shalom/lote-docs.js?v=2"></script>
 <script defer src="panel/shalom/clave-tarifa.js?v=1"></script>
 <script defer src="panel/shalom/agencias-extractor.js?v=13"></script>
-<script defer src="panel/datos/respaldo.js?v=4"></script>
+<script defer src="panel/datos/respaldo.js?v=5"></script>
 <script defer src="narrador/toby.js?v=2"></script>
-<script defer src="panel/pantalla/ayuda.js?v=16"></script>
+<script defer src="panel/pantalla/ayuda-puerta.js?v=1"></script>
 <script defer src="panel/config/recursos.js?v=3"></script>
 <script defer src="panel/pantalla/dashboard.js?v=4"></script>
 <script defer src="panel/pantalla/voz.js?v=5"></script>

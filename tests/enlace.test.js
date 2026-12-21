@@ -464,7 +464,7 @@ module.exports = async ({bloque, ok}) => {
     [['panel/shalom/tracking.js', 22], ['panel/pedidos/notify.js', 5], ['panel/shalom/shalom.js', 31],
       ['functions/enlaceSeguimiento.js', 1],
       ['functions/registroShalom.js', 3],
-      ['panel/pantalla/ayuda.js', 6]].forEach((par) => {
+      ['panel/pantalla/ayuda-puerta.js', 1]].forEach((par) => {
       /* `src="` delante a proposito: sin eso, `config.js` casa dentro de
          `firebase-config.js` y la prueba lee la version del archivo
          equivocado. Me acaba de pasar. */

@@ -57,25 +57,27 @@ module.exports = async ({bloque, ok}) => {
        tk.indexOf('trk-btn-ticket') > tk.indexOf('📋 Historial</button>'), '🧾 Ticket al lado de Historial, solo con guía');
   }
 
-  bloque('Ticket desde la tarjeta');
+  bloque('Ticket desde la tarjeta: jala y guarda, sin abrir otra página');
   {
     const src = E.leerReal('panel/shalom/ticket.js');
     const hecho = {toasts: [], abiertos: [], pedidas: [], confirmar: true};
-    const ventana = {closed: false, close() { this.closed = true; hecho.cerrada = true; }, location: {}};
     const S = {shipments: [{id: 'a', shalomGuia: '108241107', shalomCodigo: 'MKDP'}]};
-    const w = {S, toast: (t) => hecho.toasts.push(t), confirm: () => hecho.confirmar, render() {},
-      open: (u) => { hecho.abiertos.push(u); return u ? {opener: 1} : ventana; },
+    const w = {S, toast: (t) => hecho.toasts.push(t), confirm: () => hecho.confirmar, render() { hecho.render = true; },
+      open: (u) => { hecho.abiertos.push(u); return {}; },
       Shalom: {ticket: async (id, g, t, c) => { hecho.pedidas.push([id, g, t, c]); return w._r; }}};
     const doc = {readyState: 'complete', getElementById: () => null, addEventListener() {}};
     vm.runInNewContext(src, {window: w, document: doc, setTimeout: () => 0});
     const K = w.TicketModule;
     w._r = {ok: true, doc: {d: 'https://firebasestorage.googleapis.com/t.pdf?alt=media&token=x', origen: 'shalom', guia: '108241107'}};
     await K.desdeTarjeta('a');
-    ok(hecho.pedidas[0].join() === 'a,108241107,ticket,MKDP' && S.shipments[0].docGuia.guia === '108241107', 'jala el ticket con guía y código del pedido y lo guarda');
-    ok(ventana.location.href === w._r.doc.d, 'lo abre en la pestaña que abrió al tocar (no la bloquea el navegador)');
+    ok(hecho.pedidas[0].join() === 'a,108241107,ticket,MKDP' && S.shipments[0].docGuia.guia === '108241107' && hecho.render,
+       'jala el ticket con guía y código del pedido y lo guarda en Guía / Ticket');
+    ok(hecho.abiertos.length === 0, '⚠️ no abre ninguna pestaña ni página');
+    ok(/Ticket de Shalom guardado ✓ — míralo en 📎 Documentos/.test(hecho.toasts.pop()), 'avisa dónde verlo');
     hecho.pedidas.length = 0;
-    await K.desdeTarjeta('a');
-    ok(!hecho.pedidas.length && hecho.abiertos.pop() === w._r.doc.d, 'si ya está guardado de esa guía, lo abre sin volver a pedirlo');
+    const r = await K.desdeTarjeta('a');
+    ok(r.yaEstaba && !hecho.pedidas.length && /ya está guardado/.test(hecho.toasts.pop()) && !hecho.abiertos.length,
+       'si ya está guardado de esa guía, solo avisa (no gasta otra consulta)');
     S.shipments[0].docGuia = {d: 'https://x/otro.pdf', origen: 'shalom', guia: '99999999'};
     await K.desdeTarjeta('a');
     ok(hecho.pedidas.length === 1, 'si es de otra guía, lo vuelve a pedir');
@@ -85,9 +87,8 @@ module.exports = async ({bloque, ok}) => {
     hecho.confirmar = true;
     S.shipments[0].docGuia = null;
     w._r = {ok: false, motivo: 'NO_ENCONTRADO', detalle: 'x'};
-    hecho.cerrada = false;
     await K.desdeTarjeta('a');
-    ok(hecho.cerrada && /no encontró el ticket/.test(hecho.toasts.pop()) && !S.shipments[0].docGuia, 'si falla, cierra la pestaña, lo dice y no toca el pedido');
+    ok(/no encontró el ticket/.test(hecho.toasts.pop()) && !S.shipments[0].docGuia, 'si falla, lo dice y no toca el pedido');
     S.shipments.push({id: 'b'});
     ok(await K.desdeTarjeta('b') === null && /no tiene guía/.test(hecho.toasts.pop()), 'sin guía: lo dice');
   }
@@ -114,6 +115,6 @@ module.exports = async ({bloque, ok}) => {
   {
     const a = E.leerReal('panel/pantalla/ayuda.js');
     ok(/El botón 📎 abre <b>solo los Documentos del envío<\/b>/.test(a) && /el 🚌 abre <b>solo lo de Shalom<\/b>/.test(a), 'explica 📎 y 🚌');
-    ok(/Con <b>🧾 Ticket<\/b> de la tarjeta/.test(a) && /Dice que Shalom no encontró el ticket/.test(a), 'explica el ticket desde la tarjeta y qué hacer si no aparece');
+    ok(/Con <b>🧾 Ticket<\/b> de la tarjeta jalas el ticket de Shalom sin abrir el pedido ni otra página/.test(a) && /Dice que Shalom no encontró el ticket/.test(a), 'explica el ticket desde la tarjeta y qué hacer si no aparece');
   }
 };

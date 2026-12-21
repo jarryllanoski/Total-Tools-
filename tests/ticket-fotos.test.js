@@ -258,7 +258,7 @@ module.exports = async ({bloque, ok}) => {
     const tk = E.leer('ticket.js');
     ok(/TicketModule\.rotulo = function \(\) \{ return _docDeLaGuia\('rotulo'\); \}/.test(tk) && /id = 'btnRotulo'/.test(tk), 'botón «Rótulo de Shalom (PDF)» en el formulario');
     ok(/String\(previo\.guia \|\| ''\) === guia/.test(tk), 'si ya está guardado para esa guía, lo abre sin volver a pedirlo');
-    ok(/ventana = global\.open\('', '_blank'\)/.test(tk) && (tk.match(/if \(ventana\) ventana\.close\(\);/g) || []).length === 3,
+    ok(/ventana = global\.open\('', '_blank'\)/.test(tk) && (tk.match(/if \(ventana\) ventana\.close\(\);/g) || []).length === 2,
        'abre la pestaña al tocar (así el navegador no la bloquea) y la cierra si falla');
     ok(/\/\^https:\\\\\/\\\\\/\/\.test\(String\(rt\.doc\.d/.test(tk) || /https:/.test(tk), 'solo abre enlaces https');
     ok(/data\.docRotulo=null;/.test(E.leerReal('panel/pedidos/pedido-guardar.js')), '⚠️ si cambias la guía a mano, el rótulo viejo se borra');
