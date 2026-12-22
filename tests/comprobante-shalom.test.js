@@ -79,7 +79,7 @@ module.exports = async ({bloque, ok}) => {
     ok(!v.r.ok && !v.pedido, 'solo pedidos de Shalom');
     const porDejar = {courier: 'SHALOM', shalomGuia: '101035310', status: 'ALISTADO', shalomRegistradoEn: hoy()};
     v = await jalar(porDejar, {orderNumber: '101035310'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
-    ok(!v.r.ok && v.r.motivo === 'POR_DEJAR' && !v.pedido, 'sin dejar el paquete todavía no hay comprobante: ni se llama');
+    ok(v.r.ok && v.pedido, 'aunque el panel no vea movimiento, se le pregunta a Shalom (él sabe si ya se dejó)');
     v = await jalar(ped, {orderNumber: '101035310'}, {ok: false, motivo: 'NO_ENCONTRADO'}, {esPendiente: async () => true});
     ok(!v.r.ok && v.r.motivo === 'POR_DEJAR' && !v.guardado, 'si Shalom no lo tiene y sigue en pendientes: por dejar');
     v = await jalar(ped, {orderNumber: '101035310'}, {ok: false, motivo: 'NO_ENCONTRADO'}, {esPendiente: async () => false});

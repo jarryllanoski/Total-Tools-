@@ -254,7 +254,7 @@ module.exports = async ({bloque, ok}) => {
     v = await hacer(ped, {orderNumber: '999999999'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
     ok(!v.r.ok && v.r.motivo === 'SIN_DATO' && !v.pedido, '⚠️ solo de la guía guardada en el pedido: no se imprime la etiqueta de otra');
     v = await hacer(ped, {orderNumber: '101035310', tipo: 'ticket'}, {ok: true, bytes: PDF, tipo: 'application/pdf'});
-    ok(v.r.ok === false && v.r.motivo === 'POR_DEJAR', 'el ticket, en cambio, espera a que dejes el paquete');
+    ok(v.r.ok === true && v.cual === 'ticket', '⚠️ el ticket se le pide a Shalom aunque el panel aún no vea movimiento (no se frena por el estado local)');
     const tk = E.leer('ticket.js');
     ok(/TicketModule\.rotulo = function \(\) \{ return _docDeLaGuia\('rotulo'\); \}/.test(tk) && /id = 'btnRotulo'/.test(tk), 'botón «Rótulo de Shalom (PDF)» en el formulario');
     ok(/String\(previo\.guia \|\| ''\) === guia/.test(tk), 'si ya está guardado para esa guía, lo abre sin volver a pedirlo');

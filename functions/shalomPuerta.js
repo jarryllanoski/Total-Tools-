@@ -1350,6 +1350,25 @@ function sondas(cfg, datos) {
   return out;
 }
 
+function sondaDoc(cfg, datos) {
+  const c = (cfg && typeof cfg === "object") ? cfg : {};
+  const inst = (c.shalomInstancia && typeof c.shalomInstancia === "object") ?
+    String(c.shalomInstancia.id || "") : "";
+  const guia = String((datos && datos.guia) || "").trim();
+  if (!INSTANCIA_FORMA.test(inst) || !GUIA_FORMA.test(guia)) return null;
+  return {orderNumber: guia, instanceId: inst};
+}
+
+function medidaDoc(de, r) {
+  const x = r || {};
+  if (!x.ok) {
+    return {de: de, ok: false, motivo: x.motivo || "ERROR_SHALOM",
+      http: x.http || null, detalle: sanear(x.detalle)};
+  }
+  return {de: de, ok: true, traduce: true,
+    forma: {tipo: String(x.tipo || ""), bytes: x.bytes ? x.bytes.length : 0}};
+}
+
 function medida(de, r, datos) {
   const x = r || {};
   if (!x.ok) {
@@ -1376,6 +1395,8 @@ module.exports = {
   AGENTE,
   ultimaPagina,
   sondas,
+  sondaDoc,
+  medidaDoc,
   medida,
   deSeguimientoPro,
   filasDe,

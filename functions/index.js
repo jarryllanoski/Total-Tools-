@@ -2197,7 +2197,7 @@ exports.barridoAhora = onRequest({
 });
 
 exports.shalomPuerta = onRequest(
-    {region: "us-central1", secrets: [SHALOM_API_KEY], timeoutSeconds: 120},
+    {region: "us-central1", secrets: [SHALOM_API_KEY], timeoutSeconds: 300},
     async (req, res) => {
       setCORS(req, res);
       if (req.method === "OPTIONS") {
@@ -2590,6 +2590,12 @@ exports.shalomPuerta = onRequest(
           for (let i = 0; i < lista.length; i++) {
             const r6 = await _porLaPuerta(lista[i].de, lista[i].datos, true);
             salida6.push(shalomPuerta.medida(lista[i].de, r6, lista[i].datos));
+          }
+          const doc6 = shalomPuerta.sondaDoc(cfg6, paso.datos);
+          if (doc6) {
+            const rd6 = await shalomPuerta.descargarDoc(SHALOM_API_KEY.value(),
+                doc6, "ticket");
+            salida6.push(shalomPuerta.medidaDoc("ticket", rd6));
           }
           res.status(200).json({ok: true, base: shalomPuerta.BASE,
             medidas: salida6});

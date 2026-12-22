@@ -140,7 +140,7 @@
         {q:'¿Subir un documento cambia el estado?', a:'No. El estado ya no se mueve solo al subir documentos: lo cambias tú (o el Seguimiento automático de Shalom).'},
         {q:'¿Puedo enviar los documentos por WhatsApp?', a:'Sí. Los tres se pueden marcar en el envío de WhatsApp del pedido. Vienen desmarcados; marca los que quieras adjuntar.'},
         {q:'¿Qué es "Jalar ticket de Shalom"?', a:'Trae el ticket oficial de Shalom con el número de guía y el código, y lo coloca en Guía / Ticket. Entre un intento y otro espera <b>1 minuto</b>, para no saturar.'},
-        {q:'Dice que Shalom no encontró el ticket', a:'Se busca por la guía y luego por el código interno del rastreo. Si no sale, el paquete aún no entra a la agencia o la guía o el código están mal. El aviso dice lo que respondió Shalom.'}
+        {q:'Dice que Shalom no encontró el ticket', a:'Siempre se le pregunta a Shalom, aunque el panel aún no muestre movimiento. Se busca por la guía y luego por el código interno del rastreo. Si no sale, el paquete aún no entra a la agencia o la guía o el código están mal. El aviso dice lo que respondió Shalom; si sigue, usa 📏 Medir respuestas de la API (prueba el ticket) y envíalo.'}
       ],
       tips: [
         'Los documentos se guardan como imagen/PDF en la nube (no pesan en la base), por eso siguen ahí aunque cambies de teléfono.',

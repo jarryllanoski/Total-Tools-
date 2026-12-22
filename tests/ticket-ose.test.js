@@ -141,4 +141,41 @@ module.exports = async ({bloque, ok}) => {
     ok(/\.toast\.show\{[^}]*pointer-events:auto/.test(css) && /\.toast\.t-mal\{border-left-color:var\(--red\)\}/.test(css), 'tocable y con color por tipo');
     ok(/@media \(prefers-reduced-motion:reduce\)\{\.toast\{/.test(css), 'respeta «reducir movimiento»');
   }
+  bloque('Jalar ticket: se pregunta a Shalom, no se frena por el estado del panel');
+  {
+    const recien = {courier: 'SHALOM', shalomGuia: '108241107', shalomCodigo: 'MKDP', status: 'ALISTADO', shalomPor: 'pro',
+      shalomRegistradoEn: new Date().toISOString()};
+    let v = await jalar(recien, {orderNumber: '108241107'}, [{ok: true, bytes: PDF, tipo: 'application/pdf'}], null);
+    ok(v.r.ok && v.pedidas.length === 1, '⚠️ registrado por el panel y sin seguimiento aún: igual se pide (si ya lo dejaste, sale)');
+    v = await jalar(recien, {orderNumber: '108241107'}, [{ok: false, motivo: 'NO_ENCONTRADO'}, {ok: false, motivo: 'NO_ENCONTRADO'}], {oseId: '1'});
+    ok(v.r.motivo === 'NO_ENCONTRADO', 'si Shalom no lo tiene y no está en pendientes: no encontrado');
+    const T2 = require('../functions/ticketShalom.js');
+    const pend = async (ped, ahora) => T2.jalar({pedidoId: 'id_1', orderNumber: '108241107'}, {
+      leerPedido: async () => ped, instancia: async () => INST, descargar: async () => ({ok: false, motivo: 'NO_ENCONTRADO'}),
+      esPendiente: async () => true, subir: async () => '', guardar: async () => {}, ahora: () => ahora});
+    ok((await pend(recien, Date.now())).motivo === 'POR_DEJAR', 'si sigue en pendientes: por dejar');
+    ok((await pend(Object.assign({}, recien, {shalomRegistradoEn: '2026-01-01T00:00:00Z'}), Date.parse('2026-01-10T00:00:00Z'))).motivo === 'VENCIDA',
+       'y si ya pasó el plazo: vencida');
+    let reloj = 0; const vistos = [];
+    const lento = await T2.jalar({pedidoId: 'id_1', orderNumber: '108241107'}, {
+      leerPedido: async () => PED, instancia: async () => INST,
+      descargar: async (dd) => { vistos.push(dd); reloj += T2.TIEMPO_RESPALDO_MS; return {ok: false, motivo: 'NO_ENCONTRADO'}; },
+      rastrear: async () => { vistos.push('rastreo'); return {oseId: '1'}; }, reloj: () => reloj,
+      subir: async () => '', guardar: async () => {}});
+    ok(lento.motivo === 'NO_ENCONTRADO' && vistos.length === 1, 'si Shalom ya tardó mucho, no intenta el segundo camino (no se pasa del tiempo)');
+    ok(/timeoutSeconds: 300\}/.test(E.leer('functions/index.js')), 'y la función tiene 5 minutos de margen');
+  }
+
+  bloque('«Medir la API» prueba el ticket');
+  {
+    const sd = P.sondaDoc({shalomInstancia: {id: INST}}, {guia: '108241107'});
+    ok(sd && sd.orderNumber === '108241107' && sd.instanceId === INST, 'con una guía de tus pedidos y tu cuenta');
+    ok(P.sondaDoc({}, {guia: '108241107'}) === null && P.sondaDoc({shalomInstancia: {id: INST}}, {guia: '12'}) === null, 'sin cuenta o sin guía válida: no');
+    const bien = P.medidaDoc('ticket', {ok: true, bytes: PDF, tipo: 'application/pdf'});
+    ok(bien.ok && bien.forma.tipo === 'application/pdf' && bien.forma.bytes === PDF.length && !('bytes' in bien), 'dice tipo y tamaño, sin mandar el PDF');
+    const mal = P.medidaDoc('ticket', {ok: false, motivo: 'NO_ENCONTRADO', http: 404, detalle: 'clave sk_live_ABCDEF123 x'});
+    ok(!mal.ok && mal.http === 404 && mal.motivo === 'NO_ENCONTRADO' && mal.detalle.indexOf('sk_live_ABCDEF123') < 0, 'o qué respondió Shalom, con la clave tapada');
+    const idx = E.leer('functions/index.js');
+    ok(/const doc6 = shalomPuerta\.sondaDoc\(cfg6, paso\.datos\);/.test(idx) && /salida6\.push\(shalomPuerta\.medidaDoc\("ticket", rd6\)\);/.test(idx), 'va en la medición');
+  }
 };

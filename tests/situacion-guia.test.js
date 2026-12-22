@@ -137,10 +137,10 @@ module.exports = async ({bloque, ok}) => {
     };
     let m = mundo(delPanel(2));
     let r = await T.jalar({pedidoId: 'p3', orderNumber: '103373623', orderCode: 'JHWJ'}, m.deps);
-    ok(!r.ok && r.motivo === 'POR_DEJAR' && m.v.descargas === 0, 'por dejar: «sale cuando lo dejes», sin llamar a Shalom');
+    ok(r.ok && m.v.descargas === 1, 'recién registrada: se le pregunta a Shalom (si ya la dejaste, el ticket sale)');
     m = mundo(Object.assign(delPanel(80), {id: 'p4'}));
     r = await T.jalar({pedidoId: 'p4', orderNumber: '103373623', orderCode: 'JHWJ'}, m.deps);
-    ok(!r.ok && r.motivo === 'VENCIDA' && m.v.descargas === 0, 'vencida: lo dice, sin llamar');
+    ok(r.ok && m.v.descargas === 1, 'vieja sin movimiento en el panel: también se pregunta (el panel puede estar atrasado)');
     m = mundo(aMano);
     r = await T.jalar({pedidoId: 'p1', orderNumber: '10333333', orderCode: 'AB12'}, m.deps);
     ok(r.ok && m.v.descargas === 1, 'a mano (aunque esté en POR ALISTAR): se jala normal');

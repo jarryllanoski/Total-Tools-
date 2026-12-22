@@ -1,6 +1,7 @@
 "use strict";
 
 const ID_PEDIDO = /^[A-Za-z0-9_-]{1,80}$/;
+const TIEMPO_RESPALDO_MS = 45000;
 const registroShalom = require("./registroShalom");
 
 const TIPOS = {
@@ -37,23 +38,18 @@ async function jalar(datos, deps) {
     return {ok: false, motivo: "SIN_DATO",
       detalle: "el " + def.nombre + " es de la guía guardada en el pedido"};
   }
-  if (def.trasDejar && guia === guiaPedido) {
-    const sit = registroShalom.situacion(pedido,
-        deps.ahora ? deps.ahora() : Date.now());
-    if (sit.tipo === "porDejar" || sit.tipo === "vencida") {
-      return {ok: false, motivo: sit.tipo === "porDejar" ? "POR_DEJAR" :
-        "VENCIDA"};
-    }
-  }
   const instanceId = String((deps.instancia && await deps.instancia()) || "")
       .trim();
   if (!instanceId) {
     return {ok: false, motivo: "SIN_INSTANCIA",
       detalle: "Conecta tu cuenta de Shalom Pro en Config"};
   }
+  const reloj = deps.reloj || Date.now;
+  const t0 = reloj();
   let r = await deps.descargar({orderNumber: guia, instanceId: instanceId},
       tipo);
-  if (r && !r.ok && r.motivo === "NO_ENCONTRADO" && deps.rastrear) {
+  if (r && !r.ok && r.motivo === "NO_ENCONTRADO" && deps.rastrear &&
+      reloj() - t0 < TIEMPO_RESPALDO_MS) {
     const codigo = String(d.orderCode || (guia === guiaPedido ?
       (pedido.trackingOrderCode || pedido.shalomCodigo) : "") || "").trim();
     const ids = await deps.rastrear(guia, codigo);
@@ -71,7 +67,10 @@ async function jalar(datos, deps) {
   }
   if (def.trasDejar && r && !r.ok && r.motivo === "NO_ENCONTRADO" &&
       deps.esPendiente && await deps.esPendiente(guia) === true) {
-    return {ok: false, motivo: "POR_DEJAR"};
+    const sit = registroShalom.situacion(pedido,
+        deps.ahora ? deps.ahora() : Date.now());
+    return {ok: false, motivo: sit.tipo === "vencida" ? "VENCIDA" :
+      "POR_DEJAR"};
   }
   if (!r || !r.ok) {
     return {ok: false, motivo: (r && r.motivo) || "ERROR_SHALOM",
@@ -90,4 +89,4 @@ async function jalar(datos, deps) {
   return {ok: true, doc: doc, tipo: tipo};
 }
 
-module.exports = {ID_PEDIDO, TIPOS, jalar};
+module.exports = {ID_PEDIDO, TIPOS, TIEMPO_RESPALDO_MS, jalar};
