@@ -6,6 +6,13 @@ function openPin(cb, msg){
   $('pinMsg').style.color='var(--text2)';
   openOverlay('pinOverlay');
 }
+function _pinTecla(e){
+  const o=$('pinOverlay'); if(!o||!o.classList.contains('open')) return;
+  if(/^[0-9]$/.test(e.key)){ pinTap(e.key); e.preventDefault(); }
+  else if(e.key==='Backspace'){ pinDel(); e.preventDefault(); }
+  else if(e.key==='Escape'){ closeOverlay('pinOverlay'); _pinCallback=null; e.preventDefault(); }
+}
+if(typeof document!=='undefined') document.addEventListener('keydown', _pinTecla);
 function pinTap(d){
   if(_pinEntry.length>=4) return;
   _pinEntry+=d;
@@ -36,8 +43,7 @@ function checkPin(){
 }
 function onTrashBtnTap(){
   const sel=Seleccion.marcados();
-  if(sel.length===1){ openDel(sel[0].id); return; }
-  if(sel.length>1){ toast('⚠️ Para borrar, selecciona solo un pedido a la vez'); return; }
+  if(sel.length && window.Papelera){ Papelera.preguntar(sel.map(s=>s.id)); return; }
   openTrash();
 }
 
@@ -47,37 +53,5 @@ function papeleraVigentes(lista, ahora){
   return (Array.isArray(lista)?lista:[]).filter(x=>x&&x.shipment&&typeof x.deletedAt==='number'&&ahora-x.deletedAt<limite);
 }
 
-function openTrash(){
-  const before=Array.isArray(S.trash)?S.trash.length:0;
-  S.trash=papeleraVigentes(S.trash,Date.now());
-  if(S.trash.length!==before) save('config');
-
-  if(!S.trash.length){
-    $('trashList').innerHTML='<div style="text-align:center;padding:24px;color:var(--text2)">🗑️<br><br>La papelera está vacía</div>';
-  } else {
-    $('trashList').innerHTML=S.trash.map((item,i)=>{
-      const days=Math.floor((Date.now()-item.deletedAt)/(24*60*60*1000));
-      const remaining=PAPELERA_DIAS-days;
-      const warn=remaining<=5;
-      return`<div class="trash-item">
-        <div class="trash-item-info">
-          <div class="trash-item-name">${esc(item.shipment.name)}</div>
-          <div class="trash-item-meta">📞 ${esc(item.shipment.phone)} · 🚚 ${esc(item.shipment.courier)}</div>
-          <div class="trash-item-meta">📅 Eliminado hace ${days===0?'hoy':days+' día'+(days>1?'s':'')}</div>
-        </div>
-        <span class="trash-item-days ${warn?'trash-days-warn':'trash-days-ok'}">${remaining}d</span>
-        <button class="trash-restore" onclick="restoreTrash(${i})">↩ Recuperar</button>
-      </div>`;
-    }).join('');
-  }
-  openOverlay('trashOverlay');
-}
-
-function restoreTrash(i){
-  const item=S.trash[i];if(!item)return;
-  delete item.shipment.sel;
-  S.shipments.push(item.shipment);
-  S.trash.splice(i,1);
-  save(item.shipment.id);render();openTrash();toast(`✅ ${item.shipment.name} recuperado`);
-}
+function openTrash(){ if(window.Papelera) Papelera.abrir(); }
 

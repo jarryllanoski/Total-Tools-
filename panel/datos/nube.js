@@ -524,6 +524,7 @@
   window._fbDeleteTrashItem = async (id) => {
     await fsDel(trashPath(id));
   };
+  window._fbLeerPapelera = async () => fsList(`${RAIZ}/trash/items`);
 
   window._fbSaveFormConfig = async (id, snap) => {
     await fsPatch(formCfgPath(id), snap);

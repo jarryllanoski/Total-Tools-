@@ -153,7 +153,7 @@ module.exports = async ({bloque, ok}) => {
       pantalla: ['tema.js', 'atencion.js', 'dash-desliza.js', 'atajos.js', 'accesible.js', 'navegacion.js', 'iconos.js', 'lista.js', 'acciones.js', 'escaner.js', 'inicio.js', 'whatsapp.js',
         'floatpanel.js', 'seleccion.js', 'voz.js', 'dashboard.js', 'ayuda-puerta.js'],
       pedidos: ['pedido-form.js', 'pedido-foco.js', 'pedido-docs.js', 'reclamos.js', 'siguiente-paso.js', 'garantias-bandeja.js', 'actividad-campana.js', 'pedido-reniec.js', 'pedido-guardar.js', 'pedido-ui.js',
-        'estados-papelera.js', 'pin-papelera.js', 'print.js', 'notify.js', 'delivery.js'],
+        'estados-papelera.js', 'pin-papelera.js', 'papelera.js', 'print.js', 'notify.js', 'delivery.js'],
       shalom: ['shalom-registro.js', 'shalom-origen.js', 'shalom-ajustes.js', 'shalom-cuenta.js', 'shalom.js', 'tracking.js',
         'qrtracking.js', 'ticket.js', 'lote-docs.js', 'clave-tarifa.js', 'guias.js', 'agencias-extractor.js'],
       compartir: ['links-tokens.js', 'excel.js', 'xlsx.js'],

@@ -91,9 +91,11 @@ module.exports = (t) => {
   bloque('El código desplegado congela los ids una sola vez');
   {
     const del = E.trozo('index.html', 'function delSelected', 'let _pinEntry=\'\', _pinCallback=null;');
-    ok(/const ids=new Set\(sel\.map/.test(del), 'delSelected congela los ids');
+    const pap = E.leerReal('panel/pedidos/papelera.js');
+    ok(/Papelera\.preguntar\(Seleccion\.marcados\(\)\.map\(s=>s\.id\)\)/.test(del) &&
+       /alConfirmar: function\(\)\{ return mover\(lista\.map\(function\(s\)\{ return s\.id; \}\)\); \}/.test(pap), 'delSelected congela los ids al preguntar');
     ok(!/filter\(x=>!x\.sel\)/.test(del), 'no vuelve a preguntar por el flag al confirmar');
-    ok(/aBorrar\.length\} movidos/.test(del), 'el mensaje cuenta lo que de verdad se borró');
+    ok(/hechos\.length \+ ' pedidos se movieron a la papelera'/.test(pap), 'el mensaje cuenta lo que de verdad se borró');
   }
 
   bloque('Marcar no rehace la lista');

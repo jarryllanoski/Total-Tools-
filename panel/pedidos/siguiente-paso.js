@@ -35,6 +35,9 @@
       var e = global.MontoPedido.de(p);
       if(e && e.tipo === 'debe') out.push('Tiene saldo pendiente de ' + e.texto);
     }
+    if(destino === 'FINALIZADO' && /SHALOM/i.test(String(p.courier || '')) && !/ENTREGAD/i.test(String(p.trackingStatus || ''))) {
+      out.push('Shalom todavía no dice entregado');
+    }
     return out;
   }
 
@@ -138,34 +141,8 @@
     hacer();
   }
 
-  async function aPapelera(id){
-    var s = _pedido(id);
-    if(!s || !_bloquear('del:' + id)) return false;
-    var item = {shipment: s, deletedAt: Date.now()};
-    try{
-      if(global._fbWriteTrashItem) await global._fbWriteTrashItem(id, item);
-    }catch(e){
-      if(typeof global.toast === 'function') global.toast('No se pudo mover a la papelera. El pedido no se borró.');
-      return false;
-    }
-    global.S.trash.push(item);
-    global.S.shipments = global.S.shipments.filter(function(x){ return x.id !== id; });
-    if(global._fbDeleteShipment) global._fbDeleteShipment(id);
-    global.save('config');
-    if(typeof global.render === 'function') global.render();
-    _vibrar();
-    ofrecerDeshacer(String(s.name || 'Pedido') + ' se movió a la papelera', function(){
-      var i = global.S.trash.indexOf(item);
-      if(i < 0 || _pedido(id)) return;
-      global.S.trash.splice(i, 1);
-      global.S.shipments.push(s);
-      global.save(s.id);
-      global.save('config');
-      if(global._fbDeleteTrashItem) global._fbDeleteTrashItem(id).catch(function(){});
-      if(typeof global.render === 'function') global.render();
-      if(typeof global.toast === 'function') global.toast('Recuperado');
-    });
-    return true;
+  function aPapelera(id){
+    return global.Papelera ? global.Papelera.preguntar([id]) : false;
   }
 
   var _gesto = null;

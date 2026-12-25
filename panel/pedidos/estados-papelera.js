@@ -21,7 +21,7 @@ function _doOpenStatus(id){
     const isCur=i===curIdx;
     const canFwd=i===curIdx+1;
     const canBck=i===curIdx-1;
-    const canJump=all[curIdx]==='NUEVO PEDIDO' && st==='POR ALISTAR';
+    const canJump=(all[curIdx]==='NUEVO PEDIDO' && st==='POR ALISTAR') || (all[curIdx]==='LLEGÓ A DESTINO' && st==='FINALIZADO');
     const libre=curIdx<0;
     const ok=libre||canFwd||canBck||canJump;
     return`<button class="sopt ${stSoptClass(st)}${isCur?' sopt-actual':''}"
@@ -121,26 +121,10 @@ function confirmar(op){
 window.confirmar = confirmar;
 
 function openDel(id){
-  if(window.SiguientePaso) SiguientePaso.aPapelera(id);
+  if(window.Papelera) Papelera.preguntar([id]);
 }
 function delSelected(){
-  const sel=Seleccion.marcados();if(!sel.length){toast('Selecciona envíos');return}
-  const ids=new Set(sel.map(s=>String(s.id)));
-  confirmar({
-    texto: `¿Mover ${sel.length} envío(s) a la papelera?`,
-    textoSi: 'Mover a papelera',
-    trabajando: 'Moviendo...',
-    alConfirmar: () => {
-    const aBorrar=S.shipments.filter(s=>ids.has(String(s.id)));
-    aBorrar.forEach(s=>{
-      S.trash.push({shipment:s, deletedAt:Date.now()});
-      if(window._fbDeleteShipment) window._fbDeleteShipment(s.id);
-    });
-    S.shipments=S.shipments.filter(x=>!ids.has(String(x.id)));
-    Seleccion.quitar(Array.from(ids));
-    save('config');render();toast(`🗑️ ${aBorrar.length} movidos a papelera`);
-    }
-  });
+  if(window.Papelera) Papelera.preguntar(Seleccion.marcados().map(s=>s.id));
 }
 
 let _pinEntry='', _pinCallback=null;

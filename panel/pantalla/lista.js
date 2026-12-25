@@ -69,6 +69,10 @@ function renderStatsAsSuppliers(){
   `;
 }
 
+function entregadoShalom(x){ return /ENTREGAD/i.test(String((x&&x.trackingStatus)||'')); }
+function montoPorCobrar(lista){
+  return (lista||[]).reduce((t,x)=> (x && x.status!=='FINALIZADO' && !entregadoShalom(x)) ? t+(parseFloat(x.cost)||0) : t, 0);
+}
 function openAllLabels(){
   const all=allStatuses();
   const porEtiqueta={};
@@ -77,18 +81,13 @@ function openAllLabels(){
     g.cnt++; g.deuda+=(parseFloat(x.cost)||0);
   });
   const _fmtSoles=n=>'S/ '+(Math.round((n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fila=(cls,onclick,nombre,monto,cnt,extra)=>`<button class="sopt sopt-fila ${cls}" ${extra||''} onclick="${onclick}"><span class="sf-nom">${nombre}</span><span class="sf-monto${monto>0?' debe':''}">${_fmtSoles(monto)}</span><span class="sf-cnt">${cnt}</span></button>`;
+  const total=montoPorCobrar(S.shipments);
   $('allLabelsList').innerHTML=[
-    `<button class="sopt" style="background:color-mix(in srgb,var(--blue) 10%,transparent);border-color:color-mix(in srgb,var(--blue) 40%,transparent);color:var(--blue)" onclick="setFilt('');closeOverlay('allLabelsOverlay')">📋 TODOS</button>`,
-    ...all.map((st,i)=>{
+    fila('sopt-todos',"setFilt('');closeOverlay('allLabelsOverlay')",'📋 TODOS',total,S.shipments.length,'title="Por cobrar: sin finalizar y sin entregar según Shalom"'),
+    ...all.map(st=>{
       const g=porEtiqueta[st]||{cnt:0,deuda:0};
-      const cnt=g.cnt;
-      const finIdx=all.indexOf('FINALIZADO');
-      const activo=(finIdx<0)||(i<finIdx);
-      const deuda=g.deuda;
-      const monto = activo
-        ? `<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:${deuda>0?'var(--amber)':'var(--text2)'}">${_fmtSoles(deuda)}</span>`
-        : '';
-      return `<button class="sopt ${stSoptClass(st)}" style="position:relative" onclick="setFilt('${st}');closeOverlay('allLabelsOverlay')">${stIcon(st)} ${st}<span style="float:right;font-size:11px;opacity:.6">${cnt}</span>${monto}</button>`;
+      return fila(stSoptClass(st),`setFilt('${st}');closeOverlay('allLabelsOverlay')`,`${stIcon(st)} ${escH(st)}`,g.deuda,g.cnt);
     }),
     ...(()=>{ const n=pedidosSinEtiqueta().length; return n ? [`<button class="sopt sopt-cust" onclick="setFilt(SIN_ETIQUETA);closeOverlay('allLabelsOverlay')">🏷️ SIN ETIQUETA<span style="float:right;font-size:11px;opacity:.6">${n}</span></button>`] : []; })()
   ].join('');

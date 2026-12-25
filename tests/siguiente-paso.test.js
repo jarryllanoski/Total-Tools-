@@ -96,21 +96,12 @@ module.exports = async ({bloque, ok}) => {
     ok(u.w.S.shipments[0].status === 'ENVIADO', 'si otro ya lo movió, Deshacer no lo pisa');
   }
 
-  bloque('Papelera con Deshacer');
+  bloque('Papelera: el botón de la tarjeta pregunta antes');
   {
     const t = cargar({pedidos: [{id: 'a', name: 'ANA', status: 'NUEVO PEDIDO'}]});
-    ok(await t.P.aPapelera('a') === true && t.w.S.shipments.length === 0 && t.w.S.trash.length === 1, 'un toque: va a la papelera');
-    t.P.deshacer();
-    ok(t.w.S.shipments.length === 1 && t.w.S.trash.length === 0 && t.guardados.includes('a') && t.guardados.includes('config'), 'Deshacer: vuelve a la lista y sale de la papelera');
-    const g = cargar({pedidos: [{id: 'a', name: 'ANA', status: 'NUEVO PEDIDO'}]});
-    await g.P.aPapelera('a');
-    const otro = {shipment: {id: 'z'}, deletedAt: 1};
-    g.w.S.trash = [otro];
-    g.P.deshacer();
-    ok(g.w.S.trash.length === 1 && g.w.S.trash[0] === otro && g.w.S.shipments.length === 0, 'si la papelera cambió mientras tanto, Deshacer no toca otro pedido');
-    ok(g.P.deshacer() === false && (g.P.ofrecerDeshacer('x', null), g.P.deshacer()) === false, 'Deshacer sin nada pendiente: no hace nada');
-    const f = cargar({pedidos: [{id: 'a', name: 'ANA', status: 'NUEVO PEDIDO'}], fallaPapelera: true});
-    ok(await f.P.aPapelera('a') === false && f.w.S.shipments.length === 1 && /no se borró/.test(f.toasts[0]), '⚠️ si no se pudo guardar en la papelera, el pedido NO se borra');
+    const vistos = [];
+    t.w.Papelera = {preguntar: (ids) => { vistos.push(ids.join()); return true; }};
+    ok(t.P.aPapelera('a') === true && vistos[0] === 'a' && t.w.S.shipments.length === 1, '⚠️ un toque ya no borra: abre la confirmación');
   }
 
   bloque('Conectado al panel');
@@ -121,7 +112,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/function _estadoClasico\(s\)\{\n  return `<button class="btn-st \$\{stClass\(s\.status\)\}" onclick="openStatus\('\$\{s\.id\}'\)"/.test(lista) && /\$\{clasico\?_estadoClasico\(s\):_estadoTotal\(s\)\}/.test(lista),
        'estilo clásico: un solo botón de estado que abre la lista de etiquetas, como antes');
     ok(/\(window\.SiguientePaso \? SiguientePaso\.conClave : openPin\)\(\(\)=>\{ _doOpenStatus\(id\); \}\);/.test(ep), 'la lista completa de estados también recuerda la clave');
-    ok(/function openDel\(id\)\{\n  if\(window\.SiguientePaso\) SiguientePaso\.aPapelera\(id\);\n\}/.test(ep), 'borrar usa la papelera con Deshacer');
+    ok(/function openDel\(id\)\{\n  if\(window\.Papelera\) Papelera\.preguntar\(\[id\]\);\n\}/.test(ep), 'borrar pasa por la confirmación de la papelera');
     const fx = {};
     const pa = {id: 'a', status: 'ALISTADO'};
     const pb = {id: 'b', status: 'ALISTADO'};
