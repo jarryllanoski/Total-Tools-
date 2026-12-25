@@ -44,6 +44,13 @@ jobs:
           fi
           echo "servidor=$servidor" >> "$GITHUB_OUTPUT"
           echo "Servidor: $servidor"
+          if git cat-file -e "$ANTES^{commit}" 2>/dev/null && git diff --quiet "$ANTES" HEAD -- storage.rules; then
+            archivos=false
+          else
+            archivos=true
+          fi
+          echo "archivos=$archivos" >> "$GITHUB_OUTPUT"
+          echo "Reglas de archivos: $archivos"
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -65,3 +72,6 @@ jobs:
       - name: Publicar el servidor
         if: steps.cambios.outputs.servidor == 'true'
         run: firebase deploy --only functions --project total-tools-24ce8 --non-interactive
+      - name: Publicar las reglas de archivos (Storage)
+        if: steps.cambios.outputs.archivos == 'true'
+        run: firebase deploy --only storage --project total-tools-24ce8 --non-interactive

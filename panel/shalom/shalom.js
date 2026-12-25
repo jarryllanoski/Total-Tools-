@@ -20,8 +20,8 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1};
-  var CARPETA = {'comprobante-visor': 'config'};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 1};
+  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;

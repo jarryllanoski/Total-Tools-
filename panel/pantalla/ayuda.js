@@ -19,7 +19,8 @@
         '<b>Desliza</b> el resumen (o toca <b>Atención</b>) para ver lo que <b>Requiere atención</b>: bots, nuevos sin atender, pendientes de pago. En rojo = urgente.',
         'Usa el buscador para filtrar por nombre, teléfono o dirección; al bajar, se quedan fijos arriba.',
         'Toca los chips de estado (NUEVO PEDIDO, EN PROCESO, etc.) para ver solo esos pedidos.',
-        'El botón ✏️ edita el pedido; el 🗑️ lo manda a la papelera.',
+        'El botón ✏️ edita el pedido; el 🗑️ pregunta antes y lo manda a la papelera (con Deshacer). Recuperas lo borrado durante 30 días.',
+        'Doble toque en TODOS: todas las etiquetas con su cantidad y monto; arriba, el total por cobrar (sin finalizados ni lo que Shalom ya entregó).',
         'El botón 📎 abre <b>solo los Documentos del envío</b>; el 🚌 abre <b>solo lo de Shalom</b> (guía, clave, registro, caja, tarifa).',
         'El botón 💬 abre WhatsApp con el cliente; el 🖨️ de la tarjeta imprime <b>solo ese pedido</b>.',
         'Búsqueda avanzada: filtra por <b>🚚 Fecha de envío</b> o <b>📝 Fecha de registro</b> (cuándo entró), o toca <b>Hoy</b>.'
@@ -34,6 +35,26 @@
         'Los pedidos finalizados dejan de consultar Shalom automáticamente para ahorrar recursos.',
         'Si un dato no aparece, revisa que el pedido no esté en la papelera.'
       ]
+    },
+
+    stock: {
+      titulo: 'Stock de proveedores',
+      icono: '📦',
+      actualizado: '2026-12-25',
+      toby: 'Escribe como te salga: «taldro 20v» también encuentra «Taladro inalámbrico 20V».',
+      pasos: [
+        'Ábrelo con 📦 en Recursos o en EN PROCESO (Proveedores).',
+        'Abajo, elige el proveedor y sube su lista: <b>Excel, CSV o PDF</b>, hasta <b>200 MB</b>. Se guarda privada en tu Firebase (solo administradores).',
+        'Arriba, busca por código o producto en <b>todos</b> los archivos a la vez: no importan tildes, mayúsculas ni errores pequeños.',
+        'Cada resultado muestra stock y precio si el archivo los trae. Con <b>➕ Pedir</b> va directo al pedido de ese proveedor.',
+        'Para actualizar una lista, borra la vieja con 🗑️ y sube la nueva.'
+      ],
+      faq: [
+        {q:'¿Gasta lecturas de Firebase?', a:'No al buscar: la lista se descarga una vez y se guarda en tu equipo. Solo vuelve a bajar si subes una nueva.'},
+        {q:'¿Por qué no salen bien las columnas?', a:'Se buscan los títulos «Código», «Descripción», «Stock» y «Precio» (o parecidos) en las primeras filas. Si tu Excel no los tiene, se toma la primera columna como código y la segunda como descripción.'},
+        {q:'¿Y los PDF?', a:'Se lee línea por línea: código al inicio, precio con decimales al final. Un PDF escaneado (foto) no tiene texto y no se puede leer.'}
+      ],
+      tips: ['En PC es más rápido subir archivos grandes.']
     },
 
     tracking: {

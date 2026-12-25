@@ -146,6 +146,7 @@
       <button class="tb-btn" onclick="recWhatsApp()" title="Enviar los marcados por WhatsApp">📤</button>
       <button class="tb-btn" onclick="recCopiar()" title="Copiar los enlaces marcados">🔗</button>
       <button class="tb-btn" onclick="recVista()" id="recVistaBtn" title="Lista / Mosaico">▦</button>
+      <button class="tb-btn" onclick="Shalom.modulo('stock').then(function(){StockUI.abrir()},function(){toast('⚠️ Revisa tu conexión')})" aria-label="Stock de proveedores" title="Stock de proveedores">📦</button>
       <button class="tb-btn pri" onclick="recEditar(null)" title="Nuevo recurso">➕</button>
       <button class="tb-btn danger" onclick="recQuitar()" title="Quitar los marcados">🗑️</button>
     </div>
@@ -1033,7 +1034,7 @@
 <script defer src="panel/shalom/agencias-extractor.js?v=13"></script>
 <script defer src="panel/datos/respaldo.js?v=5"></script>
 <script defer src="narrador/toby.js?v=2"></script>
-<script defer src="panel/pantalla/ayuda-puerta.js?v=2"></script>
+<script defer src="panel/pantalla/ayuda-puerta.js?v=3"></script>
 <script defer src="panel/config/recursos.js?v=3"></script>
 <script defer src="panel/pantalla/dashboard.js?v=4"></script>
 <script defer src="panel/pantalla/voz.js?v=5"></script>

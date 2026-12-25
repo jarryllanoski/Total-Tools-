@@ -525,6 +525,9 @@
     await fsDel(trashPath(id));
   };
   window._fbLeerPapelera = async () => fsList(`${RAIZ}/trash/items`);
+  window._fbStockListar = async () => fsList(`${RAIZ}/stock/fuentes`);
+  window._fbStockGuardar = async (id, meta) => fsPatch(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`, meta);
+  window._fbStockBorrar = async (id) => fsDel(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`);
 
   window._fbSaveFormConfig = async (id, snap) => {
     await fsPatch(formCfgPath(id), snap);

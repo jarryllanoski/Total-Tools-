@@ -9,6 +9,7 @@ Punto de entrada. Empieza por donde te haga falta:
 | **[DEUDA.md](DEUDA.md)** | algo falle de forma rara, o toque decidir qué arreglar |
 | [PLAN-SEGURIDAD.md](PLAN-SEGURIDAD.md) | revises seguridad y puesta en producción |
 | [plan-tracking-atomico.md](plan-tracking-atomico.md) | trabajes en el escritor de tracking |
+| [STOCK.md](STOCK.md) | trabajes en el buscador de stock de proveedores (archivos, índice y seguridad) |
 
 ---
 

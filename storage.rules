@@ -45,6 +45,14 @@ service firebase.storage {
     // Documentos de envíos (guías, embalados, tickets)
     // Lectura pública: las URLs se comparten por WhatsApp y el formulario público las muestra
     // Escritura: solo un administrador de la lista de arriba
+    // Stock de proveedores: listas de precios privadas. Solo administradores
+    // leen y escriben; hasta 200 MB por archivo.
+    match /stock/{fuente}/{fileName} {
+      allow read:   if esAdmin();
+      allow create, update: if esAdmin() && request.resource.size < 200 * 1024 * 1024;
+      allow delete: if esAdmin();
+    }
+
     match /shipments/{shipId}/{fileName} {
       allow read:  if true;
       allow write: if esAdmin();
