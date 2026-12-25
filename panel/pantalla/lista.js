@@ -23,6 +23,8 @@ function renderStatsAsSuppliers(){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div onclick="openSuppManage()" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:5px" title="Administrar proveedores">🏭 Proveedores <span style="font-size:12px;color:var(--blue)">⚙️</span></div>
       <div style="display:flex;gap:7px;align-items:center">
+        <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('hoy'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒</button>
+        <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('cal'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Calendario de compras y envíos" title="Calendario de compras y envíos">📅</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('stock').then(()=>StockUI.abrir(),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Buscar en el stock de proveedores" title="Buscar en el stock de proveedores">📦</button>
         <div style="display:flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:5px 9px">
           <span style="font-size:12px">🔍</span>

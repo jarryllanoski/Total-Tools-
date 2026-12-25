@@ -528,6 +528,11 @@
   window._fbStockListar = async () => fsList(`${RAIZ}/stock/fuentes`);
   window._fbStockGuardar = async (id, meta) => fsPatch(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`, meta);
   window._fbStockBorrar = async (id) => fsDel(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`);
+  window._fbComprasMes = async (mes) => /^\d{4}-\d{2}$/.test(String(mes)) ? fsGet(`${RAIZ}/compras/meses/${mes}`) : null;
+  window._fbComprasDia = async (mes, dia, valor) => {
+    if(!/^\d{4}-\d{2}$/.test(String(mes)) || String(dia).slice(0, 7) !== mes || !/^\d{4}-\d{2}-\d{2}$/.test(String(dia))) throw new Error('fecha');
+    return fsPatch(`${RAIZ}/compras/meses/${mes}`, {[dia]: valor});
+  };
 
   window._fbSaveFormConfig = async (id, snap) => {
     await fsPatch(formCfgPath(id), snap);

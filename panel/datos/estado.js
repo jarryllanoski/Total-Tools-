@@ -46,6 +46,16 @@ window.normPeruPhone=normPeruPhone;
 })();
 
 if(!S.shipments)    S.shipments=[];
+function _fechasEstado(s, ahora){
+  if(!s || !s.status) return false;
+  if(!s.fechas || typeof s.fechas !== 'object'){ s.fechas = {u: s.status}; return false; }
+  if(s.fechas.u === s.status) return false;
+  s.fechas[s.status] = ahora || Date.now();
+  s.fechas.u = s.status;
+  return true;
+}
+window._fechasEstado = _fechasEstado;
+S.shipments.forEach(s => _fechasEstado(s));
 if(!S.couriers)     S.couriers=[];
 if(!S.extraFields)  S.extraFields=[];
 if(!S.labels)       S.labels=[];
@@ -112,6 +122,10 @@ const save = (shipId) => {
   _S_TS = Date.now();
   window._S_TS = _S_TS;
   window.S = S;
+  const _ahora = Date.now();
+  (Array.isArray(shipId) ? shipId : (typeof shipId === 'string' && shipId !== 'config' && shipId.indexOf('supp:') !== 0 ? [shipId] : [])).forEach(id => {
+    if(window._fechasEstado) window._fechasEstado((S.shipments || []).find(x => x.id === id), _ahora);
+  });
   if(Array.isArray(shipId)){
     shipId.forEach(id => { if(id) _dirtyShips.add(id); });
     _dirtyConfigOnly = false;
@@ -270,6 +284,7 @@ window._mergeRemote = (remote) => {
   const _STATUS_MAP={'Nuevo pedido':'NUEVO PEDIDO','En proceso':'EN PROCESO','Por alistar':'POR ALISTAR','Alistado':'ALISTADO','Enviado':'ENVIADO','Llegó a destino':'LLEGÓ A DESTINO','Pendiente de pago':'PENDIENTE DE PAGO','Finalizado':'FINALIZADO','EN_DESTINO':'LLEGÓ A DESTINO'};
   if(S.shipments){
     S.shipments=S.shipments.map(s=>({...s,status:_STATUS_MAP[s.status]||s.status}));
+    if(window._fechasEstado) S.shipments.forEach(s => window._fechasEstado(s));
   }
 
   if(remote && remote.ts){

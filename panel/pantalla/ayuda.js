@@ -46,7 +46,9 @@
         'Ábrelo con 📦 en Recursos o en EN PROCESO (Proveedores).',
         'Abajo, elige el proveedor y sube su lista: <b>Excel, CSV o PDF</b>, hasta <b>200 MB</b>. Se guarda privada en tu Firebase (solo administradores).',
         'Arriba, busca por código o producto en <b>todos</b> los archivos a la vez: no importan tildes, mayúsculas ni errores pequeños.',
-        'Cada resultado muestra stock y precio si el archivo los trae. Con <b>➕ Pedir</b> va directo al pedido de ese proveedor.',
+        'Cada producto sale una vez con el precio de <b>cada proveedor</b> que lo tiene, del más barato al más caro, y cuánto ahorras. El precio es tu costo: el <b>más bajo</b> de los que trae la lista (por ejemplo, Desc. 30 % o Super Total).',
+        'Con <b>➕ Pedir</b> va directo al pedido de ese proveedor. En la cotización 🧾, «Elegir» muestra el precio de cada uno y <b>⭐ Elegir el más barato</b> lo hace en un toque.',
+        'Los PDF tipo catálogo (3 productos por fila) y tipo tabla se leen solos. Lo que ya habías subido se vuelve a leer con el lector nuevo la primera vez que abres el stock.',
         'Para actualizar una lista, borra la vieja con 🗑️ y sube la nueva.'
       ],
       faq: [
@@ -55,6 +57,24 @@
         {q:'¿Y los PDF?', a:'Se lee línea por línea: código al inicio, precio con decimales al final. Un PDF escaneado (foto) no tiene texto y no se puede leer.'}
       ],
       tips: ['En PC es más rápido subir archivos grandes.']
+    },
+
+    compras: {
+      titulo: 'Pedido del día y calendario',
+      icono: '🛒',
+      actualizado: '2026-12-25',
+      toby: 'Una vez al día: abre 🛒, revisa y envía a cada proveedor. Lo que no llegó aparece solo al día siguiente.',
+      pasos: [
+        'En EN PROCESO (Proveedores) toca <b>🛒</b>. Junta lo que falta en las cotizaciones de cada cliente y lo que agregaste con ➕ Pedir, separado por proveedor.',
+        'Lo que no tiene proveedor va al <b>más barato</b> de tus listas (⭐ sugerido). Lo que nadie tiene queda en «Sin proveedor» para que elijas.',
+        '<b>📤 Enviar</b> abre WhatsApp del proveedor con la lista (código, producto y cantidad; sin nombres de clientes ni precios) y lo guarda en el historial. Tienes Deshacer.',
+        'Cuando llega la mercadería, marca <b>Llegó</b>. Lo que no llegó sale en «Pedidos que aún no llegan» hasta que lo marques.',
+        '<b>📅 Calendario</b>: cada día muestra 🛒 compras, 🚚 envíos y 🏁 finalizados. Toca un día para ver el detalle; arriba, cuánto compraste en el mes a cada proveedor.'
+      ],
+      faq: [
+        {q:'¿Desde cuándo salen los envíos en el calendario?', a:'Desde ahora cada cambio de etiqueta guarda su fecha. Para lo anterior se usa la fecha de registro en Shalom.'},
+        {q:'¿Gasta lecturas?', a:'Un documento por mes: abrir el calendario lee solo ese mes.'}
+      ]
     },
 
     tracking: {

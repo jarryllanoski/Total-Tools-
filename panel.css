@@ -685,3 +685,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .print-previa iframe{display:block;width:100%;height:320px;border:1px solid var(--borde);border-radius:12px;background:var(--blanco)}
 .op-estado{font-size:11px;color:var(--text2);align-self:center}
 .op-estado.si{color:var(--green);font-weight:700}
+.cotiz-ofertas{font-size:10.5px;color:var(--blue);margin-top:5px;padding-left:2px;line-height:1.6}
+.cotiz-ofertas .cotiz-mejor{color:var(--green);font-weight:700}
+.cotiz-barato{width:100%;min-height:36px;margin-bottom:8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font:inherit;font-size:12px;font-weight:700;cursor:pointer}

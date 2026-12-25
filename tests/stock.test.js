@@ -99,10 +99,94 @@ module.exports = async ({bloque, ok}) => {
     const S = {suppliers: [{id: 'sup_1', name: 'TOTAL', items: []}]};
     const guardados = [];
     const {U} = motor({S, save: (k) => guardados.push(k), render() {}, toast() {}});
-    const h = U.resultadoHtml({f: ['TGLI<2003>', 'Guadaña', 12, 189.9], fuente: {meta: {proveedorId: 'sup_1', proveedor: 'TOTAL', nombre: 'lista.xlsx'}}}, 0);
-    ok(/TGLI&lt;2003&gt;/.test(h) && /Stock 12/.test(h) && /S\/ 189\.90/.test(h) && /aria-label="Agregar al pedido de TOTAL"/.test(h), 'muestra código, stock, precio y proveedor (escapados)');
-    ok(!/stk-pedir/.test(U.resultadoHtml({f: ['A', 'B', '', ''], fuente: {meta: {proveedorId: 'otro', proveedor: 'X', nombre: 'y'}}}, 0)), 'sin proveedor en tu lista, no se puede pedir');
+    const fu = (id, nom) => ({meta: {id: 'f' + id, proveedorId: id, proveedor: nom, nombre: 'lista.pdf'}});
+    const g = {codigo: 'TGLI<2003>', desc: 'Guadaña', ofertas: [{fuente: fu('sup_1', 'TOTAL'), f: ['TGLI<2003>', 'Guadaña', '', 33.5], costo: 33.5}, {fuente: fu('otro', 'SFR'), f: ['TGLI2003', 'Guadaña', '', 36.33], costo: 36.33}]};
+    const h = U.grupoHtml(g, 0);
+    ok(/TGLI&lt;2003&gt;/.test(h) && /S\/ 33\.50/.test(h) && /S\/ 36\.33/.test(h) && /2 proveedores lo tienen/.test(h), 'muestra el producto con el precio de cada proveedor (escapado)');
+    ok(/más barato · ahorras S\/ 2\.83/.test(h) && h.indexOf('TOTAL') < h.indexOf('SFR'), 'el más barato primero, con cuánto ahorras');
+    ok((h.match(/stk-pedir/g) || []).length === 1 && /data-i="0"/.test(h), 'solo se puede pedir a proveedores de tu lista');
+    U._vista.ofs = g.ofertas;
+    ok(U.pedir(0) === true && S.suppliers[0].items[0].codigo === 'TGLI<2003>' && S.suppliers[0].items[0].costo === 33.5 && S.suppliers[0].items[0].cant === 1 && guardados[0] === 'supp:sup_1',
+       '➕ Pedir lo agrega con código, costo y cantidad');
+    ok(U.pedir(1) === false && U.pedir(9) === false, 'proveedor que no está en tu lista o resultado que no existe: no');
     ok(U.proveedores().map((p) => p.id).join() === 'sup_1', 'lista tus proveedores');
+  }
+
+  bloque('Stock: lee los catálogos en PDF de tus proveedores');
+  {
+    const it = (str, x, y, h) => ({str, transform: [1, 0, 0, h || 10, x, y]});
+    const sfr = [];
+    [[40, 'TSDLI04062', '25339', 'DESTORNILLADOR RECTO TIPO-C 4V', '240RPM 5N.M +ACC ESTUCHE', '20', '78.90', '55.23', '59.18'],
+      [240, 'TSDLI0458', '26125', 'DESTORNILLADOR TIPO-C 4V', '240RPM 4N.M +ACC ESTUCHE', '20', '51.90', '36.33', '38.93']].forEach(([x, c, n, d1, d2, q, a, b, e]) => {
+      sfr.push(it(c, x, 760, 14), it(n, x + 140, 760, 14), it(d1, x, 735), it(d2, x, 722), it('4V', x + 10, 690, 16), it('Cant.x', x, 560, 6), it('Precio Soles', x + 40, 558, 7),
+        it('Desct. 30%', x + 100, 558, 7), it(q, x + 5, 540), it(a, x + 40, 540, 12), it(b, x + 100, 540, 12), it(e, x + 150, 540, 12));
+      sfr.push(it('TXX' + n, x, 500, 14), it('OTRO PRODUCTO', x, 475), it('9.90', x + 40, 300, 12));
+    });
+    const r = M.filasDePagina(sfr);
+    const tsd = r.find((f) => f[0] === 'TSDLI0458');
+    ok(r.length === 4 && tsd && tsd[3] === 36.33 && tsd[1] === 'DESTORNILLADOR TIPO-C 4V 240RPM 4N.M +ACC ESTUCHE', 'SFR (tarjetas): cada producto con su descripción y el precio más bajo como costo');
+    ok(r.find((f) => f[0] === 'TSDLI04062')[3] === 55.23 && r.find((f) => f[0] === 'TXX25339')[3] === 9.9, 'no mezcla las tarjetas de al lado ni las de abajo');
+    ok(!/4V$|20|25339/.test(tsd[1].replace('TIPO-C 4V', '')), 'ni textos de la foto, ni la cantidad por caja, ni el número de ítem');
+    const fr = [it('CODIGO', 40, 770), it('NOMBRE', 120, 770), it('DESCRIPCION', 380, 770), it('PRECIO REG', 560, 775), it('SUPER', 640, 775), it('MINI', 800, 770)];
+    [[700, 'TSDLI0458', 'S/.36,40', 'S/.34,90', 'S/.33,50'], [600, 'TSDLI04425', 'S/.53,60', 'S/.51,50', 'S/.49,40']].forEach(([y, c, a, b, e]) => {
+      fr.push(it(c, 40, y), it('9.90', 380, y + 30), it('Atornillador 4V', 120, y + 8), it('Entrada C', 120, y - 4), it('Voltaje: 4 V', 380, y + 40), it('Luz integrada', 380, y - 20),
+        it(a, 560, y), it(b, 640, y), it(e, 720, y), it('5', 800, y), it('20', 860, y));
+    });
+    const r2 = M.filasDePagina(fr);
+    ok(r2.length === 2 && r2[0][0] === 'TSDLI0458' && r2[0][3] === 33.5 && r2[1][3] === 49.4, 'Frank Ruiz (tabla): el más bajo de Precio Reg, Super Combo y Super Total');
+    ok(r2[0][1] === 'Atornillador 4V Entrada C · Voltaje: 4 V Luz integrada' && !/CODIGO|PRECIO|MINI/.test(r2[0][1]), 'nombre y luego descripción, sin los títulos ni MINI/MASTER');
+    ok(M.filasDeCatalogo([it('Solo texto sin códigos', 10, 10)]) === null && M.filasDePagina([it('TGLI2003 Guadaña 12 189.90', 10, 10)])[0][3] === 189.9, 'sin códigos sueltos usa el lector de líneas');
+    ok(M.esCodigoCat('TFL013AAA58') && M.esCodigoCat('TSDLI0458') && !M.esCodigoCat('25339') && !M.esCodigoCat('TIPO-C') && !M.esCodigoCat('4V') && !M.esCodigoCat('M12') && !M.esCodigoCat('LED12V'),
+       'reconoce códigos de producto y no números o palabras');
+    ok(M.esPrecio('S/.36,40') && M.esPrecio('1,250.50') && !M.esPrecio('20') && !M.esPrecio('6,35 mm'), 'reconoce precios');
+    ok(M.minimo([78.9, '', 55.23, 0, 59.18]) === 55.23 && M.minimo([]) === '', 'el costo es el precio más bajo');
+    const tabla = M.filasDeTabla([['CODIGO', 'NOMBRE', 'DESCRIPCION', 'PRECIO REG', 'SUPER COMBO', 'SUPER TOTAL', 'MINI', 'MASTER', 'Cant. x caja'], ['TSDLI0458', 'Atornillador', 'Voltaje 4V', 'S/.36,40', 'S/.34,90', 'S/.33,50', 5, 20, 20]]);
+    ok(tabla[0].join('|') === 'TSDLI0458|Atornillador · Voltaje 4V||33.5', 'en Excel también: todas las columnas de precio, nombre + descripción, y la caja no es stock');
+  }
+
+  bloque('Stock: quién lo tiene y quién lo tiene más barato');
+  {
+    ok(M.clave('tsdli-0458') === M.clave('TSDLI0458') && M.clave('TFLO13AAA58') === M.clave('TFL013AAA58'), 'el mismo código aunque cambien guiones, mayúsculas o la O por el cero');
+    const fuentes = [{meta: {id: 'a', proveedorId: 'sfr', proveedor: 'SFR'}, filas: [['TSDLI0458', 'Destornillador', '', 36.33], ['TSDLI0458', 'Destornillador caja', '', 40]]},
+      {meta: {id: 'b', proveedorId: 'fr', proveedor: 'FRANK RUIZ'}, filas: [['TSDLI-0458', 'Atornillador', '', 33.5], ['X1', 'Otro', '', '']]},
+      {meta: {id: 'c', proveedorId: 'z', proveedor: 'ZETA'}, filas: [['TSDLI0458', 'Sin precio', '', '']]}];
+    const est = {fuentes, porClave: M.indexarClaves(fuentes)};
+    const o = M.ofertas('tsdli0458', est);
+    ok(o.map((x) => x.fuente.meta.proveedor).join() === 'FRANK RUIZ,SFR,ZETA' && o[0].costo === 33.5 && o[1].costo === 36.33, 'ordena del más barato al más caro; sin precio al final; uno por proveedor (su mejor precio)');
+    ok(M.ahorro(o) === 2.83 && M.ahorro([o[0]]) === 0, 'calcula el ahorro frente al segundo');
+    ok(M.ofertaDe('sfr', 'TSDLI0458', est).costo === 36.33 && M.ofertaDe('nadie', 'TSDLI0458', est) === null && M.ofertas('NOEXISTE', est).length === 0, 'busca por proveedor');
+  }
+
+  bloque('Stock: lo que ya subiste se vuelve a leer solo');
+  {
+    const subidas = []; const metas = [];
+    const xhr = function () { this.upload = {}; this.open = (m, u) => { this.u = u; }; this.setRequestHeader = () => {}; this.send = (b) => { subidas.push(this.u); this.status = 200; this.onload(); }; };
+    const XLSX = {read: () => ({SheetNames: ['H'], Sheets: {H: 1}}), utils: {sheet_to_json: () => [['Código', 'Descripción', 'Precio', 'Super'], ['A1', 'Alicate', '10.00', '8.50']]}};
+    const {M: M4} = motor({XMLHttpRequest: xhr, _authToken: async () => 'tok', cargarXLSX: async () => XLSX, fetch: async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(2)}),
+      _fbStockGuardar: async (id, m) => metas.push(m)});
+    const meta = {id: 'st_1', nombre: 'lista.xlsx', tipo: 'xlsx', original: 'stock/st_1/original.xlsx', version: 1, subido: 5, bytes: 9};
+    const filas = await M4.filasDe(meta);
+    ok(filas[0][3] === 8.5 && meta.version === M4.VERSION_INDICE && metas[0].conPrecio === 1 && subidas.length === 1 && /indice\.json/.test(subidas[0]),
+       'baja el original de Firebase, lo lee con el lector nuevo y guarda el índice (sin volver a subir el archivo)');
+  }
+
+  bloque('Stock: el stock guardado en un solo equipo pasa a la nube');
+  {
+    const {U} = motor({S: {suppliers: []}});
+    const datos = {tt_stock_sup_tienda: JSON.stringify({fileName: 'tienda.xlsx', catalog: {A1: {desc: 'Alicate', precio: '12.50', stock: '3'}}}), otro: 'x', tt_stock_mal: '{'};
+    const ls = {get length() { return Object.keys(datos).length; }, key: (i) => Object.keys(datos)[i], getItem: (k) => datos[k]};
+    const l = U.locales(ls);
+    ok(l.length === 1 && l[0].proveedorId === 'sup_tienda' && l[0].filas[0].join('|') === 'A1|Alicate|3|12.5', 'encuentra el stock de tienda viejo de este equipo');
+  }
+
+  bloque('Cotización: proveedores con precio y el más barato sugerido');
+  {
+    const co = E.leerReal('panel/config/cotizacion.js');
+    ok(/return l\|\|_nubeFind\(pid,cod\);/.test(co), 'la cotización también mira las listas en la nube');
+    ok(/Shalom\.modulo\('stock'\)\.then\(function\(\)\{ return StockMotor\.asegurar\(\); \}\)\.then\(function\(\)\{ if\(_curId===id\) _renderRows\(\); \}/.test(co), 'al abrirla carga el stock y vuelve a dibujar');
+    ok(/'⭐ ':'🏭 '/.test(co) && /\+precio\+/.test(co), 'en «Elegir» cada proveedor sale con su precio y el más barato con ⭐');
+    ok(/⭐ Elegir el más barato en '/.test(co) && /if\(r\.enTienda\|\|r\.proveedor\) return; var o=_masBarato\(r\.codigo\); if\(o\)\{ r\.proveedor=o\.fuente\.meta\.proveedorId; r\.costo=o\.costo;/.test(co), 'un toque elige el más barato en todo lo que falta (sin cambiar lo que ya elegiste)');
+    ok(/Nadie lo tiene/.test(co), 'avisa cuando nadie lo tiene');
   }
 
   bloque('Stock: seguridad y publicación');
@@ -114,7 +198,7 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/window\._fbStockListar = async \(\) => fsList\(`\$\{RAIZ\}\/stock\/fuentes`\);/.test(nube), 'las fichas viven en panel/stock (solo administradores)');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'stock': 1\}/.test(sh) && /'stock': 'config'\}/.test(sh), 'se carga solo al abrir el stock');
+    ok(/'stock': 2,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
     ok(/aria-label="Stock de proveedores" title="Stock de proveedores">📦<\/button>/.test(E.leerReal('index.html')) &&
        /aria-label="Buscar en el stock de proveedores"/.test(E.leerReal('panel/pantalla/lista.js')), 'se abre desde Recursos y desde EN PROCESO');
   }
