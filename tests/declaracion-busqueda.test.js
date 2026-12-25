@@ -37,7 +37,8 @@ module.exports = async ({bloque, ok}) => {
     ok(P.traducir('declaraciones', {data: ['ROPA (USO PERSONAL)']}).ok, '«Medir la API» la entiende');
     ok(P.ORQUESTADAS.declaracionesShalom === true && P.PERMITIDAS.declaraciones.soloServidor, 'la pide el servidor, con tu cuenta');
     const idx = E.leer('functions/index.js');
-    const b = idx.slice(idx.indexOf('if (paso.orquestar === "declaracionesShalom")'), idx.indexOf('if (paso.orquestar === "medirApi")'));
+    const b0 = idx.indexOf('if (paso.orquestar === "declaracionesShalom")');
+    const b = idx.slice(b0, idx.indexOf('if (paso.orquestar ===', b0 + 10));
     ok(/_porLaPuerta\("declaraciones",\s*\{instanceId: inst12\}\)/.test(b) && /traducirDeclaraciones\(r12\.json\)/.test(b) && !/\.set\(/.test(b),
        'pasa por la puerta y no guarda nada en el servidor (lo guarda el panel al elegir)');
     ok(/shalomDeclaracion:data\.shalomDeclaracion\|\|'',\s*shalomDeclaraciones:Array\.isArray\(data\.shalomDeclaraciones\)\?data\.shalomDeclaraciones:\[\],/.test(E.leerReal('panel/datos/nube.js')),

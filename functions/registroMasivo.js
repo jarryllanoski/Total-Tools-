@@ -44,11 +44,17 @@ function itemDe(c) {
   };
 }
 
-function preparar(pedidos, cfg) {
+function cajaGeneral(caja) {
+  return registroShalom.tipoElegido({pkgCaja: caja});
+}
+
+function preparar(pedidos, cfg, caja) {
   const listos = [];
   const fuera = [];
-  (Array.isArray(pedidos) ? pedidos : []).forEach((p) => {
-    if (!p || typeof p !== "object" || !ID.test(_txt(p.id))) return;
+  const general = cajaGeneral(caja);
+  (Array.isArray(pedidos) ? pedidos : []).forEach((p0) => {
+    if (!p0 || typeof p0 !== "object" || !ID.test(_txt(p0.id))) return;
+    const p = general ? Object.assign({}, p0, {pkgCaja: general}) : p0;
     const nombre = _txt(p.name).slice(0, 60) || "Pedido";
     const faltan = registroShalom.faltantes(p, cfg);
     if (faltan.length) {
@@ -172,5 +178,6 @@ function marca(loteId, estado, ahora) {
   return {id: _txt(loteId).slice(0, 40), estado: estado, en: ahora};
 }
 
-module.exports = {MAX, ids, huella, preparar, cuerpoLote, resultadoLote,
+module.exports = {MAX, ids, huella, preparar,
+  cajaGeneral, cuerpoLote, resultadoLote,
   conciliar, marca, itemDe};

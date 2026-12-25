@@ -34,6 +34,8 @@ function _injectModal(){
 
   <div style="padding:16px 20px">
 
+    <div id="printPrevia" class="print-previa" aria-label="Vista previa de la impresión"></div>
+
     <!-- Selector qué imprimir -->
     <div id="printScopeRow" style="display:flex;gap:8px;margin-bottom:16px"></div>
 
@@ -226,6 +228,7 @@ window.PrintModule = {
       btn.style.color = k===key ? '#fff' : '#8b949e';
     });
     this._updateSubtitle();
+    this._previa();
   },
 
   _updateSubtitle(){
@@ -238,6 +241,7 @@ window.PrintModule = {
     localStorage.setItem('print_bultos', _bultos);
     this._updateBultos();
     this._updateSubtitle();
+    this._previa();
   },
 
   _updateBultos(){
@@ -269,6 +273,31 @@ window.PrintModule = {
       tip.innerHTML = TIPS[fmt]||'';
       tip.style.display = 'block';
     }
+    this._previa();
+  },
+
+  _html(list){
+    const S = window.S;
+    const bizName = (S.config&&S.config.name)||'Mi Negocio';
+    const bizPhone = (S.config&&S.config.phone)||'';
+    const bizCity  = (S.config&&S.config.city)||'';
+    const fecha = new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
+    const qrUrl = v => `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(v)}`;
+    return _fmt==='etiqueta' ? _htmlEtiqueta(list, _bultos, bizName, bizPhone, bizCity, fecha, qrUrl)
+      : _htmlLista(list, _bultos, bizName, bizPhone, bizCity, fecha, qrUrl);
+  },
+
+  _previa(){
+    const box = document.getElementById('printPrevia');
+    if(!box) return;
+    const S = window.S;
+    const ids = _list.map(x=>x.id);
+    const lista = (S && S.shipments ? S.shipments.filter(x=>ids.includes(x.id)) : []).slice(0, PREVIA_MAX);
+    if(!lista.length){ box.innerHTML = ''; return; }
+    const html = sinAutoImprimir(this._html(lista));
+    box.innerHTML = '<div class="print-previa-ttl">Así se va a ver' + (_list.length > PREVIA_MAX ? ' (primeros ' + PREVIA_MAX + ' de ' + _list.length + ')' : '') + '</div><iframe title="Vista previa de la impresión" sandbox=""></iframe>';
+    const marco = box.querySelector('iframe');
+    if(marco) marco.srcdoc = html;
   },
 
   print(){
@@ -277,18 +306,7 @@ window.PrintModule = {
     const ids = _list.map(x=>x.id);
     _list = S.shipments.filter(x=>ids.includes(x.id));
     if(!_list.length){ window.toast&&toast('No hay envíos para imprimir'); return; }
-    const bizName = (S.config&&S.config.name)||'Mi Negocio';
-    const bizPhone = (S.config&&S.config.phone)||'';
-    const bizCity  = (S.config&&S.config.city)||'';
-    const fecha = new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
-    const qrUrl = v => `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(v)}`;
-
-    let html = '';
-    if(_fmt==='etiqueta'){
-      html = _htmlEtiqueta(_list, _bultos, bizName, bizPhone, bizCity, fecha, qrUrl);
-    } else {
-      html = _htmlLista(_list, _bultos, bizName, bizPhone, bizCity, fecha, qrUrl);
-    }
+    const html = this._html(_list);
 
     let blobUrl;
     try {
@@ -308,6 +326,10 @@ window.PrintModule = {
     this.close();
   }
 };
+
+const PREVIA_MAX = 3;
+function sinAutoImprimir(html){ return String(html||'').replace(/<script>window\.onload=\(\)=>\{ window\.print\(\); \}<\/script>/g, ''); }
+window.PrintModule.sinAutoImprimir = sinAutoImprimir;
 
 function _nroPrint(s){ return window.NroComprobante ? NroComprobante.de(s) : ''; }
 function _codigoEnvio(s){

@@ -122,7 +122,8 @@ module.exports = async ({bloque, ok}) => {
     const rv = idx.slice(idx.indexOf('if (paso.orquestar === "revisarAvisos")'), idx.indexOf('if (paso.orquestar === "historialShalom")'));
     ok(/_porLaPuerta\("avisosVer", \{\}\)/.test(rv) && /_porLaPuerta\("avisosEntregas", \{page: "1", per_page: "50"\}\)/.test(rv) &&
        /traducirWebhook\(v10\.json, url10\)/.test(rv), 'revisa el webhook contra la dirección de este proyecto y las últimas 50 entregas');
-    const hi = idx.slice(idx.indexOf('if (paso.orquestar === "historialShalom")'), idx.indexOf('if (paso.orquestar === "medirApi")'));
+    const hi0 = idx.indexOf('if (paso.orquestar === "historialShalom")');
+    const hi = idx.slice(hi0, idx.indexOf('if (paso.orquestar ===', hi0 + 10));
     ok(/pag11 > 0 && pag11 <= 500 \? pag11 : 1/.test(hi) && /cfg11\.shalomInstancia/.test(hi), 'página limpia y cuenta de la configuración');
     ok(!/\.set\(|\.update\(/.test(hi + rv), '⚠️ no guarda nada: el historial con datos de clientes solo se muestra');
     ok(P.ORQUESTADAS.revisarAvisos && P.ORQUESTADAS.historialShalom, 'son operaciones del servidor, para administradores');

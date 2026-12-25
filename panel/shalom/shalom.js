@@ -20,7 +20,7 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 1, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1};
   var CARPETA = {'comprobante-visor': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
@@ -142,6 +142,7 @@
       var o = opc || {};
       if (!ids.length) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
       var d = {pedidoIds: ids};
+      if (o.caja) d.caja = String(o.caja);
       if (o.confirmar === true) { d.confirmar = true; d.huella = String(o.huella || ''); d.pin = String(o.pin || ''); }
       return _pedir({op: 'registrarLote', datos: d});
     },
@@ -150,6 +151,12 @@
       var id = String(pedidoId || '').trim();
       if (!id) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
       return _pedir({op: 'liberarLote', datos: {pedidoId: id, pin: String(pin || '')}});
+    },
+
+    opinionVisible: function (pedidoId, mostrar) {
+      var id = String(pedidoId || '').trim();
+      if (!id) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
+      return _pedir({op: 'opinionVisible', datos: {pedidoId: id, mostrar: mostrar === true}});
     },
 
     declaraciones: function () { return _pedir({op: 'declaracionesShalom', datos: {}}); },

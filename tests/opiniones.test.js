@@ -152,36 +152,66 @@ module.exports = async ({bloque, ok}) => {
     ctx.window._segLibro = 'https://www.totaltoolspe.com/libro'; ok(/📕 Libro de Reclamaciones/.test(A._libroHtml()) && /rel="noopener noreferrer"/.test(A._libroHtml()), 'libro con https: botón');
   }
 
-  bloque('Panel: tú apruebas antes de publicar');
+  bloque('Panel: todas las calificaciones, y tú eliges Mostrar u Ocultar');
   {
     const src = E.leerReal('panel/config/opiniones.js');
-    const pasos = [];
     const box = {innerHTML: ''};
-    const pend = Array.from({length: 2}, (_, i) => ({id: 'p' + i, n: 'Ana', estrellas: 5, texto: '<b>Muy bueno</b> ' + i, fecha: '2026-11-2' + i + 'T10:00:00Z'}));
-    const pub = Array.from({length: 20}, (_, i) => ({id: 'v' + i, n: 'Luis', estrellas: 4, texto: 'Bien', fecha: '2026-10-01'}));
-    const w = {
-      _fbListarOpinionesPend: async () => pend.slice(),
+    const toasts = [];
+    const pedidas = [];
+    let pub = [{id: 'p1', n: 'Ana', estrellas: 5, texto: 'Muy bueno', fecha: '2026-11-21'}];
+    const S = {shipments: [
+      {id: 'p1', name: 'ANA DEMO', resena: {estrellas: 5, texto: '<b>Muy bueno</b>', fecha: '2026-11-21T10:00:00Z', publicar: true}},
+      {id: 'p2', name: 'LUIS DEMO', resena: {estrellas: 4, texto: 'Bien', fecha: '2026-11-22T10:00:00Z', publicar: true}},
+      {id: 'p3', name: 'EVA DEMO', resena: {estrellas: 2, texto: 'Llegó tarde', fecha: '2026-11-23T10:00:00Z', publicar: false}},
+      {id: 'p4', name: 'JUAN DEMO', resena: {estrellas: 5, texto: '', fecha: '2026-11-24T10:00:00Z', publicar: true}},
+      {id: 'p5', name: 'SIN RESEÑA'}, {id: 'p6', name: 'SIN ESTRELLAS', resena: {texto: 'hola', publicar: true}}]};
+    const w = {S,
+      _fbListarOpinionesPend: async () => [],
       _fbLeerOpinionesPublicas: async () => ({lista: pub.slice()}),
-      _fbLeerOpiniones: async () => ({total: 30, suma: 135}),
-      _fbGuardarOpinionesPublicas: async (d) => pasos.push(['guardar', d.lista.length, d.lista[0].id]),
-      _fbBorrarOpinionPend: async (id) => pasos.push(['borrar', id]),
-    };
-    const ctx = vm.createContext({window: w, document: {getElementById: () => box}, toast: () => {},
+      _fbLeerOpiniones: async () => ({total: 4, suma: 16}),
+      Shalom: {opinionVisible: async (id, m) => { pedidas.push([id, m]); if (w._r) return w._r; pub = m ? [{id, n: 'X', estrellas: 4, texto: 'Bien'}].concat(pub) : pub.filter((x) => x.id !== id); return {ok: true}; }}};
+    const ctx = vm.createContext({window: w, document: {getElementById: () => box}, toast: (t) => toasts.push(t),
       escH: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
       escJs: (s) => String(s)});
     vm.runInContext(src, ctx);
     await w.Opiniones.abrir();
-    ok(/Por revisar \(2\)/.test(box.innerHTML) && /Publicadas \(20 de 20\)/.test(box.innerHTML) && /Promedio <b>4\.5<\/b>/.test(box.innerHTML), 'muestra pendientes, publicadas y promedio real');
-    ok(!/<b>Muy bueno<\/b>/.test(box.innerHTML), 'el texto del cliente va escapado');
-    await w.Opiniones.aprobar('p1');
-    ok(pasos[0].join() === 'guardar,20,p1' && pasos[1].join() === 'borrar,p1', '⚠️ primero publica y recién después borra de pendientes (si falla, no se pierde); tope de 20');
-    await w.Opiniones.descartar('p0');
-    ok(pasos[2].join() === 'borrar,p0' && /Por revisar \(0\)/.test(box.innerHTML), 'no publicar: solo la saca de pendientes');
-    await w.Opiniones.quitar('p1');
-    ok(pasos[3][0] === 'guardar' && pasos[3][1] === 19, 'quitar una publicada');
+    const h = box.innerHTML;
+    ok(/Todas \(4\) · mostradas 1 de 20/.test(h) && /Promedio <b>4\.0<\/b>/.test(h), 'muestra todas las calificaciones (4) y cuántas se muestran');
+    ok(!/<b>Muy bueno<\/b>/.test(h) && /&lt;b&gt;Muy bueno/.test(h), 'el texto del cliente va escapado');
+    ok(/Se muestra/.test(h) && /Opiniones\.visible\('p1',false/.test(h) && /Opiniones\.visible\('p2',true/.test(h), 'Ocultar en las que se muestran, Mostrar en las demás');
+    ok(/El cliente no autorizó publicarla/.test(h) && !/Opiniones\.visible\('p3'/.test(h), '⚠️ la que el cliente no autorizó se ve, pero no se puede mostrar');
+    ok(/Sin comentario/.test(h) && !/Opiniones\.visible\('p4'/.test(h), 'sin comentario: tampoco');
+    ok(h.indexOf('Juan') < h.indexOf('Luis'), 'las más nuevas primero');
+    await w.Opiniones.visible('p2', true);
+    ok(pedidas[0].join() === 'p2,true' && /mostradas 2 de 20/.test(box.innerHTML) && /Se mostrará/.test(toasts.pop()), 'Mostrar lo pide al servidor (que vuelve a comprobar)');
+    await w.Opiniones.visible('p1', false);
+    ok(/mostradas 1 de 20/.test(box.innerHTML), 'Ocultar la saca');
+    w._r = {ok: false, motivo: 'LLENO'};
+    await w.Opiniones.visible('p2', true);
+    ok(/oculta una primero/.test(toasts.pop()), 'si ya hay 20, lo dice');
     const pb = w.Opiniones.publicable({id: 7, n: 'x'.repeat(40), estrellas: '5', texto: 'y'.repeat(500), tel: '999'});
     ok(pb.n.length === 20 && pb.texto.length === 300 && pb.tel === undefined && pb.estrellas === 5, 'lo publicado lleva solo lo necesario y con tope');
     ok(/if\(window\.Opiniones\) Opiniones\.abrir\(\);/.test(E.leerReal('panel/pantalla/navegacion.js')) && /id="opinionesBox"/.test(E.leerReal('index.html')),
        'se carga al abrir Configuración');
+  }
+
+  bloque('Servidor: mostrar u ocultar, comprobando el permiso del cliente');
+  {
+    const O = require('../functions/opiniones.js');
+    const ped = (r) => ({name: 'ANA DEMO', resena: r});
+    let c = O.cambiarVisible([{id: 'x'}], 'p1', ped({estrellas: 5, texto: 'Muy bueno', publicar: true, fecha: '2026-11-21T10:00:00Z'}), true, 0);
+    ok(c.ok && c.lista[0].id === 'p1' && c.lista[0].n === 'Ana' && c.lista[0].texto === 'Muy bueno' && c.lista.length === 2, 'mostrar: arma la opinión desde el pedido (primer nombre)');
+    c = O.cambiarVisible([{id: 'p1'}, {id: 'x'}], 'p1', null, false, 0);
+    ok(c.ok && c.lista.map((x) => x.id).join() === 'x', 'ocultar: la saca');
+    ok(O.cambiarVisible([], 'p1', ped({estrellas: 5, texto: 'ok bien', publicar: false}), true, 0).motivo === 'SIN_PERMISO_CLIENTE', '⚠️ sin permiso del cliente: no');
+    ok(O.cambiarVisible([], 'p1', ped({estrellas: 5, texto: '', publicar: true}), true, 0).motivo === 'SIN_COMENTARIO', 'sin comentario: no');
+    ok(O.cambiarVisible([], 'p1', null, true, 0).motivo === 'NO_ENCONTRADO', 'pedido que no existe: no');
+    ok(O.cambiarVisible(Array.from({length: 20}, (_, i) => ({id: 'v' + i})), 'p1', ped({estrellas: 5, texto: 'Muy bueno', publicar: true}), true, 0).motivo === 'LLENO', 'con 20 mostradas: no');
+    ok(O.cambiarVisible(Array.from({length: 20}, (_, i) => ({id: i ? 'v' + i : 'p1'})), 'p1', ped({estrellas: 5, texto: 'Muy bueno', publicar: true}), true, 0).ok,
+       'volver a mostrar una que ya estaba no cuenta como nueva');
+    const idx = E.leer('functions/index.js');
+    const b0 = idx.indexOf('if (paso.orquestar === "opinionVisible")');
+    const b = idx.slice(b0, idx.indexOf('if (paso.orquestar ===', b0 + 10));
+    ok(/db\.runTransaction/.test(b) && /opiniones\.cambiarVisible\(lista, pid13,/.test(b) && /_opiniones\.ts = 0;/.test(b), 'en una transacción, y el seguimiento se actualiza');
   }
 };

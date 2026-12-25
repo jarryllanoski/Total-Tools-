@@ -58,6 +58,21 @@ function publico(stats, publicas) {
   return {promedio, total, lista};
 }
 
+function cambiarVisible(lista, pedidoId, pedido, mostrar, ahoraMs) {
+  const actual = (Array.isArray(lista) ? lista : []).filter((x) =>
+    x && typeof x === "object" && x.id !== pedidoId);
+  if (!mostrar) return {ok: true, lista: actual};
+  const p = pedido && typeof pedido === "object" ? pedido : null;
+  if (!p) return {ok: false, motivo: "NO_ENCONTRADO"};
+  const r = p.resena && typeof p.resena === "object" ? p.resena : {};
+  if (r.publicar !== true) return {ok: false, motivo: "SIN_PERMISO_CLIENTE"};
+  const it = pendiente(Object.assign({}, p, {id: pedidoId}), r,
+      Date.parse(String(r.fecha || "")) || ahoraMs);
+  if (!it) return {ok: false, motivo: "SIN_COMENTARIO"};
+  if (actual.length >= MAX_PUBLICAS) return {ok: false, motivo: "LLENO"};
+  return {ok: true, lista: [it].concat(actual)};
+}
+
 function linkLibro(cfg) {
   const s = cfg && typeof cfg.link === "string" ? cfg.link.trim() : "";
   let u;
@@ -74,4 +89,4 @@ function linkLibro(cfg) {
 }
 
 module.exports = {MAX_PUBLICAS, MAX_MOSTRAR, MIN_TEXTO, nombre, pendiente,
-  item, publico, linkLibro};
+  item, publico, linkLibro, cambiarVisible};

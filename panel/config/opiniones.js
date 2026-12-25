@@ -2,6 +2,7 @@
   'use strict';
 
   var MAX = 20;
+  var MIN_TEXTO = 3;
   var _d = null;
   var _cargando = false;
   var _ocupado = false;
@@ -25,6 +26,25 @@
       + '<div class="op-btns">' + botones + '</div></div>';
   }
 
+  function _nombre(n){
+    var p = String(n || '').trim().split(/\s+/)[0] || '';
+    return p ? (p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).slice(0, 20) : 'Cliente';
+  }
+
+  function todas(pedidos, pub){
+    var enPub = {};
+    (pub || []).forEach(function(o){ if(o && o.id) enPub[o.id] = 1; });
+    return (pedidos || []).filter(function(s){
+      var r = s && s.resena;
+      return r && typeof r === 'object' && Number(r.estrellas) >= 1;
+    }).map(function(s){
+      var r = s.resena, texto = String(r.texto || '').trim();
+      var razon = r.publicar !== true ? 'El cliente no autorizó publicarla' : (texto.length < MIN_TEXTO ? 'Sin comentario' : '');
+      return {id: s.id, n: _nombre(s.name), estrellas: Number(r.estrellas) || 0, texto: texto, fecha: r.fecha || '',
+        visible: !!enPub[s.id], razon: razon};
+    }).sort(function(a, b){ return String(b.fecha).localeCompare(String(a.fecha)); });
+  }
+
   function _pintar(){
     var box = _box();
     if(!box) return;
@@ -32,18 +52,18 @@
     if(!_d){ box.innerHTML = ttl + '<div class="tgl-s">Cargando…</div>'; return; }
     var st = _d.stats || {};
     var prom = st.total > 0 ? (Math.round((st.suma / st.total) * 10) / 10).toFixed(1) : '';
+    var lista = todas((global.S && global.S.shipments) || [], _d.pub);
+    var visibles = lista.filter(function(o){ return o.visible; }).length;
     box.innerHTML = ttl
-      + '<div class="tgl-s" style="margin:-4px 0 8px">Solo se publican las que tú apruebas y que el cliente autorizó. El promedio incluye todas las calificaciones, publicadas o no.</div>'
+      + '<div class="tgl-s" style="margin:-4px 0 8px">Tú eliges cuáles se muestran a tus clientes. Solo se pueden mostrar las que el cliente autorizó y tienen comentario. El promedio incluye todas.</div>'
       + (prom ? '<div class="op-prom">Promedio <b>' + escH(prom) + '</b> de 5 · ' + escH(String(st.total)) + ' calificaciones</div>' : '')
-      + '<div class="cfg-ttl" style="margin-top:10px;font-size:13px">Por revisar (' + _d.pend.length + ')</div>'
-      + (_d.pend.length ? _d.pend.map(function(o){
-          return _fila(o, '<button type="button" class="cfg-save op-si" onclick="Opiniones.aprobar(\'' + escJs(o.id) + '\',this)">✅ Publicar</button>'
-            + '<button type="button" class="cfg-save op-no" onclick="Opiniones.descartar(\'' + escJs(o.id) + '\',this)">🙈 No publicar</button>');
-        }).join('') : '<div class="tgl-s">No hay opiniones por revisar.</div>')
-      + '<div class="cfg-ttl" style="margin-top:12px;font-size:13px">Publicadas (' + _d.pub.length + ' de ' + MAX + ')</div>'
-      + (_d.pub.length ? _d.pub.map(function(o){
-          return _fila(o, '<button type="button" class="cfg-save op-no" onclick="Opiniones.quitar(\'' + escJs(o.id) + '\',this)">Quitar</button>');
-        }).join('') : '<div class="tgl-s">Todavía no publicas ninguna.</div>');
+      + '<div class="cfg-ttl" style="margin-top:10px;font-size:13px">Todas (' + lista.length + ') · mostradas ' + visibles + ' de ' + MAX + '</div>'
+      + (lista.length ? lista.map(function(o){
+          var b = o.visible ? '<button type="button" class="cfg-save op-no" onclick="Opiniones.visible(\'' + escJs(o.id) + '\',false,this)">🙈 Ocultar</button><span class="op-estado si">Se muestra</span>'
+            : (o.razon ? '<span class="op-estado">' + escH(o.razon) + '</span>'
+              : '<button type="button" class="cfg-save op-si" onclick="Opiniones.visible(\'' + escJs(o.id) + '\',true,this)">👁️ Mostrar</button><span class="op-estado">Oculta</span>');
+          return _fila({n: o.n, estrellas: o.estrellas, fecha: o.fecha, texto: o.texto || '(sin comentario)'}, b);
+        }).join('') : '<div class="tgl-s">Todavía no hay calificaciones.</div>');
   }
 
   async function abrir(){
@@ -90,29 +110,17 @@
       texto: String(o.texto || '').slice(0, 300), fecha: String(o.fecha || '')};
   }
 
-  function aprobar(id, btn){
+  var MOTIVOS = {SIN_PERMISO_CLIENTE: 'el cliente no autorizó publicarla', SIN_COMENTARIO: 'no tiene comentario', LLENO: 'ya muestras ' + MAX + ': oculta una primero', NO_ENCONTRADO: 'el pedido ya no existe'};
+
+  function visible(id, mostrar, btn){
     return _accion(btn, async function(){
-      var o = _d.pend.find(function(x){ return x.id === id; });
-      if(!o) return;
-      var lista = [publicable(o)].concat(_d.pub.filter(function(x){ return x.id !== id; })).slice(0, MAX);
-      await _guardarPublicas(lista);
-      await global._fbBorrarOpinionPend(id);
-      _d.pend = _d.pend.filter(function(x){ return x.id !== id; });
-    }, '✅ Publicada. Tus clientes la verán en 1 minuto');
+      if(!global.Shalom || typeof global.Shalom.opinionVisible !== 'function') throw new Error('recarga la página');
+      var r = await global.Shalom.opinionVisible(id, mostrar);
+      if(!r || !r.ok) throw new Error(MOTIVOS[r && r.motivo] || 'intenta de nuevo');
+      var doc = await global._fbLeerOpinionesPublicas();
+      _d.pub = (doc && Array.isArray(doc.lista)) ? doc.lista.slice(0, MAX) : [];
+    }, mostrar ? '👁️ Se mostrará a tus clientes en 1 minuto' : '🙈 Ya no se muestra');
   }
 
-  function descartar(id, btn){
-    return _accion(btn, async function(){
-      await global._fbBorrarOpinionPend(id);
-      _d.pend = _d.pend.filter(function(x){ return x.id !== id; });
-    }, '🙈 No se publicará');
-  }
-
-  function quitar(id, btn){
-    return _accion(btn, async function(){
-      await _guardarPublicas(_d.pub.filter(function(x){ return x.id !== id; }));
-    }, 'Quitada de las publicadas');
-  }
-
-  global.Opiniones = {abrir: abrir, aprobar: aprobar, descartar: descartar, quitar: quitar, publicable: publicable, MAX: MAX};
+  global.Opiniones = {abrir: abrir, visible: visible, todas: todas, publicable: publicable, MAX: MAX};
 })(window);

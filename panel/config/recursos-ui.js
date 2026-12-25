@@ -234,6 +234,34 @@ async function recSubirPortada(input){
   }
 }
 
+const REC_ARCHIVO_MAX = 8*1024*1024;
+function recArchivoValido(f){
+  if(!f) return 'Elige un archivo.';
+  if(!/^image\/(jpeg|png|webp)$|^application\/pdf$/.test(f.type||'')) return 'Solo fotos (JPG, PNG, WEBP) o PDF.';
+  if(f.size > REC_ARCHIVO_MAX) return 'Máximo 8 MB por archivo.';
+  return '';
+}
+async function recSubirArchivo(input){
+  const f = input && input.files && input.files[0];
+  if(input) input.value = '';
+  const mal = recArchivoValido(f);
+  if(mal){ _recAviso('⚠️ '+mal); return; }
+  if(!window.StorageModule || !StorageModule.uploadFile){ _recAviso('No se puede subir ahora. Pega el enlace.'); return; }
+  _recAviso('⏳ Subiendo archivo…', 'var(--text2)');
+  try{
+    const id = _recEditId || ('r_'+Date.now()+'_'+Math.random().toString(36).slice(2,7));
+    _recEditId = _recEditId || id;
+    const doc = await StorageModule.uploadFile(f, 'archivos', id, 'recursos');
+    $('recFUrl').value = doc.d;
+    const t = $('recFTit'); if(t && !t.value.trim()) t.value = String(f.name||'').replace(/\.[a-z0-9]+$/i,'').slice(0,80);
+    recPrevia();
+    _recAviso('✅ Archivo subido. Ponle título y guarda.', 'var(--green)');
+  }catch(e){
+    const t = window._authTextoMotivo && window._authTextoMotivo(e);
+    _recAviso(t || ('No se pudo subir: '+((e&&e.message)||'error')));
+  }
+}
+
 function recGuardar(){
   const url = ($('recFUrl')||{value:''}).value.trim();
   if(!Recursos.urlValida(url)){

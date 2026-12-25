@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=optional" media="print" onload="this.media='all'">
 <script src="panel/pantalla/tema.js?v=2"></script>
 <link rel="stylesheet" href="panel/pantalla/tema.css?v=1">
-<link rel="stylesheet" href="panel.css?v=26">
+<link rel="stylesheet" href="panel.css?v=27">
 <link rel="stylesheet" href="panel/pantalla/clasico.css?v=3">
 <style>#arranque{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;background:var(--fondo);color:var(--texto);font-family:'DM Sans',system-ui,sans-serif;text-align:center}#arranque .lg{font-size:48px;margin-bottom:8px;line-height:1}#arranque .nm{width:100%;max-width:340px;font-family:'Syne',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:1px}#arranque .sb{font-size:12px;color:var(--texto-2);margin-top:6px}body:has(#arranque)>:not(#arranque):not(#authOverlay),body:has(#authOverlay)>:not(#authOverlay):not(#arranque){visibility:hidden}</style>
 </head>
@@ -163,7 +163,16 @@
     <div class="fg"><label class="fl">Categoría</label>
       <select class="fi" id="recFCat"></select></div>
     <div class="fg"><label class="fl">Enlace *</label>
-      <input class="fi" id="recFUrl" maxlength="2000" placeholder="https://drive.google.com/…" oninput="recPrevia()"></div>
+      <input class="fi" id="recFUrl" maxlength="2000" placeholder="https://drive.google.com/…" oninput="recPrevia()">
+      <div class="rec-subir">
+        <span>o sube un archivo:</span>
+        <button type="button" onclick="document.getElementById('recFCam').click()" aria-label="Tomar foto" title="Tomar foto">📷 Foto</button>
+        <button type="button" onclick="document.getElementById('recFGal').click()" aria-label="Elegir de la galería" title="Elegir de la galería">🖼️ Galería</button>
+        <button type="button" onclick="document.getElementById('recFPdf').click()" aria-label="Subir PDF" title="Subir PDF">📄 PDF</button>
+        <input type="file" id="recFCam" accept="image/*" capture="environment" style="display:none" onchange="recSubirArchivo(this)">
+        <input type="file" id="recFGal" accept="image/*" style="display:none" onchange="recSubirArchivo(this)">
+        <input type="file" id="recFPdf" accept="application/pdf,.pdf" style="display:none" onchange="recSubirArchivo(this)">
+      </div></div>
     <div class="fg"><label class="fl">Nota</label>
       <input class="fi" id="recFNota" maxlength="120" placeholder="23 archivos · edición 2026"></div>
     <div class="fg"><label class="fl">Portada <span style="font-weight:400;color:var(--text2)">(opcional)</span></label>
@@ -981,7 +990,7 @@
 <script defer src="panel/pantalla/atajos.js?v=1"></script>
 <script defer src="panel/pantalla/accesible.js?v=1"></script>
 <script defer src="panel/shalom/shalom-ajustes.js?v=11"></script>
-<script defer src="panel/config/recursos-ui.js?v=2"></script>
+<script defer src="panel/config/recursos-ui.js?v=3"></script>
 <script defer src="panel/pantalla/acciones.js?v=2"></script>
 <script defer src="panel/config/proveedores.js?v=3"></script>
 <script defer src="panel/pedidos/estados-papelera.js?v=3"></script>
@@ -1009,11 +1018,11 @@
 <script defer src="panel/compartir/links-tokens.js?v=3"></script>
 <script defer src="panel/config/configuracion.js?v=5"></script>
 <script defer src="panel/config/vitrina.js?v=1"></script>
-<script defer src="panel/config/opiniones.js?v=1"></script>
-<script defer src="panel/pedidos/print.js?v=23"></script>
+<script defer src="panel/config/opiniones.js?v=2"></script>
+<script defer src="panel/pedidos/print.js?v=24"></script>
 <script defer src="panel/pedidos/notify.js?v=9"></script>
 <script defer src="panel/pedidos/actividad-campana.js?v=1"></script>
-<script defer src="panel/shalom/shalom.js?v=50"></script>
+<script defer src="panel/shalom/shalom.js?v=51"></script>
 <script defer src="panel/shalom/tracking.js?v=31"></script>
 <script defer src="panel/pantalla/floatpanel.js?v=7"></script>
 <script defer src="panel/pedidos/delivery.js?v=12"></script>

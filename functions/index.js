@@ -1751,12 +1751,14 @@ async function _registroMasivo(paso) {
   const refs = lista.map((id) => db.doc(`${SHIP_COL}/${id}`));
   const leer = (snaps) => snaps.filter((x) => x.exists)
       .map((x) => Object.assign({}, x.data(), {id: x.id}));
-  const prep = registroMasivo.preparar(leer(await db.getAll(...refs)), cfg);
+  const caja = registroMasivo.cajaGeneral(d.caja);
+  const prep = registroMasivo.preparar(leer(await db.getAll(...refs)), cfg,
+      caja);
   const vista = (x) => ({id: x.id, nombre: x.nombre, agencia: x.agencia,
     contenido: x.item.content, clave: x.item.clave});
 
   if (d.confirmar !== true) {
-    return {ok: true, simulacro: simulacro, huella: prep.huella,
+    return {ok: true, simulacro: simulacro, huella: prep.huella, caja: caja,
       listos: prep.listos.map(vista), fuera: prep.fuera};
   }
   if (simulacro) return {ok: false, motivo: "SIMULACRO"};
@@ -2576,6 +2578,39 @@ exports.shalomPuerta = onRequest(
           res.status(200).json(shalomPuerta.traducirDeclaraciones(r12.json));
         } catch (e) {
           console.error("declaracionesShalom:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_SHALOM"});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "opinionVisible") {
+        try {
+          const d13 = (paso.datos && typeof paso.datos === "object") ?
+            paso.datos : {};
+          const pid13 = String(d13.pedidoId || "").trim();
+          if (!/^[A-Za-z0-9_-]{2,64}$/.test(pid13)) {
+            res.status(200).json({ok: false, motivo: "SIN_DATO"});
+            return;
+          }
+          const mostrar13 = d13.mostrar === true;
+          const r13 = await db.runTransaction(async (tx) => {
+            const [pub, ped] = await Promise.all([
+              tx.get(db.doc(OPINIONES_PUB_DOC)),
+              tx.get(db.doc(SHIP_COL + "/" + pid13))]);
+            const lista = pub.exists && Array.isArray(pub.data().lista) ?
+              pub.data().lista : [];
+            const c = opiniones.cambiarVisible(lista, pid13,
+                ped.exists ? ped.data() : null, mostrar13, Date.now());
+            if (!c.ok) return c;
+            tx.set(db.doc(OPINIONES_PUB_DOC), {lista: c.lista,
+              actualizado: new Date().toISOString()}, {merge: true});
+            tx.delete(db.doc(OPINIONES_PEND_COL + "/" + pid13));
+            return {ok: true, publicadas: c.lista.length};
+          });
+          _opiniones.ts = 0;
+          res.status(200).json(r13);
+        } catch (e) {
+          console.error("opinionVisible:", e && e.message);
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM"});
         }
         return;

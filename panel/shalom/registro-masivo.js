@@ -2,6 +2,8 @@
   'use strict';
 
   var MAX = 20;
+  var CAJAS = [['', 'El de cada pedido'], ['SOBRE', 'Sobre'], ['XXS', 'XXS (15×10)'], ['XS', 'XS (20×15)'], ['S', 'S (30×20)'], ['M', 'M (30×24)'], ['L', 'L (42×30)']];
+  var _ids = [];
   var _ocupado = false;
   var _vista = null;
 
@@ -17,7 +19,7 @@
     return 'No se pudo completar.';
   }
 
-  var ESTILOS = '.rm-hoja{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;pointer-events:none;z-index:9999;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;padding:14px 16px;border-radius:14px;background:var(--superficie);color:var(--texto);border:1px solid var(--borde-fuerte);box-shadow:var(--sombra);transition:transform var(--t-medio) var(--curva-entra),opacity var(--t-medio) var(--curva)}.rm-hoja.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}@media (prefers-reduced-motion:reduce){.rm-hoja{transition:none}}.rm-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:15px}.rm-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.rm-sub{font-size:12px;font-weight:700;margin:10px 0 4px}.rm-lista{list-style:none;margin:0;padding:0;font-size:12px}.rm-lista li{padding:6px 0;border-bottom:1px solid var(--borde);display:grid;gap:2px}.rm-lista li:last-child{border-bottom:none}.rm-lista small{color:var(--text2)}.rm-fuera b{color:var(--text2)}.rm-ir{width:100%;margin-top:12px;min-height:42px;border-radius:10px;border:none;cursor:pointer;font:inherit;font-weight:700;background:var(--accion);color:var(--sobre-accion)}.rm-ir:disabled{opacity:.7;cursor:wait}';
+  var ESTILOS = '.rm-caja{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px;font-size:12px;font-weight:700}.rm-caja select{min-height:36px;border-radius:9px;border:1px solid var(--borde-fuerte);background:var(--superficie);color:var(--texto);font:inherit;font-size:12px;padding:4px 8px}.rm-hoja{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;pointer-events:none;z-index:9999;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;padding:14px 16px;border-radius:14px;background:var(--superficie);color:var(--texto);border:1px solid var(--borde-fuerte);box-shadow:var(--sombra);transition:transform var(--t-medio) var(--curva-entra),opacity var(--t-medio) var(--curva)}.rm-hoja.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}@media (prefers-reduced-motion:reduce){.rm-hoja{transition:none}}.rm-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:15px}.rm-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.rm-sub{font-size:12px;font-weight:700;margin:10px 0 4px}.rm-lista{list-style:none;margin:0;padding:0;font-size:12px}.rm-lista li{padding:6px 0;border-bottom:1px solid var(--borde);display:grid;gap:2px}.rm-lista li:last-child{border-bottom:none}.rm-lista small{color:var(--text2)}.rm-fuera b{color:var(--text2)}.rm-ir{width:100%;margin-top:12px;min-height:42px;border-radius:10px;border:none;cursor:pointer;font:inherit;font-weight:700;background:var(--accion);color:var(--sobre-accion)}.rm-ir:disabled{opacity:.7;cursor:wait}';
 
   function _estilos(){
     if(_el('rmEstilos')) return;
@@ -58,6 +60,9 @@
     var h = '<div class="rm-cab"><b id="rmTitulo">Registrar en Shalom</b>' +
       '<button type="button" class="rm-x" onclick="RegistroMasivo.cerrar()" aria-label="Cerrar" title="Cerrar">✕</button></div>';
     if(v.simulacro) h += '<div class="rm-nota rm-sim">Modo simulación (Configuración): solo se revisa, no se registra nada.</div>';
+    h += '<label class="rm-caja">Tipo de paquete para todos <select onchange="RegistroMasivo.caja(this.value)">' + CAJAS.map(function(c){
+      return '<option value="' + c[0] + '"' + ((v.caja || '') === c[0] ? ' selected' : '') + '>' + c[1] + '</option>';
+    }).join('') + '</select></label>';
     h += listos.length ? '<div class="rm-sub">Se registrarán ' + listos.length + ' envío' + (listos.length === 1 ? '' : 's') + ':</div><ul class="rm-lista">' +
       listos.map(function(x){
         return '<li><b>' + _esc(x.nombre) + '</b><small>' + [x.agencia, x.contenido, x.clave ? 'clave ' + x.clave : ''].filter(Boolean).map(_esc).join(' · ') + '</small></li>';
@@ -118,14 +123,25 @@
     if(ids.length > MAX){ _toast('Máximo ' + MAX + ' pedidos por registro'); return null; }
     if(_sinGuardar(ids)){ _toast('Espera a que se guarden los cambios y vuelve a intentar'); return null; }
     if(!global.Shalom || typeof global.Shalom.registrarLote !== 'function'){ _toast('Recarga la página'); return null; }
+    _ids = ids.slice();
+    return revisar('');
+  }
+
+  async function revisar(caja){
+    if(_ocupado || !_ids.length) return null;
     _ocupado = true;
     var r = null;
-    try{ r = await global.Shalom.registrarLote(ids, {}); }catch(e){ r = {ok: false, motivo: 'SIN_RED'}; }
+    try{ r = await global.Shalom.registrarLote(_ids, caja ? {caja: caja} : {}); }catch(e){ r = {ok: false, motivo: 'SIN_RED'}; }
     _ocupado = false;
     if(!r || !r.ok){ _toast('⚠️ ' + _motivo(r)); return r; }
     _vista = r;
     _pintar(revisionHtml(r));
     return r;
+  }
+
+  function caja(valor){
+    var v = CAJAS.some(function(c){ return c[0] === valor; }) ? valor : '';
+    return revisar(v);
   }
 
   function confirmar(){
@@ -146,7 +162,7 @@
     if(b){ b.disabled = true; b.textContent = '⏳ Registrando… no cierres el panel'; }
     var r = null;
     try{
-      r = await global.Shalom.registrarLote(v.listos.map(function(x){ return x.id; }), {confirmar: true, huella: v.huella, pin: pin});
+      r = await global.Shalom.registrarLote(v.listos.map(function(x){ return x.id; }), {confirmar: true, huella: v.huella, pin: pin, caja: v.caja || ''});
     }catch(e){ r = {ok: false, estado: 'duda', motivo: 'SIN_RED'}; }
     _ocupado = false;
     if(r && (r.motivo === 'PIN_MAL' || r.motivo === 'PIN_FRENADO')){
@@ -189,6 +205,6 @@
     });
   }
 
-  global.RegistroMasivo = {iniciar: iniciar, confirmar: confirmar, enviar: enviar, cerrar: cerrar, liberar: liberar,
+  global.RegistroMasivo = {iniciar: iniciar, caja: caja, CAJAS: CAJAS, confirmar: confirmar, enviar: enviar, cerrar: cerrar, liberar: liberar,
     revisionHtml: revisionHtml, resultadoHtml: resultadoHtml, MAX: MAX};
 })(window);
