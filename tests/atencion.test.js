@@ -74,6 +74,8 @@ module.exports = async ({bloque, ok}) => {
     ok(p2.registrar === 'r', 'por registrar en Shalom: listos para enviar y sin guía');
     ok(p2.imprimir === 'i', 'por imprimir: listos y sin etiqueta impresa');
     ok(p2.recoger === 'k', '5+ días sin recoger en la agencia (desde que llegó)');
+    const g3 = A.calcular([{id: 'v', status: 'POR ALISTAR', printed: true, ticketAuto: {estado: 'vencida'}}, {id: 'v2', status: 'FINALIZADO', ticketAuto: {estado: 'vencida'}}], AHORA);
+    ok(g3.length === 1 && g3[0].k === 'vencida' && g3[0].ids.join() === 'v', 'registro vencido en Shalom (lo marca el servidor) sale en Pendientes');
     ok(A.calcular([{id: 'x', status: 'ALISTADO', printed: true, createdAt: hace(10)}], AHORA).length === 0 && A.calcular(null, AHORA).length === 0, 'si no hay nada: lista vacía');
   }
 

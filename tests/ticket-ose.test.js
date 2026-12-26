@@ -106,7 +106,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('El servidor y el panel');
   {
     const idx = E.leer('functions/index.js');
-    const blk = idx.slice(idx.indexOf('if (paso.orquestar === "jalarTicket")'), idx.indexOf('if (paso.orquestar === "imprimirLote")'));
+    const blk = idx.slice(idx.indexOf('function _depsTicket(pid) {'), idx.indexOf('async function _ticketAuto(pid) {'));
     ok(/rastrear: async \(g, c\) => \{\s*if \(!c\) return null;/.test(blk) && /_porLaPuerta\("track",\s*\{orderNumber: g, orderCode: c\}\)/.test(blk) &&
        /shalomPuerta\.idsDeRastreo\(rt\.json\)/.test(blk), 'el rastreo pasa por la puerta (con su interruptor) y solo con código');
     const sh = E.leerReal('panel/shalom/shalom.js');

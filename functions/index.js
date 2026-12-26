@@ -29,6 +29,7 @@ const enlace = require("./enlaceSeguimiento");
 const registroShalom = require("./registroShalom");
 const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
+const ticketAuto = require("./ticketAuto");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
@@ -1627,6 +1628,63 @@ async function _urlAvisos() {
     ".cloudfunctions.net/shalomWebhook";
 }
 
+function _depsTicket(pid) {
+  const ok = ticketShalom.ID_PEDIDO.test(pid);
+  const ref = ok ? db.doc(`${SHIP_COL}/${pid}`) : null;
+  return {
+    leerPedido: async () => {
+      if (!ref) return null;
+      const s4 = await ref.get();
+      return s4.exists ? s4.data() : null;
+    },
+    instancia: async () => {
+      const c5 = await db.doc(CFG_DOC).get();
+      const cfg5 = c5.exists ? c5.data() : {};
+      return (cfg5.shalomInstancia && cfg5.shalomInstancia.id) || "";
+    },
+    descargar: _docPorLaPuerta,
+    rastrear: async (g, c) => {
+      if (!c) return null;
+      const rt = await _porLaPuerta("track", {orderNumber: g, orderCode: c});
+      return rt && rt.ok ? shalomPuerta.idsDeRastreo(rt.json) : null;
+    },
+    esPendiente: (g) => _esPendiente(g),
+    subir: _subirAlBucket,
+    guardar: async (campos) => {
+      await ref.set(_conMts(campos), {merge: true});
+      await db.doc(CFG_DOC).set({ts: Date.now(), syncV: SYNC_V},
+          {merge: true});
+    },
+  };
+}
+
+async function _ticketAuto(pid) {
+  if (!ticketShalom.ID_PEDIDO.test(String(pid || ""))) return null;
+  const ref = db.doc(`${SHIP_COL}/${pid}`);
+  const ahora = Date.now();
+  const p = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists) return null;
+    const d = s.data();
+    if (!ticketAuto.decidir(d, ahora).intentar) return null;
+    tx.set(ref, {ticketAuto: ticketAuto.candado(d, ahora)}, {merge: true});
+    return d;
+  });
+  if (!p) return null;
+  let r;
+  try {
+    r = await ticketShalom.jalar({pedidoId: pid, tipo: "ticket",
+      orderNumber: String(p.trackingOrderNumber || p.shalomGuia || ""),
+      orderCode: String(p.trackingOrderCode || p.shalomCodigo || "")},
+    _depsTicket(pid));
+  } catch (e) {
+    r = {ok: false, motivo: "ERROR_SHALOM"};
+  }
+  await ref.set(_conMts({ticketAuto: ticketAuto.resultado(r, p, Date.now())}),
+      {merge: true});
+  return r;
+}
+
 async function _aplicarAviso(aviso) {
   if (!aviso || !aviso.res) return 0;
   const [a, b] = await Promise.all([
@@ -1656,6 +1714,11 @@ async function _aplicarAviso(aviso) {
     await db.doc(SHIP_COL + "/" + p.id).set(_conMts(cambios.campos),
         {merge: true});
     escritos++;
+    try {
+      await _ticketAuto(p.id);
+    } catch (e) {
+      console.warn("ticketAuto aviso:", e && e.message);
+    }
   }
   if (escritos) {
     await db.doc(CFG_DOC).set({ts: Date.now(), syncV: SYNC_V}, {merge: true});
@@ -2090,8 +2153,22 @@ async function _correrBarrido(forzado) {
     } catch (e) {}
   }
 
+  let tickets = 0;
+  escrituras.forEach((w) => {
+    if (porId[w.id]) Object.assign(porId[w.id], w.campos);
+  });
+  for (const p of ticketAuto.elegir(docs, Date.now())) {
+    if (Date.now() - arranque > TOPE_MS - 90000) break;
+    try {
+      const rt = await _ticketAuto(p.id);
+      if (rt && rt.ok) tickets++;
+    } catch (e) {
+      console.warn("ticketAuto barrido:", e && e.message);
+    }
+  }
+
   const informe = {
-    ts: Date.now(), hora: ahoraLocal, forzado: !!forzado,
+    ts: Date.now(), hora: ahoraLocal, forzado: !!forzado, tickets: tickets,
     modo: modo,
     candidatos: sel.consultar.length, consultadas: consultadas,
     fallidas: fallidas, motivos: motivos, porDejar: porDejar, porPro: porPro,
@@ -2310,34 +2387,8 @@ exports.shalomPuerta = onRequest(
       if (paso.orquestar === "jalarTicket") {
         try {
           const pid = String((paso.datos && paso.datos.pedidoId) || "").trim();
-          const ok = ticketShalom.ID_PEDIDO.test(pid);
-          const ref = ok ? db.doc(`${SHIP_COL}/${pid}`) : null;
-          const salida4 = await ticketShalom.jalar(paso.datos, {
-            leerPedido: async () => {
-              if (!ref) return null;
-              const s4 = await ref.get();
-              return s4.exists ? s4.data() : null;
-            },
-            instancia: async () => {
-              const c5 = await db.doc(CFG_DOC).get();
-              const cfg5 = c5.exists ? c5.data() : {};
-              return (cfg5.shalomInstancia && cfg5.shalomInstancia.id) || "";
-            },
-            descargar: _docPorLaPuerta,
-            rastrear: async (g, c) => {
-              if (!c) return null;
-              const rt = await _porLaPuerta("track",
-                  {orderNumber: g, orderCode: c});
-              return rt && rt.ok ? shalomPuerta.idsDeRastreo(rt.json) : null;
-            },
-            esPendiente: (g) => _esPendiente(g),
-            subir: _subirAlBucket,
-            guardar: async (campos) => {
-              await ref.set(_conMts(campos), {merge: true});
-              await db.doc(CFG_DOC).set({ts: Date.now(), syncV: SYNC_V},
-                  {merge: true});
-            },
-          });
+          const salida4 = await ticketShalom.jalar(paso.datos,
+              _depsTicket(pid));
           res.status(200).json(salida4);
         } catch (e) {
           console.error("jalarTicket:", e);

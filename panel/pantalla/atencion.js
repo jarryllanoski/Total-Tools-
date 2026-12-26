@@ -27,6 +27,8 @@
       ok: function(s){ return (_st(s) === 'POR ALISTAR' || _st(s) === 'ALISTADO') && !(s.printed || s._printed); }},
     {k: 'recoger', ico: '⏳', texto: 'Llevan 5+ días sin recoger en la agencia',
       ok: function(s, ahora){ var f = s.fechas && s.fechas['LLEGÓ A DESTINO']; return _st(s) === 'LLEGÓ A DESTINO' && typeof f === 'number' && ahora - f > 5 * DIA; }},
+    {k: 'vencida', ico: '⏰', texto: 'Registro de Shalom vencido (no se dejó a tiempo)',
+      ok: function(s){ return !!(s.ticketAuto && s.ticketAuto.estado === 'vencida') && CERRADOS.indexOf(_st(s)) < 0; }},
     {k: 'guia', ico: '🚚', texto: 'Enviados por Shalom sin guía',
       ok: function(s){ return EN_CAMINO.indexOf(_st(s)) >= 0 && /SHALOM/i.test(String(s.courier || '')) && !(s.shalomGuia || s.trackingOrderNumber || s.docGuia); }}
   ];
