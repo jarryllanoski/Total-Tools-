@@ -60,8 +60,32 @@ module.exports = async ({bloque, ok}) => {
     const d = C.armarDia(datos(), oferta);
     const fr = d.grupos.find((g) => g.proveedorId === 'fr');
     const m = C.mensaje(fr, '2026-12-25', 'Tienda Demo');
-    ok(/^Hola, pedido de Tienda Demo del 25\/12:/.test(m) && /- TSDLI0458 Destornillador x 3/.test(m) && /Total: 1 producto\./.test(m), 'junta el mismo código de varios clientes en una línea con la cantidad sumada');
+    ok(/^Hola, pedido de Tienda Demo del 25\/12 \(OC-20261225-FRARUI\):/.test(m) && /- TSDLI0458 Destornillador x 3/.test(m) && /Total: 1 producto\./.test(m), 'junta el mismo código de varios clientes en una línea con la cantidad sumada');
     ok(!/ANA|LUIS|33\.5/.test(m), '⚠️ no manda nombres de tus clientes ni tus costos al proveedor');
+  }
+
+  bloque('Orden: número, caja y recibido por cantidades');
+  {
+    ok(C.numeroOrden('2026-12-25', 'Frank Ruiz') === 'OC-20261225-FRARUI' && C.numeroOrden('2026-12-25', '') === 'OC-20261225-PROV', 'cada orden lleva número (fecha + proveedor)');
+    const av = C.cajaAviso([{codigo: 'TX1', cant: 3, caja: 5}, {codigo: 'TX1', cant: 2, caja: 5}, {codigo: 'TX2', cant: 3, caja: 4}, {codigo: 'TX3', cant: 1}]);
+    ok(av.length === 1 && /TX2 se vende por caja de 4 \(pides 3\)/.test(av[0]), 'avisa si lo que pides no completa la caja (sumando clientes)');
+    const S = datos();
+    S.shipments[3].cotizItems[0].cant = 5;
+    const it = {origen: 'pedido', pedidoId: 'p4', idx: 0, codigo: 'C3'};
+    let r = C.marcarRecibido(S, '2026-12-20', it, 'fr', 3);
+    ok(r.n === 3 && S.shipments[3].cotizItems[0].compra.recibidos === 3 && !S.shipments[3].cotizItems[0].compra.recibido, 'llegaron 3 de 5: queda pendiente');
+    ok(C.armarDia(S, oferta).pendientes[0].recibidos === 3, 'y se ve cuántos llegaron');
+    r = C.marcarRecibido(S, '2026-12-20', it, 'fr', 6);
+    ok(S.shipments[3].cotizItems[0].compra.recibido && S.shipments[3].cotizItems[0].compra.sobra === 1, 'si llega de más, se anota la diferencia');
+    ok(C.marcarRecibido(S, '2026-12-20', it, 'fr', true).n === 5 && C.marcarRecibido(S, '2026-12-20', it, 'fr', false).n === 0, '«Llegó todo» y desmarcar');
+    const h = C.cantHtml('p:0', 3, 5);
+    ok(/data-cant="p:0:2"/.test(h) && /data-cant="p:0:4"/.test(h) && /<b>3\/5<\/b>/.test(h) && /Llegó todo/.test(h) && /faltan 2/.test(h), 'botones − / + / Llegó todo, con lo que falta');
+    let escrito = null;
+    const XL = {utils: {aoa_to_sheet: (a) => ({a}), book_new: () => ({}), book_append_sheet() {}}, writeFile: (wb, n) => { escrito = n; }};
+    const {C: C5} = cargar({cargarXLSX: async () => XL});
+    const filas = await C5.excelOrden({proveedor: 'SFR', items: [{codigo: 'TX1', desc: 'Uno', cant: 2, costo: 10}, {codigo: 'TX1', desc: 'Uno', cant: 1, costo: 10}, {codigo: 'TX2', desc: 'Dos', cant: 1, costo: ''}]}, new Date(2026, 11, 25, 10).getTime());
+    ok(escrito === 'OC-20261225-SFR.xlsx' && filas[5].join('|') === 'TX1|Uno|3|10|30' && filas[6].join('|') === 'TX2|Dos|1||' && filas[filas.length - 1][4] === 30, 'orden en Excel: un renglón por código, con subtotal y total');
+    ok(/✅/.test(C.cantHtml('x', 2, 2)) && /1 de más/.test(C.cantHtml('x', 3, 2)), 'completo o con sobrante');
   }
 
   bloque('Enviar: queda en el historial y se puede deshacer');
@@ -154,7 +178,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/window\._fbComprasDia = async \(mes, dia, valor\) => \{\s*if\(!\/\^\\d\{4\}-\\d\{2\}\$\/\.test/.test(nube) && /fsPatch\(`\$\{RAIZ\}\/compras\/meses\/\$\{mes\}`, \{\[dia\]: valor\}\)/.test(nube),
        'un documento por mes en panel/compras (solo administradores), y solo escribe el día que cambió');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'compras': 2,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
+    ok(/'compras': 3,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
     const li = E.leerReal('panel/pantalla/lista.js');
     ok(/Compras\.abrir\('hoy'\)/.test(li) && /aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒/.test(li) && /Compras\.abrir\('cal'\)/.test(li), '🛒 y 📅 en Proveedores');
   }
