@@ -1,7 +1,8 @@
 "use strict";
 
 const MAX_BYTES = 1500000;
-const TOPE_DIA = 300;
+const TOPE_DIA = 1000;
+const TOPE_MAX = 5000;
 const URL_VISION = "https://vision.googleapis.com/v1/images:annotate";
 const URL_TOKEN = "http://metadata.google.internal/computeMetadata/v1/" +
   "instance/service-accounts/default/token";
@@ -94,10 +95,17 @@ function textoDe(json) {
   return a ? String(a.description || "").slice(0, 4000) : "";
 }
 
-function cuota(reg, hoy) {
+function topeDe(seg) {
+  const t = Math.floor(Number(seg && seg.visionTope) || 0);
+  return t >= 100 && t <= TOPE_MAX ? t : TOPE_DIA;
+}
+
+function cuota(reg, hoy, tope) {
   const r = reg && typeof reg === "object" ? reg : {};
   const n = r.dia === hoy ? (Number(r.n) || 0) : 0;
-  return {permitido: n < TOPE_DIA, siguiente: {dia: hoy, n: n + 1}, usadas: n};
+  const max = tope || TOPE_DIA;
+  return {permitido: n < max, siguiente: {dia: hoy, n: n + 1}, usadas: n,
+    tope: max};
 }
 
 async function leer(b64, deps, documento) {
@@ -114,5 +122,6 @@ async function leer(b64, deps, documento) {
   return {ok: true, texto: textoDe(await r.json())};
 }
 
-module.exports = {MAX_BYTES, TOPE_DIA, validarImagen, limpiarCodigos, coincidir,
+module.exports = {MAX_BYTES, TOPE_DIA, TOPE_MAX, topeDe,
+  validarImagen, limpiarCodigos, coincidir,
   eans, cuerpo, textoDe, cuota, leer};

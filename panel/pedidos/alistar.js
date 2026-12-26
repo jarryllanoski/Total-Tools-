@@ -297,7 +297,7 @@
     return cv.toDataURL('image/jpeg', 0.75).split(',')[1];
   }
 
-  var MOTIVOS = {VISION_APAGADA: 'Google Cloud Vision no está activado en tu proyecto', TOPE_DIA: 'se llegó al tope de lecturas de hoy (300)', IMAGEN_GRANDE: 'la foto es muy pesada', SIN_PERMISO_NUBE: 'el servidor no tiene permiso para Vision'};
+  var MOTIVOS = {VISION_APAGADA: 'Google Cloud Vision no está activado en tu proyecto', TOPE_DIA: 'se llegó al tope de lecturas de hoy (súbelo en Configuración → 🛡 Seguridad)', IMAGEN_GRANDE: 'la foto es muy pesada', SIN_PERMISO_NUBE: 'el servidor no tiene permiso para Vision'};
 
   async function leerEtiqueta(){
     var video = _el('alsVideo');

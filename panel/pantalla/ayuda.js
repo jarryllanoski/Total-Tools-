@@ -70,6 +70,7 @@
         'En <b>📷 Contar</b> escribe la ubicación (ej. Estante A3) y luego <b>📷 Escanear</b> el código de barras, <b>🔤 Leer etiqueta</b> (Google Cloud Vision) o escribe el código o el nombre.',
         'Pon la cantidad con − / + y <b>✅ Guardar</b>. Si ya lo contaron, te dice quién y cuánto y eliges <b>➕ Sumar</b> o <b>✏️ Reemplazar</b>.',
         'Si el código <b>no está en el inventario</b>, sale en rojo y vibra; puedes anotarlo como «encontrado» para revisarlo.',
+        'En <b>📦 Productos</b>, el botón <b>📷</b> busca con la cámara: reconoce el código de barras al instante o lee el código escrito; si ve un código de barras nuevo y el código del producto en la misma etiqueta, los vincula solo.',
         '<b>📦 Productos</b>: la lista completa con filtros (contados, pendientes, sin código de barras, no están en la lista), búsqueda, cantidad, ubicación y 📎 si ya tiene código de barras. Tocar uno lo abre para contarlo.',
         '<b>📊 Resumen</b>: avance, unidades, valor en soles, por proveedor, ubicación y persona, y lo que hay que revisar. Descarga el Excel con tu mismo formato.',
         '<b>🕐 Historial</b>: cada conteo, suma y corrección con quién, cuándo, desde qué equipo y el número de antes y de después.'
@@ -94,7 +95,7 @@
       ],
       faq: [
         {q:'El link no se lee', a:'Muchos sitios no dejan leer sus links desde otra página. Ábrelo, descarga el PDF o toma una captura y súbela.'},
-        {q:'¿La foto cuesta?', a:'Usa Google Cloud Vision y cuenta en el mismo tope de 300 lecturas por día.'}
+        {q:'¿La foto cuesta?', a:'Usa Google Cloud Vision y cuenta en el mismo tope diario de lecturas (lo cambias en Configuración → 🛡 Seguridad).'}
       ]
     },
 
@@ -112,7 +113,7 @@
         'Al completar todo, <b>✅ Pasar a ALISTADO</b> (con Deshacer). Queda quién alistó, cuándo y cómo.'
       ],
       faq: [
-        {q:'¿Cuesta leer etiquetas?', a:'Google Cloud Vision es gratis hasta 1000 lecturas al mes y luego ~US$1.50 por mil. El panel pone un tope de 300 por día.'},
+        {q:'¿Cuesta leer etiquetas?', a:'Google Cloud Vision es gratis hasta 1000 lecturas al mes y luego ~US$1.50 por mil. El tope diario (1000 por defecto) lo cambias en Configuración → 🛡 Seguridad.'},
         {q:'Mi iPhone no lee códigos de barras', a:'Se carga un lector liviano la primera vez. Si aun así no puede, usa Leer etiqueta o marca a mano.'}
       ]
     },

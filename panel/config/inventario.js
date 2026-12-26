@@ -426,13 +426,22 @@
   async function abrirCam(modo){
     var ov = _el('invCam'); if(!ov) return;
     ov.classList.add('on');
-    var msg = _el('invCamMsg'); if(msg) msg.textContent = modo === 'etiqueta' ? 'Apunta al código escrito (ej. TPBXS101) y toca «Leer»' : modo === 'vincular' ? 'Apunta al código de barras de ' + (_v.sel ? _v.sel.c : 'este producto') : 'Apunta al código de barras';
+    var msg = _el('invCamMsg'); if(msg) msg.textContent = modo === 'buscar' ? '📷 Buscando código de barras o código escrito…' : modo === 'etiqueta' ? 'Apunta al código escrito (ej. TPBXS101) y toca «Leer»' : modo === 'vincular' ? 'Apunta al código de barras de ' + (_v.sel ? _v.sel.c : 'este producto') : 'Apunta al código de barras';
     _el('invLeer').style.display = modo === 'etiqueta' ? '' : 'none';
+    _el('invLeer').textContent = modo === 'buscar' ? '🔤 Leer con Google' : '🔤 Leer';
+    var gu = _el('invGuia'); if(gu) gu.style.display = modo === 'buscar' ? '' : 'none';
+    var lt = _el('invLinterna'); if(lt) lt.style.display = 'none';
     try{
       var st = await global.navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
       var v = _el('invVideo'); v.srcObject = st; await v.play();
-      _v.cam = {st: st, modo: modo};
-      if(modo === 'barras' || modo === 'vincular') _bucle();
+      _v.cam = {st: st, modo: modo, vistos: {}, inicio: Date.now()};
+      _linterna(st);
+      if(modo === 'barras' || modo === 'vincular' || modo === 'buscar') _bucle();
+      if(modo === 'buscar'){
+        var cam = _v.cam;
+        setTimeout(function(){ if(_v.cam === cam) _ocrBucle(cam); }, 1500);
+        setTimeout(function(){ if(_v.cam === cam){ _el('invLeer').style.display = ''; _camMsg('¿No lo encuentra? Acércate al código o usa «Leer con Google»'); } }, 5000);
+      }
     }catch(e){ cerrarCam(); _aviso('error', '⚠️ No se pudo abrir la cámara: revisa el permiso'); }
   }
 
@@ -443,10 +452,15 @@
     var zx = null;
     if(!det){ try{ var Z = await _cargarZxing(); zx = new Z.BrowserMultiFormatReader(); }catch(e){ if(_el('invCamMsg')) _el('invCamMsg').textContent = 'Este equipo no lee códigos de barras: usa «Leer etiqueta» o busca el código'; return; } }
     var paso = async function(){
-      if(!_v.cam || (_v.cam.modo !== 'barras' && _v.cam.modo !== 'vincular')) return;
+      if(!_v.cam || (_v.cam.modo !== 'barras' && _v.cam.modo !== 'vincular' && _v.cam.modo !== 'buscar')) return;
       try{
-        if(det){ var r = await det.detect(v); if(r && r[0] && r[0].rawValue) return alEscanear(String(r[0].rawValue)); }
-        else { var c = global.document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); var res = zx.decodeFromCanvas ? zx.decodeFromCanvas(c) : null; if(res && res.text) return alEscanear(String(res.text)); }
+        var leido = '';
+        if(det){ var r = await det.detect(v); if(r && r[0] && r[0].rawValue) leido = String(r[0].rawValue); }
+        else { var c = global.document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); var res = zx.decodeFromCanvas ? zx.decodeFromCanvas(c) : null; if(res && res.text) leido = String(res.text); }
+        if(leido){
+          if(_v.cam && _v.cam.modo === 'buscar'){ if(await buscarPorEan(leido)) return; }
+          else return alEscanear(leido);
+        }
       }catch(e){}
       setTimeout(paso, 250);
     };
@@ -462,8 +476,14 @@
     var msg = _el('invCamMsg'); if(msg) msg.textContent = '⏳ Leyendo…';
     if(!global.Shalom || !global.Shalom.leerEtiqueta){ if(msg) msg.textContent = 'Sin conexión con el servidor'; return; }
     var r = await global.Shalom.leerEtiqueta(b64, []).catch(function(){ return null; });
-    if(!r || !r.ok){ if(msg) msg.textContent = r && r.motivo === 'VISION_APAGADA' ? 'Google Cloud Vision no está activado' : r && r.motivo === 'TOPE_DIA' ? 'Se llegó al tope de lecturas de hoy' : 'No se pudo leer: acércate y prueba otra vez'; return; }
+    if(!r || !r.ok){ if(msg) msg.textContent = r && r.motivo === 'VISION_APAGADA' ? 'Google Cloud Vision no está activado' : r && r.motivo === 'TOPE_DIA' ? 'Se llegó al tope de lecturas de hoy: súbelo en Configuración → 🛡 Seguridad' : 'No se pudo leer: acércate y prueba otra vez'; return; }
     var m = resolverTexto(r.texto || '', _v.ind);
+    if(_v.cam && _v.cam.modo === 'buscar'){
+      if(m) return encontrado(m.it, 'google', m.exacto, r.eans && r.eans[0]);
+      var tk = (String(r.texto || '').toUpperCase().match(/[A-Z]{2,7}[0-9][A-Z0-9]{2,}/) || [])[0];
+      _vibrar([200, 80, 200]);
+      return _camMsg(tk ? '⛔ ' + tk + ' no está en el inventario' : 'No encontré un código: acércate y prueba otra vez');
+    }
     cerrarCam();
     if(!m){
       var tok = (String(r.texto || '').toUpperCase().match(/[A-Z]{2,7}[0-9][A-Z0-9]{2,}/) || [])[0];
@@ -473,6 +493,91 @@
     elegir(m.it);
     var pv = r.eans && r.eans[0] ? planVincular(r.eans[0], m.it.c, _v.eans || {}) : null;
     if(pv && pv.ok && pv.tipo === 'nuevo' && m.exacto){ _v.cam = {modo: 'vincular'}; vincular(pv.ean); }
+  }
+
+  function _camMsg(t){ var m = _el('invCamMsg'); if(m) m.textContent = t; }
+
+  function _linterna(st){
+    var b = _el('invLinterna'); if(!b) return;
+    try{
+      var tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if(!caps.torch) return;
+      var on = false;
+      b.style.display = '';
+      b.onclick = function(){ on = !on; tr.applyConstraints({advanced: [{torch: on}]}).catch(function(){}); b.setAttribute('aria-pressed', String(on)); };
+    }catch(e){}
+  }
+
+  function _bip(){
+    try{
+      var C = global.AudioContext || global.webkitAudioContext; if(!C) return;
+      var a = _v.audio || (_v.audio = new C()), o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  async function buscarPorEan(ean){
+    var cam = _v.cam;
+    if(!cam || cam.vistos[ean]) return false;
+    cam.vistos[ean] = 1;
+    if(!_v.eans || !_v.eans['e' + ean]) _v.eans = global._fbEanLeer ? await global._fbEanLeer().catch(function(){ return _v.eans || {}; }) : (_v.eans || {});
+    var cod = _v.eans['e' + ean];
+    if(cod){
+      var it = _v.ind.exacto[clave(cod)];
+      if(it){ encontrado(it, 'barras', true); return true; }
+      _vibrar([200, 80, 200]);
+      _camMsg('⛔ Ese código de barras es de ' + cod + ', que no está en el inventario');
+      return false;
+    }
+    if(/^\d{8,14}$/.test(ean)){ cam.eanNuevo = ean; _camMsg('📎 Código de barras nuevo: apunta ahora al código escrito del producto para reconocerlo (y se vinculará solo)'); }
+    return false;
+  }
+
+  async function _ocrBucle(cam){
+    if(typeof global._getTessWorker !== 'function') return _camMsg('Este equipo no lee texto: usa «Leer con Google»');
+    var w;
+    try{ _camMsg('🔤 Leyendo el código escrito…'); w = await global._getTessWorker(); }catch(e){ if(_v.cam === cam) _camMsg('No se pudo cargar el lector de texto: usa «Leer con Google»'); return; }
+    var v = _el('invVideo'), previo = '', fueraPrevio = '';
+    while(_v.cam === cam){
+      try{
+        if(v.videoWidth){
+          var cw = Math.round(v.videoWidth * 0.8), ch = Math.round(v.videoHeight * 0.4), esc = Math.min(2, 1400 / cw);
+          var c = global.document.createElement('canvas'); c.width = Math.round(cw * esc); c.height = Math.round(ch * esc);
+          c.getContext('2d').drawImage(v, (v.videoWidth - cw) / 2, (v.videoHeight - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+          var res = await w.recognize(c), texto = (res && res.data && res.data.text) || '';
+          if(_v.cam !== cam) return;
+          var m = resolverTexto(texto, _v.ind);
+          if(m && (m.exacto || clave(m.it.c) === previo)) return encontrado(m.it, 'texto', m.exacto);
+          previo = m ? clave(m.it.c) : '';
+          var tk = (texto.toUpperCase().match(/\b[A-Z]{2,7}[0-9][A-Z0-9]{3,}\b/) || [])[0];
+          if(!m && tk){ if(tk === fueraPrevio) _camMsg('⛔ ' + tk + ' no está en el inventario (sigo buscando)'); fueraPrevio = tk; }
+        }
+      }catch(e){}
+      await new Promise(function(ok){ setTimeout(ok, 700); });
+    }
+  }
+
+  async function encontrado(it, via, exacto, eanLeido){
+    var cam = _v.cam, ean = eanLeido || (cam && cam.eanNuevo);
+    cerrarCam();
+    _vibrar(60); _bip();
+    var extra = '';
+    if(ean && exacto && via !== 'barras'){
+      var pl = planVincular(ean, it.c, _v.eans || {});
+      if(pl.ok && pl.tipo === 'nuevo' && global._fbEanGuardar){
+        try{
+          await global._fbEanGuardar(pl.ean, it.c);
+          _v.eans = _v.eans || {}; _v.eans['e' + pl.ean] = it.c;
+          if(_api().invMov) _api().invMov({c: it.c, a: 'barras', antes: 0, despues: 0, ubic: pl.ean, u: _quien(), t: Date.now(), dev: _dev()}).catch(function(){});
+          extra = ' · 📎 código de barras ' + pl.ean + ' vinculado: la próxima vez es al instante';
+        }catch(e){}
+      }
+    }
+    _v.tab = 'productos'; _v.filtro = 'todos'; _v.qLista = it.c; _v.pagLista = 1;
+    _v.avisoLista = (via === 'barras' ? '📷 ' : via === 'google' ? '🔤 ' : '🔤 ') + it.c + (exacto === false ? ' (revisa que sea el correcto)' : '') + extra;
+    pintar();
+    return true;
   }
 
   function cerrarCam(){
@@ -555,7 +660,8 @@
     }).join('');
     _v.filasLista = r.filas;
     return '<div class="inv-fils" role="group" aria-label="Filtrar productos">' + chips + '</div>' +
-      '<input id="invQLista" class="inv-in" placeholder="Buscar en la lista (código, nombre o ubicación)" value="' + _esc(_v.qLista || '') + '" aria-label="Buscar en la lista">' +
+      '<div class="inv-buscam"><input id="invQLista" class="inv-in" placeholder="Buscar en la lista (código, nombre o ubicación)" value="' + _esc(_v.qLista || '') + '" aria-label="Buscar en la lista"><button type="button" class="inv-b pri" data-camprod aria-label="Buscar con la cámara" title="Buscar con la cámara (código de barras o código escrito)">📷</button></div>' +
+      (_v.avisoLista ? '<div class="inv-aviso ok" role="status">' + _esc(_v.avisoLista) + '</div>' : '') +
       '<div class="inv-res-n">' + r.total + ' producto' + (r.total === 1 ? '' : 's') + (r.total > r.filas.length ? ' · mostrando ' + r.filas.length : '') + '</div>' +
       '<div class="inv-prod-cab" aria-hidden="true"><span>Código / producto</span><span>Cant. / ubicación</span><span>📎</span></div>' +
       (filas || '<div class="inv-vacio">Nada con ese filtro.</div>') +
@@ -608,7 +714,7 @@
     XLSX.writeFile(wb, 'INVENTARIO_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.xlsx');
   }
 
-  var ESTILOS = '.inv-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.inv-hoja.on{display:flex}.inv-cuerpo{width:min(640px,100vw);height:94vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 20px;border:1px solid var(--borde-fuerte);box-sizing:border-box}.inv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.inv-cab h3{margin:0;font-size:16px}.inv-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:10px}.inv-tab{padding:4px 2px;min-height:48px;line-height:1.25;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.inv-tab[aria-selected="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box;margin:4px 0}.inv-lbl{display:block;font-size:12px;color:var(--text2)}.inv-acc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.inv-b{flex:1;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.inv-b.pri{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-aviso{font-size:14px;font-weight:700;padding:0;margin:6px 0;border-radius:10px}.inv-aviso.ok,.inv-aviso.error,.inv-aviso.info{padding:10px 12px}.inv-aviso.ok{background:color-mix(in srgb,var(--green) 16%,transparent)}.inv-aviso.error{background:color-mix(in srgb,var(--peligro) 18%,transparent);border:1px solid var(--peligro)}.inv-aviso.info{background:color-mix(in srgb,var(--accion) 14%,transparent)}.inv-res{border-bottom:1px solid var(--borde)}.inv-res button{width:100%;text-align:left;min-height:44px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 4px;cursor:pointer}.inv-res small{display:block;color:var(--text2);font-size:11px}.inv-card{border:1px solid var(--borde-fuerte);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:4px}.inv-card small{color:var(--text2);font-size:12px}.inv-cod{font-size:20px;font-weight:800}.inv-fuera{border-color:var(--peligro)}.inv-ya{font-size:13px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 16%,transparent)}.inv-cant{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}.inv-num{text-align:center;font-size:22px;font-weight:800}.inv-hist{border-top:1px solid var(--borde);margin-top:6px;padding-top:4px}.inv-mov{display:grid;gap:1px;padding:6px 0;border-bottom:1px solid var(--borde);font-size:13px}.inv-mov small{color:var(--text2);font-size:11px}.inv-ean{font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--borde)}.inv-ean.nudge{border-style:dashed;border-color:var(--accion)}.inv-mini{min-width:28px;min-height:28px;border-radius:7px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-fils{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:4px}.inv-fil{flex:0 0 auto;min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.inv-fil[aria-pressed="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-res-n{font-size:12px;color:var(--text2);margin:4px 0}.inv-prod-cab,.inv-prod{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center}.inv-prod-cab{font-size:11px;color:var(--text2);padding:4px 2px;border-bottom:1px solid var(--borde)}.inv-prod{width:100%;text-align:left;min-height:48px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 2px;cursor:pointer}.inv-prod small{display:block;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-prod-a{min-width:0}.inv-prod-b{text-align:right}.inv-prod-c{text-align:center}.inv-cola{font-size:12px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 14%,transparent);margin-top:8px}.inv-vacio{font-size:13px;color:var(--text2);padding:12px 0}.inv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.inv-kpis div{border:1px solid var(--borde-fuerte);border-radius:12px;padding:8px;text-align:center}.inv-kpis b{display:block;font-size:20px}.inv-kpis small{font-size:11px;color:var(--text2)}.inv-barra{display:block;height:8px;border-radius:99px;background:var(--borde);overflow:hidden}.inv-barra i{display:block;height:100%;background:var(--accion)}.inv-barra.grande{height:12px;margin:10px 0}.inv-valor{font-size:14px;margin:6px 0}.inv-sec{font-size:12px;font-weight:700;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2)}.inv-fila{display:grid;grid-template-columns:minmax(0,1fr) 30% auto;gap:8px;align-items:center;font-size:13px;padding:4px 0}.inv-fila span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}.inv-chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--borde-fuerte)}.inv-nota{display:block;color:var(--text2);font-size:11px;margin-top:8px}.inv-subir{width:100%;box-sizing:border-box}.inv-cam{position:fixed;inset:0;z-index:9995;background:var(--negro);display:none;flex-direction:column}.inv-cam.on{display:flex}.inv-cam video{flex:1;width:100%;object-fit:cover;min-height:0}.inv-cam-pie{padding:12px;display:grid;gap:8px;background:var(--superficie);color:var(--texto)}';
+  var ESTILOS = '.inv-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.inv-hoja.on{display:flex}.inv-cuerpo{width:min(640px,100vw);height:94vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 20px;border:1px solid var(--borde-fuerte);box-sizing:border-box}.inv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.inv-cab h3{margin:0;font-size:16px}.inv-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:10px}.inv-tab{padding:4px 2px;min-height:48px;line-height:1.25;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.inv-tab[aria-selected="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box;margin:4px 0}.inv-lbl{display:block;font-size:12px;color:var(--text2)}.inv-acc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.inv-b{flex:1;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.inv-b.pri{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-aviso{font-size:14px;font-weight:700;padding:0;margin:6px 0;border-radius:10px}.inv-aviso.ok,.inv-aviso.error,.inv-aviso.info{padding:10px 12px}.inv-aviso.ok{background:color-mix(in srgb,var(--green) 16%,transparent)}.inv-aviso.error{background:color-mix(in srgb,var(--peligro) 18%,transparent);border:1px solid var(--peligro)}.inv-aviso.info{background:color-mix(in srgb,var(--accion) 14%,transparent)}.inv-res{border-bottom:1px solid var(--borde)}.inv-res button{width:100%;text-align:left;min-height:44px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 4px;cursor:pointer}.inv-res small{display:block;color:var(--text2);font-size:11px}.inv-card{border:1px solid var(--borde-fuerte);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:4px}.inv-card small{color:var(--text2);font-size:12px}.inv-cod{font-size:20px;font-weight:800}.inv-fuera{border-color:var(--peligro)}.inv-ya{font-size:13px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 16%,transparent)}.inv-cant{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}.inv-num{text-align:center;font-size:22px;font-weight:800}.inv-hist{border-top:1px solid var(--borde);margin-top:6px;padding-top:4px}.inv-mov{display:grid;gap:1px;padding:6px 0;border-bottom:1px solid var(--borde);font-size:13px}.inv-mov small{color:var(--text2);font-size:11px}.inv-ean{font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--borde)}.inv-ean.nudge{border-style:dashed;border-color:var(--accion)}.inv-mini{min-width:28px;min-height:28px;border-radius:7px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-fils{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:4px}.inv-fil{flex:0 0 auto;min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.inv-fil[aria-pressed="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-res-n{font-size:12px;color:var(--text2);margin:4px 0}.inv-prod-cab,.inv-prod{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center}.inv-prod-cab{font-size:11px;color:var(--text2);padding:4px 2px;border-bottom:1px solid var(--borde)}.inv-prod{width:100%;text-align:left;min-height:48px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 2px;cursor:pointer}.inv-prod small{display:block;font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-prod-a{min-width:0}.inv-prod-b{text-align:right}.inv-prod-c{text-align:center}.inv-cola{font-size:12px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 14%,transparent);margin-top:8px}.inv-vacio{font-size:13px;color:var(--text2);padding:12px 0}.inv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.inv-kpis div{border:1px solid var(--borde-fuerte);border-radius:12px;padding:8px;text-align:center}.inv-kpis b{display:block;font-size:20px}.inv-kpis small{font-size:11px;color:var(--text2)}.inv-barra{display:block;height:8px;border-radius:99px;background:var(--borde);overflow:hidden}.inv-barra i{display:block;height:100%;background:var(--accion)}.inv-barra.grande{height:12px;margin:10px 0}.inv-valor{font-size:14px;margin:6px 0}.inv-sec{font-size:12px;font-weight:700;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2)}.inv-fila{display:grid;grid-template-columns:minmax(0,1fr) 30% auto;gap:8px;align-items:center;font-size:13px;padding:4px 0}.inv-fila span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}.inv-chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--borde-fuerte)}.inv-nota{display:block;color:var(--text2);font-size:11px;margin-top:8px}.inv-subir{width:100%;box-sizing:border-box}.inv-cam{position:fixed;inset:0;z-index:9995;background:var(--negro);display:none;flex-direction:column}.inv-cam.on{display:flex}.inv-vid{position:relative;flex:1;min-height:0;display:flex}.inv-cam video{flex:1;width:100%;object-fit:cover;min-height:0}.inv-guia{position:absolute;left:10%;right:10%;top:30%;height:40%;border:3px solid var(--blanco);border-radius:14px;box-shadow:0 0 0 999px color-mix(in srgb,var(--negro) 35%,transparent);display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.inv-guia span{background:var(--negro);color:var(--blanco);font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-bottom:-12px}.inv-linterna{position:absolute;top:12px;right:12px;min-width:48px;min-height:48px;border-radius:50%;border:none;background:var(--superficie);color:var(--texto);font-size:20px;cursor:pointer}.inv-linterna[aria-pressed="true"]{background:var(--accion);color:var(--sobre-accion)}.inv-buscam{display:grid;grid-template-columns:1fr 52px;gap:6px;align-items:center}.inv-buscam .inv-b{min-height:44px;margin:4px 0}.inv-cam-pie{padding:12px;display:grid;gap:8px;background:var(--superficie);color:var(--texto)}';
 
   function _hoja(){
     var h = _el('invHoja'); if(h) return h;
@@ -619,7 +725,7 @@
     h.innerHTML = '<div class="inv-cuerpo"><div class="inv-cab"><h3>📋 Inventario</h3><button type="button" class="inv-x" data-cerrar aria-label="Cerrar" title="Cerrar">✕</button></div>' +
       '<div class="inv-tabs" role="tablist"><button type="button" class="inv-tab" role="tab" data-tab="contar">📷<br>Contar</button><button type="button" class="inv-tab" role="tab" data-tab="productos">📦<br>Productos</button><button type="button" class="inv-tab" role="tab" data-tab="resumen">📊<br>Resumen</button><button type="button" class="inv-tab" role="tab" data-tab="movs">🕐<br>Historial</button><button type="button" class="inv-tab" role="tab" data-tab="lista">⚙️<br>Ajustes</button></div>' +
       '<div id="invCont"></div></div>' +
-      '<div id="invCam" class="inv-cam" role="dialog" aria-label="Cámara"><video id="invVideo" playsinline muted></video><div class="inv-cam-pie"><div id="invCamMsg"></div><div class="inv-acc"><button type="button" class="inv-b pri" id="invLeer">🔤 Leer</button><button type="button" class="inv-b" data-camcerrar>Cerrar</button></div></div></div>';
+      '<div id="invCam" class="inv-cam" role="dialog" aria-label="Cámara"><div class="inv-vid"><video id="invVideo" playsinline muted></video><div id="invGuia" class="inv-guia" aria-hidden="true"><span>Pon el código aquí</span></div><button type="button" id="invLinterna" class="inv-linterna" aria-label="Linterna" title="Linterna" aria-pressed="false">💡</button></div><div class="inv-cam-pie"><div id="invCamMsg"></div><div class="inv-acc"><button type="button" class="inv-b pri" id="invLeer">🔤 Leer</button><button type="button" class="inv-b" data-camcerrar>Cerrar</button></div></div></div>';
     global.document.body.appendChild(h);
     h.addEventListener('click', function(e){
       var b = e.target.closest('button'); if(!b) return;
@@ -634,6 +740,8 @@
       if(b.hasAttribute('data-elegir')){ var it = _v.resultados[Number(b.getAttribute('data-elegir'))]; if(it){ if(_v.eanNuevo) aprenderEan(it); elegir(it); } return; }
       if(b.hasAttribute('data-fuera')){ var t = _txt((_el('invFueraCod') || {}).value, 60).toUpperCase(); if(!t){ _aviso('error', 'Escribe el código o una descripción'); return; } _v.fuera = undefined; elegir({c: t, n: 'Encontrado, no estaba en el inventario', p: '', costo: '', u: '', fuera: true}); return; }
       if(b.hasAttribute('data-vincular')) return abrirCam('vincular');
+      if(b.hasAttribute('data-camprod')){ _v.avisoLista = ''; return abrirCam('buscar'); }
+      if(b.hasAttribute('data-filtro') || b.hasAttribute('data-tab')) _v.avisoLista = '';
       if(b.hasAttribute('data-eanmano')){ _v.cam = {modo: 'vincular'}; return vincular((_el('invEanMano') || {}).value); }
       if(b.hasAttribute('data-excel')) return descargarExcel().catch(function(){ _toast('⚠️ No se pudo armar el Excel'); });
       if(b.hasAttribute('data-movs')) return _cargarMovs();
@@ -696,5 +804,5 @@
   function cerrar(){ cerrarCam(); var h = _el('invHoja'); if(h) h.classList.remove('on'); clearInterval(_v.timer); }
 
   global.Inventario = {abrir: abrir, cerrar: cerrar, clave: clave, leerExcel: leerExcel, aTexto: aTexto, deTexto: deTexto, indice: indice, buscar: buscar, resolverTexto: resolverTexto, validar: validar, aplicar: aplicar,
-    nuevoConteo: nuevoConteo, listar: listar, eansDe: eansDe, planVincular: planVincular, conBarras: conBarras, vincular: vincular, resumen: resumen, filasExcel: filasExcel, alEscanear: alEscanear, cargar: cargar, sincronizar: sincronizar, subirCola: subirCola, _v: _v};
+    nuevoConteo: nuevoConteo, listar: listar, encontrado: encontrado, buscarPorEan: buscarPorEan, eansDe: eansDe, planVincular: planVincular, conBarras: conBarras, vincular: vincular, resumen: resumen, filasExcel: filasExcel, alEscanear: alEscanear, cargar: cargar, sincronizar: sincronizar, subirCola: subirCola, _v: _v};
 })(window);

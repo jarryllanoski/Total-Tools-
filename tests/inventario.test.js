@@ -115,6 +115,33 @@ module.exports = async ({bloque, ok}) => {
     ok(/data-tab="productos">📦<br>Productos/.test(inv) && /data-prod="' \+ i \+ '"/.test(inv), 'pestaña 📦 Productos; tocar una fila lo abre para contar');
   }
 
+  bloque('Inventario: buscar con la cámara (en Productos)');
+  {
+    const inv = E.leerReal('panel/config/inventario.js');
+    ok(/data-camprod aria-label="Buscar con la cámara"/.test(inv) && (inv.match(/data-camprod/g) || []).length >= 2 && !/data-cam="buscar"/.test(inv), 'botón 📷 al lado del buscador de Productos (Contar queda igual)');
+    ok(/if\(modo === 'barras' \|\| modo === 'vincular' \|\| modo === 'buscar'\) _bucle\(\);/.test(inv) && /setTimeout\(function\(\)\{ if\(_v\.cam === cam\) _ocrBucle\(cam\); \}, 1500\)/.test(inv), 'código de barras al instante y, si no aparece, lee el código escrito en el mismo celular (gratis)');
+    ok(/setTimeout\(function\(\)\{ if\(_v\.cam === cam\)\{ _el\('invLeer'\)\.style\.display = ''; _camMsg\('¿No lo encuentra\?/.test(inv), 'a los 5 s ofrece «Leer con Google» (no gasta lecturas solo)');
+    ok(/if\(m && \(m\.exacto \|\| clave\(m\.it\.c\) === previo\)\) return encontrado\(m\.it, 'texto', m\.exacto\);/.test(inv), 'con letras dudosas espera a leer lo mismo dos veces antes de darlo por bueno');
+    const cuerpo = (inv.match(/async function encontrado[\s\S]*?\n  \}/) || [''])[0];
+    ok(/if\(ean && exacto && via !== 'barras'\)/.test(cuerpo) && /pl\.tipo === 'nuevo'/.test(cuerpo) && /_v\.qLista = it\.c/.test(cuerpo), 'al reconocer: deja la lista en ese producto y, si vio un código de barras nuevo en la misma etiqueta, lo vincula solo');
+    ok(/_vibrar\(60\); _bip\(\);/.test(cuerpo) && /id="invLinterna"/.test(inv) && /id="invGuia"/.test(inv), 'vibra y suena al encontrar; recuadro guía y linterna');
+    ok(/⛔ Ese código de barras es de ' \+ cod \+ ', que no está en el inventario/.test(inv) && /no está en el inventario \(sigo buscando\)/.test(inv), '⛔ avisa si lo que ve no está en el inventario y sigue buscando');
+  }
+
+  bloque('Google Cloud Vision: tope por día configurable');
+  {
+    const V = require('../functions/visionEtiqueta.js');
+    ok(V.topeDe(null) === 1000 && V.topeDe({visionTope: 2500}) === 2500 && V.topeDe({visionTope: 50}) === 1000 && V.topeDe({visionTope: 99999}) === 1000, 'por defecto 1000 al día; se puede subir hasta 5000 (valores raros se ignoran)');
+    ok(V.cuota({dia: 'd', n: 1500}, 'd', 2000).permitido && !V.cuota({dia: 'd', n: 2000}, 'd', 2000).permitido, 'respeta el tope que elijas');
+    ok(/visionEtiqueta\.topeDe\(sg\.exists \? sg\.data\(\) : null\)/.test(E.leer('functions/index.js')), 'el servidor lee tu tope en la misma operación que cuenta la lectura');
+    const w = {document: {getElementById: () => null}, localStorage: {getItem: () => ''}};
+    vm.runInNewContext(E.leerReal('panel/config/seguridad.js'), {window: w, Date});
+    const S = w.Seguridad;
+    ok(S.topeVision('3000') === 3000 && S.topeVision('20') === 0 && S.topeVision('x') === 0, 'en 🛡 Seguridad solo acepta topes entre 100 y 5000');
+    const h = S.html(S.normalizar({visionTope: 2000}));
+    ok(/id="segTope"[^>]*value="2000"/.test(h) && /S\/ 5\.60 por cada 1000/.test(h) && /data-tope>Guardar/.test(h), 'muestra lecturas de hoy, el tope y el costo aproximado');
+  }
+
   bloque('Inventario: nube, auditoría y entrada');
   {
     const inv = E.leerReal('panel/config/inventario.js');

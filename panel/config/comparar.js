@@ -307,7 +307,7 @@
       else if(tipo === 'foto'){
         if(!global.Shalom || !global.Shalom.leerEtiqueta) throw new Error('Sin conexión con el servidor');
         var rv = await global.Shalom.leerEtiqueta(await _foto(dato), cods, 'documento');
-        if(!rv || !rv.ok) throw new Error(rv && rv.motivo === 'VISION_APAGADA' ? 'Google Cloud Vision no está activado' : rv && rv.motivo === 'TOPE_DIA' ? 'Se llegó al tope de lecturas de hoy' : 'No se pudo leer la foto');
+        if(!rv || !rv.ok) throw new Error(rv && rv.motivo === 'VISION_APAGADA' ? 'Google Cloud Vision no está activado' : rv && rv.motivo === 'TOPE_DIA' ? 'Se llegó al tope de lecturas de hoy: súbelo en Configuración → 🛡 Seguridad' : 'No se pudo leer la foto');
         texto = rv.texto || '';
       }
       var mapa = leerRespuesta(texto, cods);

@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   if(window.Ayuda) return;
-  var VERSION = 27;
+  var VERSION = 28;
   var cola = [];
   var cargando = null;
   window._ayudaCola = cola;

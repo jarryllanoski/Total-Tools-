@@ -2764,7 +2764,9 @@ exports.shalomPuerta = onRequest(
           const refV = db.doc("panel/vision");
           const cuotaV = await db.runTransaction(async (tx) => {
             const sv = await tx.get(refV);
-            const c = visionEtiqueta.cuota(sv.exists ? sv.data() : null, hoyV);
+            const sg = await tx.get(db.doc("panel/seguridad"));
+            const c = visionEtiqueta.cuota(sv.exists ? sv.data() : null, hoyV,
+                visionEtiqueta.topeDe(sg.exists ? sg.data() : null));
             if (c.permitido) tx.set(refV, c.siguiente);
             return c;
           });

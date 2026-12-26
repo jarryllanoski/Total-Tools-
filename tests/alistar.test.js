@@ -89,7 +89,7 @@ module.exports = async ({bloque, ok}) => {
     ok(V.coincidir('TPAXR201', ['TPBXS101']) === null, 'pero con 3 letras distintas de verdad, no lo da por bueno');
     ok(V.coincidir('TFBLI20011', ['TPBXS101']) === null && V.coincidir('', ['X']) === null, 'si no es de este pedido, no inventa');
     ok(V.eans(txt).join() === '6932584806669', 'saca el código de barras del texto para aprenderlo');
-    ok(V.cuota({dia: '2026-12-26', n: 300}, '2026-12-26').permitido === false && V.cuota({dia: '2026-12-25', n: 300}, '2026-12-26').permitido === true, 'tope de 300 lecturas por día (controla el costo)');
+    ok(V.cuota({dia: '2026-12-26', n: 1000}, '2026-12-26').permitido === false && V.cuota({dia: '2026-12-25', n: 1000}, '2026-12-26').permitido === true, 'tope de lecturas por día (1000 por defecto, controla el costo)');
     ok(V.textoDe({responses: [{fullTextAnnotation: {text: 'ABC'}}]}) === 'ABC' && V.textoDe({}) === '', 'lee la respuesta de Vision');
     let pedido = null;
     const r = await V.leer('QUJD', {fetch: async (u, op) => { if (/metadata/.test(u)) return {ok: true, json: async () => ({access_token: 'tok'})}; pedido = op; return {ok: true, status: 200, json: async () => ({responses: [{fullTextAnnotation: {text: 'TPBXS101'}}]})}; }});
@@ -97,7 +97,7 @@ module.exports = async ({bloque, ok}) => {
     const r2 = await V.leer('QUJD', {fetch: async (u) => (/metadata/.test(u) ? {ok: true, json: async () => ({access_token: 't'})} : {ok: false, status: 403})});
     ok(r2.motivo === 'VISION_APAGADA', 'si Vision no está activado, lo dice claro');
     const idx = E.leer('functions/index.js');
-    ok(/if \(paso\.orquestar === "leerEtiqueta"\)/.test(idx) && /visionEtiqueta\.cuota\(sv\.exists \? sv\.data\(\) : null, hoyV\)/.test(idx) && /leerEtiqueta: true/.test(E.leer('functions/shalomPuerta.js')),
+    ok(/if \(paso\.orquestar === "leerEtiqueta"\)/.test(idx) && /visionEtiqueta\.cuota\(sv\.exists \? sv\.data\(\) : null, hoyV,/.test(idx) && /leerEtiqueta: true/.test(E.leer('functions/shalomPuerta.js')),
        'pasa por la puerta de administradores y cuenta la cuota en una transacción');
   }
 

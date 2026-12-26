@@ -16,7 +16,7 @@
 5. **Alistar** (`panel/pedidos/alistar.js`): por pedido o por producto; toque,
    código de barras (BarcodeDetector o ZXing) o etiqueta con Google Cloud
    Vision (`functions/visionEtiqueta.js`, vía `shalomPuerta` op
-   `leerEtiqueta`, solo administradores, tope 300/día en `panel/vision`).
+   `leerEtiqueta`, solo administradores, tope diario en `panel/vision`, 1000 por defecto o `panel/seguridad.visionTope` (100–5000)).
    Códigos de barras aprendidos en `panel/ean` (un campo `e<ean>` por código).
    Falta/Dañado borra `compra` y vuelve al Pedido del día.
 6. **Cotizaciones** (`panel/config/comparar.js`, módulo `comparar`): por cada
