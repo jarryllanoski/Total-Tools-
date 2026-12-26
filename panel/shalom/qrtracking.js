@@ -229,10 +229,7 @@ QRTracking.patchTrackingBlock = function(){
     var guia = s.trackingOrderNumber || s.shalomGuia || '';
     if(!guia) return html;
     var qrBtn = '<button class="trk-btn-qr-hdr" onclick="QRTracking.abrir(\''+escJs(guia)+'\')" title="Ver QR de seguimiento">📷 QR</button>';
-    html = html.replace(
-      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>',
-      '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>' + qrBtn
-    );
+    html = html.replace('<i class="trk-qr"></i>', qrBtn);
     return html;
   };
 };

@@ -165,9 +165,9 @@ module.exports = async ({bloque, ok}) => {
     const r = await V.detalle('101035310', 'PMC7');
     ok(r.g === '101035310' && /<dt>estado<\/dt><dd>&lt;script&gt;<\/dd>/.test(els.trkDetalleShalom.innerHTML), 'el detalle se muestra escapado');
     ok(/no encontró/.test(V.detalleHtml({ok: false, motivo: 'NO_ENCONTRADO'})), 'guía sin detalle');
-    const tk = E.leerReal('panel/shalom/tracking.js');
-    ok(/var conDetalle = \/\^\(\?:\[0-9\]\{8\}\|1\[0-9\]\{8\}\)\$\/\.test\(dGuia\) && \/\^\[A-Z0-9\]\{4,8\}\$\/\.test\(dCod\)/.test(tk) &&
-       /AvisosEstado\.detalle\(/.test(tk), 'en el historial de la guía, el botón solo con guía y código válidos (no se mete texto raro en el onclick)');
+    const tk = E.leerReal('panel/pedidos/historial.js');
+    ok(/var det = \/\^\(\?:\[0-9\]\{8\}\|1\[0-9\]\{8\}\)\$\/\.test\(guia\) && \/\^\[A-Z0-9\]\{4,8\}\$\/\.test\(cod\);/.test(tk) &&
+       /global\.AvisosEstado\.detalle\(g, c\)/.test(tk) && !/onclick="/.test(tk), 'en el historial de la guía, el botón solo con guía y código válidos (no se mete texto raro en el onclick)');
     const html = E.leerReal('index.html');
     ok(/id="btnRevisarAvisos"/.test(html) && /id="btnHistorialShalom"/.test(html), 'botones en Configuración → Shalom');
     const sh = E.leerReal('panel/shalom/shalom.js');

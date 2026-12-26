@@ -139,7 +139,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const est = E.leerReal('panel/datos/estado.js');
     const ctx = {window: {}};
-    vm.runInNewContext(est.slice(est.indexOf('function _fechasEstado'), est.indexOf('window._fechasEstado')) + ';this.f=_fechasEstado;', ctx);
+    vm.runInNewContext(est.slice(est.indexOf('function _histAgregar'), est.indexOf('window._fechasEstado')) + ';this.f=_fechasEstado;', Object.assign(ctx, {localStorage: {getItem: () => 'ana@x.com'}}));
     const s = {status: 'EN PROCESO'};
     ok(ctx.f(s, 1) === false && s.fechas.u === 'EN PROCESO' && !s.fechas['EN PROCESO'], '⚠️ un pedido viejo no recibe fecha falsa: solo se anota su estado actual');
     s.status = 'ENVIADO';

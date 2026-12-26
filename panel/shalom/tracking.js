@@ -329,12 +329,12 @@ function _injectCSS() {
   s.textContent = [
     '.trk-block{background:color-mix(in srgb,var(--blue) 5%,transparent);border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);border-radius:10px;padding:11px 12px;margin-top:8px}',
     '.trk-title{font-size:10px;font-weight:800;color:var(--blue);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}',
+    '.trk-acc{display:flex;align-items:center;gap:12px;text-transform:none;letter-spacing:0}.trk-acc-btn{background:none;border:none;color:var(--text2);font-size:10px;font-weight:700;cursor:pointer;padding:0;min-height:24px;font-family:inherit}.trk-acc-btn:hover{color:var(--texto)}',
     '.trk-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}',
     '.trk-btn{padding:7px 12px;border-radius:7px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .15s}',
     '.trk-btn:active{opacity:.7}',
     '.trk-btn-save{background:var(--accion);color:var(--sobre-accion)}',
     '.trk-btn-consult{background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);color:var(--blue)}',
-    '.trk-btn-hist{background:rgba(107,114,128,.12);border:1px solid rgba(107,114,128,.3);color:var(--text2)}',
     '.trk-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;border:1px solid;margin-top:5px}',
     '.trk-chip-ok  {background:color-mix(in srgb,var(--green) 10%,transparent); border-color:color-mix(in srgb,var(--green) 30%,transparent); color:var(--green)}',
     '.trk-chip-dest{background:color-mix(in srgb,var(--purple) 10%,transparent);border-color:color-mix(in srgb,var(--purple) 30%,transparent);color:var(--purple)}',
@@ -506,7 +506,10 @@ Tracking.renderCardBlock = function(s) {
   return '<div class="trk-block">'+
     '<div class="trk-title">'+
     '<span>📦 Tracking Shalom</span>'+
+    '<span class="trk-acc">'+
     '<button onclick="Tracking.abrirManual()" style="background:none;border:none;color:var(--text2);font-size:10px;cursor:pointer;padding:0" title="Instrucciones">📖 Ayuda</button>'+
+    '<button type="button" class="trk-acc-btn" onclick="Tracking.verHistorial(\''+_esc(s.id)+'\')" aria-label="Historial del pedido" title="Historial del pedido">🕐 Historial</button>'+
+    '<i class="trk-qr"></i></span>'+
     '</div>'+
     (guia?'<div style="font-size:11px;color:var(--text2);margin-bottom:4px">'+
     '🔢 Orden: <b style="color:var(--text);font-family:monospace">'+_esc(guia)+'</b>'+
@@ -516,7 +519,6 @@ Tracking.renderCardBlock = function(s) {
     '<div class="trk-btns">'+
     '<button class="trk-btn trk-btn-save" onclick="Tracking.abrirEdicion(\''+_esc(s.id)+'\')">✏️ Editar</button>'+
     '<button class="trk-btn trk-btn-consult" id="btn-consult-'+_esc(s.id)+'" onclick="Tracking.consultarAhora(\''+_esc(s.id)+'\')">⟳ Consultar</button>'+
-    (s.trackingHistory&&s.trackingHistory.length?'<button class="trk-btn trk-btn-hist" onclick="Tracking.verHistorial(\''+_esc(s.id)+'\')">📋 Historial</button>':'')+
     (guia?'<button class="trk-btn trk-btn-ticket" onclick="if(window.TicketModule)TicketModule.desdeTarjeta(\''+_esc(s.id)+'\')" title="Jalar el ticket de Shalom de esta guía">🧾 Ticket</button>':'')+
     '</div>'+
     '</div>';
@@ -710,67 +712,7 @@ Tracking.bulkTrack = async function(ids) {
 };
 
 Tracking.verHistorial = function(shipId) {
-  var ship = _findShip(shipId);
-  var ov   = document.getElementById('trkHistOv');
-  var cnt  = document.getElementById('trkHistContent');
-  if (!ov||!cnt) return;
-
-  if (!ship) { cnt.innerHTML='<div style="padding:20px;color:var(--text2);text-align:center">Pedido no encontrado</div>'; ov.classList.add('open'); return; }
-
-  var hist  = ship.trackingHistory || [];
-  var histS = ship.trackingHistorialShalom || [];
-  var dGuia = String(ship.trackingOrderNumber || ship.shalomGuia || '').trim();
-  var dCod  = String(ship.trackingOrderCode || ship.shalomCodigo || '').trim().toUpperCase();
-  var conDetalle = /^(?:[0-9]{8}|1[0-9]{8})$/.test(dGuia) && /^[A-Z0-9]{4,8}$/.test(dCod) && !!(window.Shalom && Shalom.modulo);
-
-  cnt.innerHTML = [
-    '<div style="font-family:Syne,sans-serif;font-weight:800;font-size:16px;margin-bottom:4px">📋 Historial</div>',
-    '<div style="font-size:12px;color:var(--text2);margin-bottom:14px">'+_esc(ship.name)+' · '+_esc(ship.trackingOrderNumber||'—')+'</div>',
-
-    ship.trackingStatus&&ship.trackingStatus!=='—' ? [
-      '<div style="background:color-mix(in srgb,var(--blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--blue) 20%,transparent);border-radius:9px;padding:10px 12px;margin-bottom:12px">',
-      '<div style="font-size:10px;font-weight:700;color:var(--blue);letter-spacing:.8px;margin-bottom:4px">ESTADO ACTUAL</div>',
-      '<div style="font-size:14px;font-weight:700;color:var(--text)">'+_esc(ship.trackingStatus)+'</div>',
-      ship.trackingOrigen  ? '<div style="font-size:11px;color:var(--text2);margin-top:4px">🏙 Origen: '+_esc(ship.trackingOrigen)+'</div>' : '',
-      ship.trackingDestino ? '<div style="font-size:11px;color:var(--text2)">📍 Destino: '+_esc(ship.trackingDestino)+'</div>' : '',
-      ship.trackingLastUpdate ? '<div style="font-size:10px;color:var(--text2);margin-top:4px">Actualizado: '+new Date(ship.trackingLastUpdate).toLocaleString('es-PE')+'</div>' : '',
-      ship.trackingLastAutoCheck ? '<div style="font-size:10px;color:var(--text2)">Última consulta: '+_esc(_haceCuanto(Number(ship.trackingLastAutoCheck)))+'</div>' : '',
-      '</div>'
-    ].join('') : '',
-
-    conDetalle ? '<button type="button" class="btn-sec trk-detalle-btn" onclick="Shalom.modulo(\'avisos-estado\').then(function(){AvisosEstado.detalle(\''+dGuia+'\',\''+dCod+'\')})">🔎 Detalle completo en Shalom</button><div id="trkDetalleShalom" class="shalom-info"></div>' : '',
-
-    histS.length ? [
-      '<div style="font-size:10px;font-weight:800;color:var(--text2);letter-spacing:.8px;margin-bottom:8px">ESTADOS SHALOM</div>',
-      '<div style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;padding:4px 12px;margin-bottom:12px">',
-      histS.map(function(h){
-        return '<div class="trk-hist-row"><div class="trk-hist-dot"></div>'+
-          '<div><div style="font-size:12px;font-weight:700;color:var(--text)">'+_esc(h.estado)+'</div>'+
-          (h.fecha?'<div style="font-size:10px;color:var(--text2);margin-top:1px">'+_esc(h.fecha)+(h.lugar?' · '+_esc(h.lugar):'')+'</div>':'')+
-          '</div></div>';
-      }).join(''),
-      '</div>'
-    ].join('') : '',
-
-    hist.length ? [
-      '<div style="font-size:10px;font-weight:800;color:var(--text2);letter-spacing:.8px;margin-bottom:8px">CONSULTAS REALIZADAS</div>',
-      '<div style="background:var(--bg3);border:1px solid var(--bd);border-radius:9px;padding:4px 12px">',
-      hist.slice().reverse().map(function(h){
-        var fecha = h.date ? new Date(h.date).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
-        var srcBadge = (h.source !== 'manual')
-          ? '<span style="background:color-mix(in srgb,var(--purple) 15%,transparent);color:var(--purple);border:1px solid color-mix(in srgb,var(--purple) 30%,transparent);border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:5px">AUTO</span>'
-          : '<span style="background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;margin-left:5px">MANUAL</span>';
-        return '<div class="trk-hist-row">'+
-          '<div class="trk-hist-dot" style="background:'+(h.status==='ERROR'?'var(--red)':'var(--blue)')+'"></div>'+
-          '<div><div style="font-size:12px;font-weight:600;color:var(--text)">'+_esc(h.status||'—')+srcBadge+'</div>'+
-          (fecha?'<div style="font-size:10px;color:var(--text2);margin-top:1px">'+fecha+'</div>':'')+
-          '</div></div>';
-      }).join(''),
-      '</div>'
-    ].join('') : '<div style="text-align:center;padding:16px;color:var(--text2);font-size:12px">Sin historial aún</div>',
-  ].join('');
-
-  ov.classList.add('open');
+  if (window.Shalom && Shalom.modulo) Shalom.modulo('historial').then(function(){ Historial.abrir(shipId); }, function(){ if (typeof toast === 'function') toast('⚠️ Revisa tu conexión'); });
 };
 
 Tracking.abrirManual = function() {

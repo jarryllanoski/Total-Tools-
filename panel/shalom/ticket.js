@@ -55,7 +55,7 @@
       if (typeof global.refreshSlot === 'function') global.refreshSlot('guia');
       var s = global.S && global.S.shipments &&
         global.S.shipments.find(function (x) { return x.id === id; });
-      if (s) s.docGuia = rt.doc;
+      if (s) { s.docGuia = rt.doc; if (global._histAgregar) global._histAgregar(s, 'ticket', 'manual'); }
       if (typeof global.render === 'function') global.render();
       _toast('🧾 Ticket de Shalom guardado ✓');
       if (global.Avisos) global.Avisos.anotar({k: 'ticket', i: '🧾', t: 'Ticket de Shalom: ' + ((s && s.name) || 'Pedido'), id: id}, {reemplazaToast: true});

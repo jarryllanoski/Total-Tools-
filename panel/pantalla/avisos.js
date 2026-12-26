@@ -288,8 +288,8 @@
   }
 
   if(global.document){
-    global.document.addEventListener('pointerdown', function(){ _gesto = Date.now(); }, true);
-    global.document.addEventListener('keydown', function(){ _gesto = Date.now(); }, true);
+    global.document.addEventListener('pointerdown', function(){ _gesto = global._ultimoGesto = Date.now(); }, true);
+    global.document.addEventListener('keydown', function(){ _gesto = global._ultimoGesto = Date.now(); }, true);
     global.document.addEventListener('visibilitychange', _visibilidad);
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', function(){ setTimeout(_iniciar, 600); });
     else setTimeout(_iniciar, 600);

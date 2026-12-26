@@ -126,6 +126,14 @@ function cambiosDe(pedido, res, modo) {
 
   const etq = etiquetas.decidirEtiqueta(pedido, res, modo);
   if (etq) {
+    const t = Date.now();
+    const fe = (pedido.fechas && typeof pedido.fechas === "object") ?
+      Object.assign({}, pedido.fechas) : {};
+    fe[etq.nueva] = t;
+    fe.u = etq.nueva;
+    campos.fechas = fe;
+    campos.hist = (Array.isArray(pedido.hist) ? pedido.hist : [])
+        .concat([{e: "estado", d: etq.nueva, t: t, u: "shalom"}]).slice(-40);
     campos.status = etq.nueva;
     algo = true;
   }

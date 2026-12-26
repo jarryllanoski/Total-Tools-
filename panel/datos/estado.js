@@ -46,12 +46,26 @@ window.normPeruPhone=normPeruPhone;
 })();
 
 if(!S.shipments)    S.shipments=[];
+function _histAgregar(s, e, d, ahora, quien){
+  if(!s) return null;
+  let u = quien;
+  if(u === undefined){
+    let yo = '';
+    try{ yo = String(localStorage.getItem('tt_auth_email') || '').split('@')[0].slice(0, 20); }catch(_){}
+    u = (Date.now() - (window._ultimoGesto || 0) < 5000) ? yo : 'auto';
+  }
+  const x = {e: String(e).slice(0, 12), d: String(d == null ? '' : d).slice(0, 80), t: ahora || Date.now(), u: u};
+  s.hist = (Array.isArray(s.hist) ? s.hist : []).concat([x]).slice(-40);
+  return x;
+}
+window._histAgregar = _histAgregar;
 function _fechasEstado(s, ahora){
   if(!s || !s.status) return false;
   if(!s.fechas || typeof s.fechas !== 'object'){ s.fechas = {u: s.status}; return false; }
   if(s.fechas.u === s.status) return false;
   s.fechas[s.status] = ahora || Date.now();
   s.fechas.u = s.status;
+  _histAgregar(s, 'estado', s.status, s.fechas[s.status]);
   return true;
 }
 window._fechasEstado = _fechasEstado;

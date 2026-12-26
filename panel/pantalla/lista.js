@@ -614,6 +614,7 @@ function cardHTML(s){
       </div>
       ${_btnImprimir(s)}
       <button class="wa-btn" onclick="event.stopPropagation();if(window.Cotizacion)Cotizacion.abrir('${s.id}')" title="Cotización">🧾${(Array.isArray(s.cotizItems)&&s.cotizItems.length)?`<span style="font-size:9px;font-weight:700;color:var(--blue);margin-left:1px">${s.cotizItems.length}</span>`:''}</button>
+      ${(s.trackingOrderNumber||s.shalomGuia||s.trackingStatus)?'':`<button class="wa-btn" onclick="event.stopPropagation();if(window.Tracking)Tracking.verHistorial('${s.id}')" aria-label="Historial del pedido" title="Historial del pedido">🕐</button>`}
       <button class="wa-btn" onclick="openWA('${s.id}')" aria-label="WhatsApp" title="WhatsApp">💬</button>
     </div>
     ${pvtNote?`<div class="pvt-note" id="pvt_${s.id}" style="display:none" ondblclick="openPrivateNote('${s.id}')">🔒 ${escH(pvtNote)}</div>`:''}

@@ -320,7 +320,7 @@ window.PrintModule = {
     if(!blobUrl){ w.document.write(html); w.document.close(); }
     if(blobUrl) setTimeout(()=>URL.revokeObjectURL(blobUrl), 120000);
 
-    _list.forEach(s=>{ s.printed = true; });
+    _list.forEach(s=>{ s.printed = true; if(window._histAgregar) window._histAgregar(s, 'impreso', ''); });
     if(window.Avisos) Avisos.anotar({k:'imprimir',i:'🖨️',t:_list.length===1?'Impreso: '+(_list[0].name||'Pedido'):_list.length+' pedidos impresos',id:_list.length===1?_list[0].id:''});
     window.save && window.save(_list.map(s=>s.id));
     if(typeof window.render === 'function') window.render();
