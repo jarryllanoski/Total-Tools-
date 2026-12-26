@@ -154,13 +154,17 @@ module.exports = async ({bloque, ok}) => {
     ok(M.limpiarFilas([['A1', 'x', '', 5], ['', 'PORTADA', '', ''], ['B2', 'y', '', '']]).map((f) => f[0]).join() === 'A1,B2', 'quita portadas y avisos sin código');
     ok(M.limpiarFilas([['', 'Martillo', '', 5], ['', 'Serrucho', '', 3], ['A1', 'x', '', 1]]).length === 3, 'en listas sin códigos, no borra nada');
     ok(M.repetidos([['TX1'], ['tx-1'], ['TX2']]) === 1, 'cuenta códigos repetidos');
-    const filas = [['TSDLI0458', 'Atornillador 4V', '', 33.5, 5, 36.4, 3], ['TX2', 'Otro', '', '', '', '', 4]];
+    const filas = [['TSDLI0458', 'Atornillador 4V', '', 33.5, 5, 36.4, 3, [36.4, 34.9, 33.5], [5, 20]], ['TX2', 'Otro', '', '', '', '', 4, [], []], ['TX3', 'Tres', '', 10, 1, 12, 5, [12, 11, 10], [1, 4]]];
     const x = M.filasExcel({meta: {proveedor: 'FRANK RUIZ'}, filas});
-    ok(x[0].join('|') === 'Código|Descripción|Costo (más bajo)|Precio lista|Unidades por caja|Proveedor|Página' && x[1].join('|') === 'TSDLI0458|Atornillador 4V|33.5|36.4|5|FRANK RUIZ|3', 'Excel: código, descripción, costo, precio de lista, caja, proveedor y página');
+    ok(x[0].join('|') === 'Código|Descripción|Costo (más bajo)|Precio 1|Precio 2|Precio 3|Mini|Master|Proveedor|Página' && x[1].join('|') === 'TSDLI0458|Atornillador 4V|33.5|36.4|34.9|33.5|5|20|FRANK RUIZ|3',
+       'Excel ordenado como el catálogo: código, nombre, cada precio en su columna, mini, master, proveedor y página');
+    const sfr = M.filasExcel({meta: {proveedor: 'SFR'}, filas: [['TX1', 'Uno', '', 36.33, 20, 51.9, 2, [51.9, 36.33, 38.93], [20]], ['TX2', 'Dos', '', 1, 1, 9, 2, [9, 1, 2, 3, 4, 5], [1]]]});
+    ok(sfr[0].join('|') === 'Código|Descripción|Costo (más bajo)|Precio 1|Precio 2|Precio 3|Unidades por caja|Proveedor|Página' && sfr[1].join('|') === 'TX1|Uno|36.33|51.9|36.33|38.93|20|SFR|2',
+       'SFR: sus 3 precios y unidades por caja (las columnas siguen a la mayoría de filas)');
     const vuelta = M.filasDeTabla(x);
     ok(vuelta[0][0] === 'TSDLI0458' && vuelta[0][3] === 33.5 && vuelta[0][4] === 5 && vuelta[1][3] === '', '⚠️ si corriges el Excel y lo vuelves a subir, se lee igual (mismo costo y caja)');
     const {U} = motor();
-    ok(/2 productos · 1 con precio · ⚠️ 1 sin precio/.test(U.reporte(filas)) && /1 códigos repetidos/.test(U.reporte(filas.concat([['TSDLI0458', 'x', '', 1]]))), 'reporte al subir: productos, con precio, sin precio y repetidos');
+    ok(/3 productos · 2 con precio · ⚠️ 1 sin precio/.test(U.reporte(filas)) && /1 códigos repetidos/.test(U.reporte(filas.concat([['TSDLI0458', 'x', '', 1]]))), 'reporte al subir: productos, con precio, sin precio y repetidos');
   }
 
   bloque('Stock: quién lo tiene y quién lo tiene más barato');
@@ -187,6 +191,17 @@ module.exports = async ({bloque, ok}) => {
     const filas = await M4.filasDe(meta);
     ok(filas[0][3] === 8.5 && meta.version === M4.VERSION_INDICE && metas[0].conPrecio === 1 && subidas.length === 1 && /indice\.json/.test(subidas[0]),
        'baja el original de Firebase, lo lee con el lector nuevo y guarda el índice (sin volver a subir el archivo)');
+  }
+
+  bloque('Stock: si no puede volver a leer, lo dice (no se queda callado)');
+  {
+    const {M: M5} = motor({_authToken: async () => 'tok', fetch: async () => ({ok: false, status: 403})});
+    const meta = {id: 'st_9', nombre: 'lista.pdf', tipo: 'pdf', original: 'stock/st_9/original.pdf', version: 1, subido: 5, bytes: 9};
+    let err = '';
+    await M5.filasDe(meta).catch((e) => { err = e.message; });
+    ok(/no se pudo volver a leer \(No se pudo leer el índice \(403\)\)/.test(meta.errorLectura) && /Toca 🔄/.test(meta.errorLectura), '⚠️ el motivo queda a la vista con el botón para reintentar');
+    const ui = E.leerReal('panel/config/stock.js');
+    ok(/data-re="' \+ k \+ '" aria-label="Volver a leer el archivo"/.test(ui) && /if\(fu\.error\)\{ _toast\('⚠️ Esta lista tiene la lectura vieja: toca 🔄 primero'\); return; \}/.test(ui), '🔄 volver a leer; el Excel no sale con la lectura vieja');
   }
 
   bloque('Stock: el stock guardado en un solo equipo pasa a la nube');
@@ -217,7 +232,7 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/window\._fbStockListar = async \(\) => fsList\(`\$\{RAIZ\}\/stock\/fuentes`\);/.test(nube), 'las fichas viven en panel/stock (solo administradores)');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'stock': 3,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
+    ok(/'stock': 4,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
     ok(/aria-label="Stock de proveedores" title="Stock de proveedores">📦<\/button>/.test(E.leerReal('index.html')) &&
        /aria-label="Buscar en el stock de proveedores"/.test(E.leerReal('panel/pantalla/lista.js')), 'se abre desde Recursos y desde EN PROCESO');
   }

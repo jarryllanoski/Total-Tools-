@@ -7,7 +7,7 @@
   var MAX_BYTES = 200 * 1024 * 1024;
   var MAX_FILAS = 300000;
   var MAX_RESULTADOS = 60;
-  var VERSION_INDICE = 3;
+  var VERSION_INDICE = 4;
   var COL = {
     c: /^\s*(c[oó]d(igo)?|sku|item|ref(erencia)?|modelo|parte|n[°º]?\s*parte)\b/i,
     d: /(desc|producto|nombre|art[ií]culo|detalle|concepto)/i,
@@ -159,8 +159,9 @@
         var xPrecio = misma.length ? Math.min.apply(null, misma.map(function(it){ return it.x; })) : Infinity;
         var cols = _porColumnas(banda.filter(function(it){ return !_ruido(it.s); }));
         var texto = cols.length ? _lineas(cols[0]).map(function(l){ return l.texto; }).join(' ') : '';
-        var caja = enFila.filter(function(it){ return it.x > xPrecio && _entero(it.s) !== ''; }).sort(function(x1, x2){ return x1.x - x2.x; })[0];
-        out.push([_txt(a.s, 60).toUpperCase(), _txt(texto, 200), '', minimo(precios), caja ? _entero(caja.s) : '', precios.length ? Math.max.apply(null, precios) : '', pg]);
+        var enteros = enFila.filter(function(it){ return it.x > xPrecio && _entero(it.s) !== ''; }).sort(function(x1, x2){ return x1.x - x2.x; }).map(function(it){ return _entero(it.s); });
+        var ordenP = (misma.length ? misma : []).slice().sort(function(x1, x2){ return x1.x - x2.x; }).map(function(it){ return num(it.s); });
+        out.push([_txt(a.s, 60).toUpperCase(), _txt(texto, 200), '', minimo(precios), enteros.length ? enteros[0] : '', precios.length ? Math.max.apply(null, precios) : '', pg, ordenP.length ? ordenP : precios, enteros]);
       });
       return out;
     }
@@ -182,8 +183,8 @@
       var pr = tarjeta.filter(function(it){ return esPrecio(it.s); });
       var yPr = pr.length ? pr[0].y : null;
       var cj = yPr == null ? null : tarjeta.filter(function(it){ return _entero(it.s) !== '' && Math.abs(it.y - yPr) <= Math.max(3, it.h * 0.6); }).sort(function(x1, x2){ return x1.x - x2.x; })[0];
-      var vals = pr.map(function(it){ return num(it.s); });
-      out.push([_txt(a.s, 60).toUpperCase(), _txt(desc.join(' '), 200), '', minimo(vals), cj ? _entero(cj.s) : '', vals.length ? Math.max.apply(null, vals.filter(function(n){ return typeof n === 'number'; })) : '', pg]);
+      var vals = pr.slice().sort(function(x1, x2){ return x1.x - x2.x; }).map(function(it){ return num(it.s); });
+      out.push([_txt(a.s, 60).toUpperCase(), _txt(desc.join(' '), 200), '', minimo(vals), cj ? _entero(cj.s) : '', vals.length ? Math.max.apply(null, vals.filter(function(n){ return typeof n === 'number'; })) : '', pg, vals, cj ? [_entero(cj.s)] : []]);
     });
     return out;
   }
@@ -384,8 +385,28 @@
 
   function filasExcel(fuente){
     var m = (fuente && fuente.meta) || {};
-    return [['Código', 'Descripción', 'Costo (más bajo)', 'Precio lista', 'Unidades por caja', 'Proveedor', 'Página']].concat((fuente && fuente.filas || []).map(function(f){
-      return [f[0] || '', f[1] || '', f[3] === '' ? '' : f[3], f[5] === undefined ? '' : f[5], f[4] === undefined ? '' : f[4], m.proveedor || '', f[6] === undefined ? '' : f[6]];
+    var filas = (fuente && fuente.filas) || [];
+    function moda(k, tope){
+      var c = {}, mejor = 1, n = 0;
+      filas.forEach(function(f){ if(Array.isArray(f[k]) && f[k].length){ var l = Math.min(tope, f[k].length); c[l] = (c[l] || 0) + 1; } });
+      Object.keys(c).forEach(function(l){ if(c[l] > n){ n = c[l]; mejor = Number(l); } });
+      return mejor;
+    }
+    var np = moda(7, 6), ne = moda(8, 4);
+    var cab = ['Código', 'Descripción', 'Costo (más bajo)'];
+    for(var i = 1; i <= np; i++) cab.push('Precio ' + i);
+    if(ne === 2) cab.push('Mini', 'Master');
+    else { cab.push('Unidades por caja'); for(var j = 2; j <= ne; j++) cab.push('Cantidad ' + j); }
+    cab.push('Proveedor', 'Página');
+    return [cab].concat(filas.map(function(f){
+      var ps = Array.isArray(f[7]) ? f[7] : (f[5] !== undefined && f[5] !== '' ? [f[5]] : []);
+      var es = Array.isArray(f[8]) ? f[8] : (f[4] !== undefined && f[4] !== '' ? [f[4]] : []);
+      var r = [f[0] || '', f[1] || '', f[3] === '' ? '' : f[3]];
+      for(var a = 0; a < np; a++) r.push(ps[a] === undefined ? '' : ps[a]);
+      r.push(es[0] === undefined ? '' : es[0]);
+      for(var b = 1; b < ne; b++) r.push(es[b] === undefined ? '' : es[b]);
+      r.push(m.proveedor || '', f[6] === undefined ? '' : f[6]);
+      return r;
     }));
   }
 
@@ -437,6 +458,7 @@
     if(!meta.original) return null;
     alPaso && alPaso('Actualizando la lectura de ' + meta.nombre + '…');
     var r = await bajar(meta.original);
+    alPaso && alPaso('Leyendo ' + meta.nombre + ' (' + _mb(meta.bytes) + ')…');
     var archivo = {name: meta.nombre || ('archivo.' + meta.tipo), type: meta.tipo === 'pdf' ? 'application/pdf' : '', size: meta.bytes || 1,
       arrayBuffer: function(){ return r.arrayBuffer(); }};
     var filas = await leerArchivo(archivo, alPaso);
@@ -456,8 +478,10 @@
 
   async function filasDe(meta, alPaso){
     if(!(meta.version >= VERSION_INDICE) && meta.original){
-      var nuevas = await reindexar(meta, alPaso).catch(function(){ return null; });
+      var fallo = '';
+      var nuevas = await reindexar(meta, alPaso).catch(function(e){ fallo = (e && e.message) || 'error'; return null; });
       if(nuevas) return nuevas;
+      meta.errorLectura = 'no se pudo volver a leer (' + (fallo || 'sin productos') + '): muestra la lectura vieja. Toca 🔄';
     }
     var c = await cacheLeer(meta.id);
     if(c && c.subido === meta.subido && (c.version || 1) === (meta.version || 1) && Array.isArray(c.filas)) return c.filas;
@@ -570,7 +594,7 @@
     var fuentes = [];
     for(var i = 0; i < metas.length; i++){
       alPaso && alPaso('Cargando ' + metas[i].nombre + '…');
-      try{ fuentes.push({meta: metas[i], filas: await filasDe(metas[i], alPaso)}); }catch(e){ fuentes.push({meta: metas[i], filas: [], error: e.message}); }
+      try{ var fl = await filasDe(metas[i], alPaso); fuentes.push({meta: metas[i], filas: fl, error: metas[i].errorLectura || ''}); }catch(e){ fuentes.push({meta: metas[i], filas: [], error: e.message}); }
     }
     _estado.fuentes = fuentes;
     _estado.porClave = indexarClaves(fuentes);
@@ -675,14 +699,36 @@
       var muestra = fu.filas.slice(0, 2).map(function(f){ return _esc(f[0] || '—') + ' ' + _esc(String(f[1]).slice(0, 40)) + (f[3] !== '' ? ' → ' + _esc(_soles(f[3])) : ''); }).join('<br>');
       return '<div class="stk-arch"><div><b>' + _esc(m.nombre) + '</b><br><small>' + _esc(m.proveedor) + ' · ' + Number(fu.filas.length || m.filas || 0).toLocaleString('es-PE') + ' productos (' + cp.toLocaleString('es-PE') + ' con precio) · ' + _mb(m.bytes) + ' · ' + new Date(m.subido).toLocaleDateString('es-PE') + (fu.error ? ' · ⚠️ ' + _esc(fu.error) : '') + '</small>' +
         (muestra ? '<div class="stk-muestra">' + muestra + '</div>' : '') + '</div>' +
-        '<span class="stk-acc"><button type="button" class="stk-x" data-xl="' + k + '" aria-label="Descargar Excel limpio" title="Descargar Excel limpio">📊</button>' +
+        '<span class="stk-acc"><button type="button" class="stk-x" data-re="' + k + '" aria-label="Volver a leer el archivo" title="Volver a leer el archivo">🔄</button><button type="button" class="stk-x" data-xl="' + k + '" aria-label="Descargar Excel limpio" title="Descargar Excel limpio">📊</button>' +
         '<button type="button" class="stk-x" data-k="' + k + '" aria-label="Borrar archivo de stock" title="Borrar archivo de stock">🗑️</button></span></div>';
     }).join('') : '<div class="stk-msg">Sin archivos todavía.</div>';
     Array.prototype.forEach.call(box.querySelectorAll('.stk-x[data-k]'), function(b){ b.onclick = function(){ borrar(Number(b.getAttribute('data-k'))); }; });
     Array.prototype.forEach.call(box.querySelectorAll('.stk-x[data-xl]'), function(b){ b.onclick = function(){
       var fu = _estado.fuentes[Number(b.getAttribute('data-xl'))];
-      if(fu) descargarExcel(fu).catch(function(){ _toast('⚠️ No se pudo armar el Excel'); });
+      if(!fu) return;
+      if(fu.error){ _toast('⚠️ Esta lista tiene la lectura vieja: toca 🔄 primero'); return; }
+      descargarExcel(fu).catch(function(){ _toast('⚠️ No se pudo armar el Excel'); });
     }; });
+    Array.prototype.forEach.call(box.querySelectorAll('.stk-x[data-re]'), function(b){ b.onclick = function(){
+      var fu = _estado.fuentes[Number(b.getAttribute('data-re'))];
+      if(fu) releer(fu);
+    }; });
+  }
+
+  async function releer(fu){
+    if(_vista.ocupado) return;
+    var msg = _el('stkMsg');
+    _vista.ocupado = true;
+    try{
+      var filas = await reindexar(fu.meta, function(t){ if(msg) msg.textContent = '⏳ ' + t; });
+      if(!filas) throw new Error('no se encontraron productos');
+      _toast('✅ ' + fu.meta.nombre + ': ' + filas.length + ' productos');
+      _vista.ocupado = false;
+      await recargar();
+    }catch(e){
+      _vista.ocupado = false;
+      if(msg) msg.textContent = '⚠️ No se pudo volver a leer ' + fu.meta.nombre + ': ' + ((e && e.message) || 'error');
+    }
   }
 
   function borrar(k){
@@ -812,7 +858,7 @@
     await recargar();
   }
 
-  global.StockUI = {reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
+  global.StockUI = {releer: releer, reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
 
   global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
     filasDeTabla: filasDeTabla, filaDeLinea: filaDeLinea, filasDeLineas: filasDeLineas, lineasDePagina: lineasDePagina, buscarSimple: buscarSimple,
