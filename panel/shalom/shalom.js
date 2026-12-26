@@ -20,7 +20,7 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 2, 'compras': 2, 'avisos-panel': 1, 'dashboard': 5};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 2, 'compras': 2, 'avisos-panel': 2, 'dashboard': 5};
   var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';

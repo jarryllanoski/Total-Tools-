@@ -8,7 +8,7 @@ module.exports = async ({bloque, ok}) => {
     const a = E.leerReal('panel/pedidos/actividad-campana.js');
     ok(!/background:var\(--borde-fuerte\);color:var\(--sobre-accion\)/.test(n + a) && /background:var\(--accion\);color:var\(--sobre-accion\);font-size:9px/.test(n) && /background:var\(--accion\);color:var\(--sobre-accion\);font-size:9px/.test(a),
        '⚠️ el número de las campanas: teal con blanco (en claro era blanco sobre gris claro)');
-    ok(/\.act-item\.nuevo \.act-title \{ color:var\(--texto\); \}/.test(a), '⚠️ actividad nueva: título con el color del texto (en claro era blanco sobre blanco)');
+    ok(/\.act-item\.nuevo \.act-title\{color:var\(--texto\);\}/.test(a), '⚠️ actividad nueva: título con el color del texto (en claro era blanco sobre blanco)');
     const p = E.leerReal('panel/config/proveedores.js');
     ok(/background:\$\{it\.done\?'var\(--accion\)':'transparent'\}/.test(p), 'el visto de proveedores, sobre teal oscuro');
     const css = E.leerReal('panel.css');

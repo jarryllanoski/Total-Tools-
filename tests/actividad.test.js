@@ -161,7 +161,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const nt = E.leerReal('panel/pedidos/actividad-campana.js');
     const vieja = E.leerReal('panel/pedidos/notify.js');
-    ok(/🔔 Nuevos pedidos/.test(vieja) && /window\.NotifyModule = \{/.test(vieja) && !/Actividad|_fbLeerActividad/.test(vieja),
+    ok(/📥 Pedidos nuevos/.test(vieja) && /window\.NotifyModule = \{/.test(vieja) && !/Actividad|_fbLeerActividad/.test(vieja),
        '⚠️ la campana de nuevos pedidos sigue como estaba, sin la actividad');
     ok(/id="actividadBellSlot"/.test(E.leerReal('index.html')) && /'actividadBellSlot'/.test(nt) && /window\.ActividadCampana = \{/.test(nt) &&
        !/NotifyModule|notifyPanel|notifyBtn/.test(nt), 'la actividad va en su propia campana (👥), con sus propios ids');
