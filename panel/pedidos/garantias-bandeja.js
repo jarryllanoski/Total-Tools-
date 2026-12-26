@@ -154,6 +154,7 @@
       + '<div class="gar-lista" id="garLista"></div>';
     document.body.appendChild(panel);
     document.addEventListener('click', function(e){
+      if(!e.target.isConnected) return;
       if(!e.target.closest('#garPanel') && !e.target.closest('#garBtn')) panel.classList.remove('open');
     });
   }

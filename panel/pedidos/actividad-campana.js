@@ -69,6 +69,7 @@
     document.body.appendChild(panel);
 
     document.addEventListener('click', function(e){
+      if(!e.target.isConnected) return;
       if(!e.target.closest('#actPanel') && !e.target.closest('#actBtn')){
         panel.classList.remove('open');
       }

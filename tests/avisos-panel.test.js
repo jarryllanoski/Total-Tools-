@@ -113,14 +113,18 @@ module.exports = async ({bloque, ok}) => {
     ok(A.imprimirFaltantes() === 2 && abiertos[0] === 'a,c', '🖨️ abre la impresión con todos ellos');
     const vacio = cargar({S: {shipments: [ships[1]]}, PrintModule: {openList: () => abiertos.push('x')}, toast() {}});
     ok(vacio.A.imprimirFaltantes() === 0 && abiertos.length === 1, 'si no falta nada, lo dice y no abre nada');
-    const m = cargar({Seleccion: {marcados: () => [ships[0]]}, visibleShipments: () => ships});
-    ok(m.A.paraLinks().origen === 'marcados' && m.A.paraLinks().lista.length === 1, 'links: de los marcados si hay');
-    const v = cargar({Seleccion: {marcados: () => []}, visibleShipments: () => ships.slice(0, 2)});
-    ok(v.A.paraLinks().origen === 'vista' && v.A.paraLinks().lista.length === 2, 'si no, de la lista que estás viendo');
-    ok(A.textoLinks(ships.slice(0, 2), (id) => (id === 'a' ? 'https://x/seg?seg=t1_a' : '')) === 'ANA: https://x/seg?seg=t1_a', 'un link por línea con el nombre');
-    const copiados = [];
-    const c = cargar({Seleccion: {marcados: () => ships.slice(0, 2)}, linkSeguimientoDe: (id) => 'https://x/s?seg=t1_' + id, navigator: {clipboard: {writeText: async (t) => copiados.push(t)}}});
-    ok(await c.A.copiarLinks() === 2 && copiados[0].split('\n').length === 2, '🔗 los copia');
+  }
+
+  bloque('Pedidos nuevos: imprimir todo y copiar el link de seguimiento');
+  {
+    const nt = E.leerReal('panel/pedidos/notify.js');
+    ok(/onclick="NotifyModule\.imprimirTodos\(\)" aria-label="Imprimir todos los sin imprimir" title="Imprimir todos los sin imprimir">🖨️<\/button>/.test(nt), '🖨️ junto a «Limpiar todo»');
+    ok(/imprimirTodos: function\(\)\{\s*if\(window\.Avisos && window\.Avisos\.imprimirFaltantes\) window\.Avisos\.imprimirFaltantes\(\);/.test(nt), 'imprime todos los sin imprimir');
+    ok(/NotifyModule\.copiarSeg\('\+i\+'\)" aria-label="Copiar link de seguimiento" title="Copiar link de seguimiento">📋 Seguimiento<\/button>/.test(nt) && /window\.linkSeguimientoDe\(n\.shipId\)/.test(nt),
+       'cada pedido nuevo tiene «copiar link de seguimiento» junto al link del documento');
+    ['notify.js', 'actividad-campana.js', 'garantias-bandeja.js'].forEach((f) => {
+      ok(/document\.addEventListener\('click', function\(e\)\{\n\s*if\(!e\.target\.isConnected\) return;/.test(E.leerReal('panel/pedidos/' + f)), f + ': tocar un filtro ya no cierra la ventana');
+    });
   }
 
   bloque('Panel de avisos');
@@ -135,8 +139,6 @@ module.exports = async ({bloque, ok}) => {
     ok(/data-ir="p1"/.test(ac) && /👤 luis/.test(ac) && /Tú/.test(ac) && /hace 1 h/.test(ac), 'acciones: quién, cuándo y tocar para ir');
     const vi = P.vistasHtml([{id: 'p1', n: 'ANA', ts: 1, r: '1', u: 'yo'}, {id: 'p9', n: 'BORRADO', ts: 2, r: '2'}], 'yo', 1000);
     ok(/ANA DEMO/.test(vi) && /ya no está en la lista/.test(vi) && /🗑️/.test(vi) && (vi.match(/📦/g) || []).length === 1, 'vistas: con su etiqueta actual; avisa si ya no está');
-    const r = P.rapidasHtml(3, 0, 'vista');
-    ok(/data-rap="imprimir">🖨️ Imprimir lo que falta<b>3<\/b>/.test(r) && /data-rap="links" disabled/.test(r), 'arriba: 🖨️ imprimir lo que falta y 🔗 copiar links, con su cantidad');
     ok(P.hace(0, 30000) === 'ahora' && P.hace(0, 86400000 * 1.5) === 'ayer' && P.hace(0, 86400000 * 3) === 'hace 3 días', 'tiempo en palabras');
   }
 

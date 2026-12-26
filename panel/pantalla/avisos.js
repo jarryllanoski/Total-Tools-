@@ -163,29 +163,6 @@
     return l.length;
   }
 
-  function paraLinks(){
-    var marcados = global.Seleccion && global.Seleccion.marcados ? global.Seleccion.marcados() : [];
-    if(marcados.length) return {lista: marcados, origen: 'marcados'};
-    var vis = typeof global.visibleShipments === 'function' ? global.visibleShipments() : [];
-    return {lista: vis || [], origen: 'vista'};
-  }
-
-  function textoLinks(lista, linkDe){
-    return (lista || []).map(function(s){ var u = linkDe(s.id); return u ? (s.name || 'Pedido') + ': ' + u : ''; }).filter(Boolean).join('\n');
-  }
-
-  async function copiarLinks(){
-    var p = paraLinks();
-    if(!p.lista.length){ if(typeof global.toast === 'function') global.toast('Marca pedidos o filtra la lista primero'); return 0; }
-    if(typeof global.linkSeguimientoDe !== 'function') return 0;
-    var t = textoLinks(p.lista, global.linkSeguimientoDe);
-    try{ await global.navigator.clipboard.writeText(t); }
-    catch(e){ if(typeof global.toast === 'function') global.toast('⚠️ Tu navegador no dejó copiar'); return 0; }
-    var n = t ? t.split('\n').length : 0;
-    banner({i: '🔗', t: n + (n === 1 ? ' link de seguimiento copiado' : ' links de seguimiento copiados'), s: p.origen === 'marcados' ? 'de los pedidos marcados' : 'de la lista que estás viendo'});
-    return n;
-  }
-
   function pendientes(){
     var g = global.Atencion ? global.Atencion.calcular(global.S && global.S.shipments, Date.now()) : [];
     return g;
@@ -319,6 +296,6 @@
   }
 
   global.Avisos = {anotar: anotar, vista: vista, estadoCambiado: estadoCambiado, banner: banner, sincronizar: sincronizar, abrir: abrir, ir: ir,
-    pendientes: pendientes, porImprimir: porImprimir, imprimirFaltantes: imprimirFaltantes, paraLinks: paraLinks, textoLinks: textoLinks, copiarLinks: copiarLinks, agrupar: agrupar, textoDe: textoDe, ultimas: ultimas, vistasRecientes: vistasRecientes, entrada: entrada, resumenVuelta: resumenVuelta,
+    pendientes: pendientes, porImprimir: porImprimir, imprimirFaltantes: imprimirFaltantes, agrupar: agrupar, textoDe: textoDe, ultimas: ultimas, vistasRecientes: vistasRecientes, entrada: entrada, resumenVuelta: resumenVuelta,
     datos: function(){ return _d; }, _gesto: function(t){ _gesto = t; }, MAX: MAX};
 })(window);
