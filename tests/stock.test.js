@@ -183,7 +183,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('Stock: lo que ya subiste se vuelve a leer solo');
   {
     const subidas = []; const metas = [];
-    const xhr = function () { this.upload = {}; this.open = (m, u) => { this.u = u; }; this.setRequestHeader = () => {}; this.send = (b) => { subidas.push(this.u); this.status = 200; this.onload(); }; };
+    const xhr = function () { this.upload = {}; this.open = (m, u) => { this.m = m; this.u = u; }; this.setRequestHeader = () => {}; this.send = (b) => { this.status = 200; if (this.m === 'GET') { this.response = new ArrayBuffer(2); } else subidas.push(this.u); this.onload(); }; };
     const XLSX = {read: () => ({SheetNames: ['H'], Sheets: {H: 1}}), utils: {sheet_to_json: () => [['Código', 'Descripción', 'Precio', 'Super'], ['A1', 'Alicate', '10.00', '8.50']]}};
     const {M: M4} = motor({XMLHttpRequest: xhr, _authToken: async () => 'tok', cargarXLSX: async () => XLSX, fetch: async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(2)}),
       _fbStockGuardar: async (id, m) => metas.push(m)});
@@ -193,15 +193,26 @@ module.exports = async ({bloque, ok}) => {
        'baja el original de Firebase, lo lee con el lector nuevo y guarda el índice (sin volver a subir el archivo)');
   }
 
-  bloque('Stock: si no puede volver a leer, lo dice (no se queda callado)');
+  bloque('Stock: si no puede volver a leer, lo dice y se arregla con el archivo del equipo');
   {
-    const {M: M5} = motor({_authToken: async () => 'tok', fetch: async () => ({ok: false, status: 403})});
+    let intentos = 0;
+    const xhrMal = function () { this.open = () => {}; this.setRequestHeader = () => {}; this.send = () => { intentos++; this.onerror(); }; };
+    const {M: M5} = motor({XMLHttpRequest: xhrMal, _authToken: async () => 'tok'});
     const meta = {id: 'st_9', nombre: 'lista.pdf', tipo: 'pdf', original: 'stock/st_9/original.pdf', version: 1, subido: 5, bytes: 9};
-    let err = '';
-    await M5.filasDe(meta).catch((e) => { err = e.message; });
-    ok(/no se pudo volver a leer \(No se pudo leer el índice \(403\)\)/.test(meta.errorLectura) && /Toca 🔄/.test(meta.errorLectura), '⚠️ el motivo queda a la vista con el botón para reintentar');
+    await M5.filasDe(meta).catch(() => {});
+    ok(intentos === 2, 'si la descarga falla, la reintenta una vez');
+    ok(/no se pudo volver a leer \(sin respuesta de la nube\)/.test(meta.errorLectura) && /Toca 📂/.test(meta.errorLectura), '⚠️ el motivo queda a la vista, con la salida');
+    const subidas = []; const metas = [];
+    const xhr = function () { this.upload = {}; this.open = (m, u) => { this.u = u; }; this.setRequestHeader = () => {}; this.send = () => { subidas.push(this.u); this.status = 200; this.onload(); }; };
+    const XLSX = {read: () => ({SheetNames: ['H'], Sheets: {H: 1}}), utils: {sheet_to_json: () => [['Código', 'Descripción', 'Precio', 'Super'], ['A1', 'Alicate', '10.00', '8.50']]}};
+    const {M: M6} = motor({XMLHttpRequest: xhr, _authToken: async () => 'tok', cargarXLSX: async () => XLSX, _fbStockGuardar: async (id, m) => metas.push(m)});
+    const m2 = {id: 'st_7', nombre: 'viejo.xlsx', proveedor: 'frank ruiz', tipo: 'xlsx', original: 'stock/st_7/original.xlsx', version: 1, subido: 5, bytes: 9, errorLectura: 'x'};
+    const f = {name: 'lista.xlsx', size: 20, type: '', arrayBuffer: async () => new ArrayBuffer(2)};
+    const filas = await M6.reemplazar(m2, f);
+    ok(filas[0][3] === 8.5 && m2.id === 'st_7' && m2.proveedor === 'frank ruiz' && m2.subido === 5 && !m2.errorLectura && metas[0].version === M6.VERSION_INDICE &&
+       subidas.some((u) => /st_7%2Foriginal\.xlsx/.test(u)) && subidas.some((u) => /st_7%2Findice\.json/.test(u)), '📂 lee el archivo en tu equipo y reemplaza la misma lista (mismo proveedor, sin duplicar)');
     const ui = E.leerReal('panel/config/stock.js');
-    ok(/data-re="' \+ k \+ '" aria-label="Volver a leer el archivo"/.test(ui) && /if\(fu\.error\)\{ _toast\('⚠️ Esta lista tiene la lectura vieja: toca 🔄 primero'\); return; \}/.test(ui), '🔄 volver a leer; el Excel no sale con la lectura vieja');
+    ok(/data-re="' \+ k \+ '" aria-label="Volver a leer el archivo"/.test(ui) && /data-rp="' \+ k \+ '"/.test(ui) && /if\(fu\.error\)\{ _toast\('⚠️ Esta lista tiene la lectura vieja: toca 📂 primero'\); return; \}/.test(ui), '🔄 reintentar, 📂 del equipo; el Excel no sale con la lectura vieja');
   }
 
   bloque('Stock: el stock guardado en un solo equipo pasa a la nube');
@@ -232,7 +243,7 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/window\._fbStockListar = async \(\) => fsList\(`\$\{RAIZ\}\/stock\/fuentes`\);/.test(nube), 'las fichas viven en panel/stock (solo administradores)');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'stock': 4,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
+    ok(/'stock': 5,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
     ok(/aria-label="Stock de proveedores" title="Stock de proveedores">📦<\/button>/.test(E.leerReal('index.html')) &&
        /aria-label="Buscar en el stock de proveedores"/.test(E.leerReal('panel/pantalla/lista.js')), 'se abre desde Recursos y desde EN PROCESO');
   }

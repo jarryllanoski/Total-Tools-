@@ -454,10 +454,35 @@
     return agregarFilas(filas, proveedor, f.name, {id: id, tipo: ext, bytes: f.size, original: 'stock/' + id + '/original.' + ext}, alPaso);
   }
 
+  function _bajarXhr(url, tok, alAvance){
+    return new Promise(function(ok, mal){
+      var x = new global.XMLHttpRequest();
+      x.open('GET', url);
+      x.responseType = 'arraybuffer';
+      x.timeout = 300000;
+      x.setRequestHeader('Authorization', 'Bearer ' + tok);
+      x.onprogress = function(e){ if(alAvance && e.lengthComputable) alAvance(e.loaded / e.total); };
+      x.onload = function(){ x.status >= 200 && x.status < 300 ? ok(x.response) : mal(new Error('la nube respondió ' + x.status)); };
+      x.onerror = function(){ mal(new Error('sin respuesta de la nube')); };
+      x.ontimeout = function(){ mal(new Error('tardó demasiado')); };
+      x.send();
+    });
+  }
+
+  async function bajarOriginal(path, alAvance){
+    var ultimo = null;
+    for(var i = 0; i < 2; i++){
+      try{ return await _bajarXhr(_storageUrl(path) + '?alt=media', await _token(), alAvance); }
+      catch(e){ ultimo = e; }
+    }
+    throw ultimo;
+  }
+
   async function reindexar(meta, alPaso){
     if(!meta.original) return null;
     alPaso && alPaso('Actualizando la lectura de ' + meta.nombre + '…');
-    var r = await bajar(meta.original);
+    var buf = await bajarOriginal(meta.original, function(x){ alPaso && alPaso('Bajando ' + meta.nombre + '… ' + Math.round(x * 100) + '%'); });
+    var r = {arrayBuffer: function(){ return Promise.resolve(buf); }};
     alPaso && alPaso('Leyendo ' + meta.nombre + ' (' + _mb(meta.bytes) + ')…');
     var archivo = {name: meta.nombre || ('archivo.' + meta.tipo), type: meta.tipo === 'pdf' ? 'application/pdf' : '', size: meta.bytes || 1,
       arrayBuffer: function(){ return r.arrayBuffer(); }};
@@ -467,6 +492,25 @@
     var nueva = Object.assign({}, meta, {gz: gz, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), indexado: Date.now()});
     if(global._fbStockGuardar) await global._fbStockGuardar(meta.id, nueva);
     Object.assign(meta, nueva);
+    await cacheGuardar(meta.id, {subido: meta.subido, version: meta.version, filas: filas});
+    return filas;
+  }
+
+  async function reemplazar(meta, f, alPaso){
+    var mal = validarArchivo(f);
+    if(mal) throw new Error(mal);
+    var filas = await leerArchivo(f, alPaso);
+    if(!filas.length) throw new Error('No se encontraron productos en el archivo');
+    var ext = (String(f.name).toLowerCase().match(/\.([a-z0-9]+)$/) || ['', 'bin'])[1];
+    var original = 'stock/' + meta.id + '/original.' + ext;
+    alPaso && alPaso('Subiendo archivo…');
+    await subir(original, f, f.type || 'application/octet-stream', function(x){ alPaso && alPaso('Subiendo archivo… ' + Math.round(x * 100) + '%'); });
+    var gz = await _guardarIndice(meta.id, filas, alPaso);
+    var nueva = Object.assign({}, meta, {nombre: _txt(f.name, 120), tipo: ext, bytes: f.size, original: original, gz: gz, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), repetidos: repetidos(filas), indexado: Date.now()});
+    delete nueva.errorLectura;
+    if(global._fbStockGuardar) await global._fbStockGuardar(meta.id, nueva);
+    Object.assign(meta, nueva);
+    delete meta.errorLectura;
     await cacheGuardar(meta.id, {subido: meta.subido, version: meta.version, filas: filas});
     return filas;
   }
@@ -481,7 +525,7 @@
       var fallo = '';
       var nuevas = await reindexar(meta, alPaso).catch(function(e){ fallo = (e && e.message) || 'error'; return null; });
       if(nuevas) return nuevas;
-      meta.errorLectura = 'no se pudo volver a leer (' + (fallo || 'sin productos') + '): muestra la lectura vieja. Toca 🔄';
+      meta.errorLectura = 'no se pudo volver a leer (' + (fallo || 'sin productos') + '): muestra la lectura vieja. Toca 📂 y elige el mismo archivo de tu equipo';
     }
     var c = await cacheLeer(meta.id);
     if(c && c.subido === meta.subido && (c.version || 1) === (meta.version || 1) && Array.isArray(c.filas)) return c.filas;
@@ -626,7 +670,7 @@
   }
 
 
-  var ESTILOS = '.stk-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.stk-hoja.on{display:flex}.stk-cuerpo{width:min(560px,100vw);max-height:92vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 18px;border:1px solid var(--borde-fuerte)}.stk-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.stk-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.stk-buscar{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box}.stk-msg{font-size:12px;color:var(--text2);margin:8px 0}.stk-res{list-style:none;margin:6px 0 0;padding:0}.stk-res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--borde)}.stk-res b{font-size:13px}.stk-g{display:grid;gap:4px;grid-column:1/-1}.stk-of{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}.stk-of.mejor{background:color-mix(in srgb,var(--green) 12%,transparent)}.stk-of em{font-style:normal;font-size:11px;font-weight:700;color:var(--green)}.stk-prov{font-size:12px}.stk-precio{font-variant-numeric:tabular-nums}.stk-res small{color:var(--text2);font-size:11px}.stk-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.stk-chip{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--borde);color:var(--texto)}.stk-pedir{align-self:center;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;cursor:pointer}.stk-sec{margin-top:16px;border-top:1px solid var(--borde);padding-top:12px}.stk-sec h4{margin:0 0 8px;font-size:13px}.stk-arch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 0;border-bottom:1px solid var(--borde);font-size:12px}.stk-arch small{color:var(--text2)}.stk-acc{display:flex;gap:6px;align-self:center}.stk-muestra{font-size:11px;color:var(--text2);margin-top:3px;font-family:monospace;overflow-wrap:anywhere}.stk-subir{display:grid;gap:8px;margin-top:10px}.stk-subir select,.stk-subir button{min-height:40px;border-radius:10px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:13px;padding:6px 10px}.stk-subir .stk-ir{background:var(--accion);color:var(--sobre-accion);border:none;font-weight:700;cursor:pointer}';
+  var ESTILOS = '.stk-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.stk-hoja.on{display:flex}.stk-cuerpo{width:min(560px,100vw);max-height:92vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 18px;border:1px solid var(--borde-fuerte)}.stk-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.stk-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.stk-buscar{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box}.stk-msg{font-size:12px;color:var(--text2);margin:8px 0}.stk-res{list-style:none;margin:6px 0 0;padding:0}.stk-res li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--borde)}.stk-res b{font-size:13px}.stk-g{display:grid;gap:4px;grid-column:1/-1}.stk-of{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}.stk-of.mejor{background:color-mix(in srgb,var(--green) 12%,transparent)}.stk-of em{font-style:normal;font-size:11px;font-weight:700;color:var(--green)}.stk-prov{font-size:12px}.stk-precio{font-variant-numeric:tabular-nums}.stk-res small{color:var(--text2);font-size:11px}.stk-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.stk-chip{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--borde);color:var(--texto)}.stk-pedir{align-self:center;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;cursor:pointer}.stk-sec{margin-top:16px;border-top:1px solid var(--borde);padding-top:12px}.stk-sec h4{margin:0 0 8px;font-size:13px}.stk-arch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 0;border-bottom:1px solid var(--borde);font-size:12px}.stk-arch small{color:var(--text2)}.stk-acc{display:flex;gap:6px;align-self:center}.stk-muestra{font-size:11px;color:var(--text2);margin-top:3px;font-family:monospace;overflow-wrap:anywhere}.stk-subir{display:grid;gap:8px;margin-top:10px}.stk-subir select,.stk-subir button{min-height:40px;border-radius:10px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:13px;padding:6px 10px}.stk-subir .stk-ir{background:var(--accion);color:var(--sobre-accion);border:none;font-weight:700;cursor:pointer}.stk-rp{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;background:var(--accion);color:var(--sobre-accion);font-weight:700;font-size:13px;cursor:pointer}';
 
   var _vista = {q: '', timer: null, ocupado: false};
   function _el(id){ return global.document.getElementById(id); }
@@ -699,6 +743,7 @@
       var muestra = fu.filas.slice(0, 2).map(function(f){ return _esc(f[0] || '—') + ' ' + _esc(String(f[1]).slice(0, 40)) + (f[3] !== '' ? ' → ' + _esc(_soles(f[3])) : ''); }).join('<br>');
       return '<div class="stk-arch"><div><b>' + _esc(m.nombre) + '</b><br><small>' + _esc(m.proveedor) + ' · ' + Number(fu.filas.length || m.filas || 0).toLocaleString('es-PE') + ' productos (' + cp.toLocaleString('es-PE') + ' con precio) · ' + _mb(m.bytes) + ' · ' + new Date(m.subido).toLocaleDateString('es-PE') + (fu.error ? ' · ⚠️ ' + _esc(fu.error) : '') + '</small>' +
         (muestra ? '<div class="stk-muestra">' + muestra + '</div>' : '') + '</div>' +
+        (fu.error ? '<label class="stk-rp">📂 Elegir el mismo archivo de tu equipo<input type="file" data-rp="' + k + '" accept=".xlsx,.xls,.csv,.pdf,application/pdf" hidden></label>' : '') +
         '<span class="stk-acc"><button type="button" class="stk-x" data-re="' + k + '" aria-label="Volver a leer el archivo" title="Volver a leer el archivo">🔄</button><button type="button" class="stk-x" data-xl="' + k + '" aria-label="Descargar Excel limpio" title="Descargar Excel limpio">📊</button>' +
         '<button type="button" class="stk-x" data-k="' + k + '" aria-label="Borrar archivo de stock" title="Borrar archivo de stock">🗑️</button></span></div>';
     }).join('') : '<div class="stk-msg">Sin archivos todavía.</div>';
@@ -706,13 +751,33 @@
     Array.prototype.forEach.call(box.querySelectorAll('.stk-x[data-xl]'), function(b){ b.onclick = function(){
       var fu = _estado.fuentes[Number(b.getAttribute('data-xl'))];
       if(!fu) return;
-      if(fu.error){ _toast('⚠️ Esta lista tiene la lectura vieja: toca 🔄 primero'); return; }
+      if(fu.error){ _toast('⚠️ Esta lista tiene la lectura vieja: toca 📂 primero'); return; }
       descargarExcel(fu).catch(function(){ _toast('⚠️ No se pudo armar el Excel'); });
+    }; });
+    Array.prototype.forEach.call(box.querySelectorAll('input[data-rp]'), function(inp){ inp.onchange = function(){
+      var fu = _estado.fuentes[Number(inp.getAttribute('data-rp'))];
+      var f = inp.files && inp.files[0];
+      if(fu && f) releerLocal(fu, f);
     }; });
     Array.prototype.forEach.call(box.querySelectorAll('.stk-x[data-re]'), function(b){ b.onclick = function(){
       var fu = _estado.fuentes[Number(b.getAttribute('data-re'))];
       if(fu) releer(fu);
     }; });
+  }
+
+  async function releerLocal(fu, f){
+    if(_vista.ocupado) return;
+    var msg = _el('stkMsg');
+    _vista.ocupado = true;
+    try{
+      var filas = await reemplazar(fu.meta, f, function(t){ if(msg) msg.textContent = '⏳ ' + t; });
+      _toast('✅ ' + fu.meta.nombre + ': ' + filas.length + ' productos');
+      _vista.ocupado = false;
+      await recargar();
+    }catch(e){
+      _vista.ocupado = false;
+      if(msg) msg.textContent = '⚠️ No se pudo leer ' + f.name + ': ' + ((e && e.message) || 'error');
+    }
   }
 
   async function releer(fu){
@@ -858,9 +923,9 @@
     await recargar();
   }
 
-  global.StockUI = {releer: releer, reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
+  global.StockUI = {releer: releer, releerLocal: releerLocal, reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
 
-  global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
+  global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, reemplazar: reemplazar, bajarOriginal: bajarOriginal, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
     filasDeTabla: filasDeTabla, filaDeLinea: filaDeLinea, filasDeLineas: filasDeLineas, lineasDePagina: lineasDePagina, buscarSimple: buscarSimple,
     agregar: agregar, listar: listar, filasDe: filasDe, quitar: quitar, preparar: preparar, buscar: buscar, comprimir: comprimir, descomprimir: descomprimir,
     MAX_BYTES: MAX_BYTES, MAX_FILAS: MAX_FILAS, MS_URL: MS_URL, estado: function(){ return _estado; }};
