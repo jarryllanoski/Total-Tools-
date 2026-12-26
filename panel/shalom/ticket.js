@@ -141,12 +141,29 @@
     }
   }
 
+  var ACEPTADO = /origen|tr[aá]nsito|destino|reparto|entregad|recib|camino/i;
+  TicketModule.puedeJalar = function (s, ahora) {
+    if (!s) return {ok: false, motivo: 'sin_pedido'};
+    if (!String(s.trackingOrderNumber || s.shalomGuia || '').trim()) return {ok: false, motivo: 'sin_guia'};
+    if (ACEPTADO.test(String(s.trackingStatus || s.shalomEstado || ''))) return {ok: true};
+    var t = Date.parse(String(s.shalomRegistradoEn || ''));
+    if (isFinite(t) && (ahora || Date.now()) - t >= 86400000) return {ok: false, motivo: 'vencida'};
+    return {ok: false, motivo: 'no_en_shalom'};
+  };
+  TicketModule.textoNoPuede = function (m) {
+    return m === 'vencida' ? '⏰ Venció el plazo de 24 h para dejarlo en Shalom: no hay ticket. Vuelve a registrarlo.' :
+      m === 'sin_guia' ? '⚠️ Este pedido no tiene guía de Shalom' :
+      '📦 Todavía no está en Shalom: el ticket sale cuando lo dejas en la agencia.';
+  };
+
   TicketModule.desdeTarjeta = async function (id) {
     var s = _pedidoDe(id);
     if (!s) { _toast('⚠️ Pedido no encontrado'); return null; }
     var guia = String(s.trackingOrderNumber || s.shalomGuia || '').trim();
     var codigo = String(s.trackingOrderCode || s.shalomCodigo || '').trim();
     if (!guia) { _toast('⚠️ Este pedido no tiene guía de Shalom'); return null; }
+    var pj = TicketModule.puedeJalar(s);
+    if (!pj.ok) { _toast(TicketModule.textoNoPuede(pj.motivo)); return {ok: false, motivo: pj.motivo}; }
     var previo = s.docGuia;
     if (previo && previo.d && previo.origen === 'shalom' && (!previo.guia || String(previo.guia) === guia)) {
       _toast('🧾 El ticket de Shalom ya está guardado — míralo en 📎 Documentos');

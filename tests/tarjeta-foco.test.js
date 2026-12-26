@@ -53,7 +53,7 @@ module.exports = async ({bloque, ok}) => {
        acc.indexOf("'docs')") < acc.indexOf("openForm('${s.id}')"), 'orden: 🚌 · estado · 📎 · ✏️ · 🗑️');
     ok(/aria-label="Documentos del envío" title="Documentos del envío">📎<\/button>/.test(acc), '📎 con nombre accesible');
     const tk = E.leerReal('panel/shalom/tracking.js');
-    ok(/\(guia\?'<button class="trk-btn trk-btn-ticket" onclick="if\(window\.TicketModule\)TicketModule\.desdeTarjeta\(/.test(tk) &&
+    ok(/\(guia&&\(!window\.TicketModule\|\|!TicketModule\.puedeJalar\|\|TicketModule\.puedeJalar\(s\)\.ok\)\?'<button class="trk-btn trk-btn-ticket" onclick="if\(window\.TicketModule\)TicketModule\.desdeTarjeta\(/.test(tk) &&
        tk.indexOf('trk-btn-ticket') > tk.indexOf('📋 Historial</button>'), '🧾 Ticket al lado de Historial, solo con guía');
   }
 
@@ -61,7 +61,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const src = E.leerReal('panel/shalom/ticket.js');
     const hecho = {toasts: [], abiertos: [], pedidas: [], confirmar: true};
-    const S = {shipments: [{id: 'a', shalomGuia: '108241107', shalomCodigo: 'MKDP'}]};
+    const S = {shipments: [{id: 'a', shalomGuia: '108241107', shalomCodigo: 'MKDP', trackingStatus: 'EN TRÁNSITO'}]};
     const w = {S, toast: (t) => hecho.toasts.push(t), confirm: () => hecho.confirmar, render() { hecho.render = true; },
       open: (u) => { hecho.abiertos.push(u); return {}; },
       Shalom: {ticket: async (id, g, t, c) => { hecho.pedidas.push([id, g, t, c]); return w._r; }}};
@@ -91,6 +91,17 @@ module.exports = async ({bloque, ok}) => {
     ok(/no encontró el ticket/.test(hecho.toasts.pop()) && !S.shipments[0].docGuia, 'si falla, lo dice y no toca el pedido');
     S.shipments.push({id: 'b'});
     ok(await K.desdeTarjeta('b') === null && /no tiene guía/.test(hecho.toasts.pop()), 'sin guía: lo dice');
+    hecho.pedidas.length = 0;
+    const ahora = Date.parse('2026-12-26T12:00:00Z');
+    const reg = (horas) => ({id: 'c', shalomGuia: '109600409', shalomEstado: 'REGISTRADO', shalomRegistradoEn: new Date(ahora - horas * 3600000).toISOString()});
+    ok(K.puedeJalar(reg(61), ahora).motivo === 'vencida' && K.puedeJalar(reg(2), ahora).motivo === 'no_en_shalom', 'solo registrado: «no está en Shalom»; pasadas 24 h: «venció»');
+    ok(K.puedeJalar({shalomGuia: '1', trackingStatus: 'En tránsito'}).ok && K.puedeJalar({shalomGuia: '1', trackingStatus: 'EN ORIGEN'}).ok && K.puedeJalar({shalomGuia: '1', trackingStatus: 'Entregado'}).ok,
+       'en origen, en tránsito, en destino o entregado: sí hay ticket');
+    S.shipments.push(Object.assign(reg(61), {shalomRegistradoEn: new Date(Date.now() - 61 * 3600000).toISOString()}));
+    const rv = await K.desdeTarjeta('c');
+    ok(rv.motivo === 'vencida' && !hecho.pedidas.length && /Venció el plazo de 24 h/.test(hecho.toasts.pop()), '⚠️ venció el plazo: no deja jalar ni gasta una consulta a Shalom');
+    S.shipments.find((x) => x.id === 'c').shalomRegistradoEn = new Date().toISOString();
+    ok((await K.desdeTarjeta('c')).motivo === 'no_en_shalom' && !hecho.pedidas.length && /Todavía no está en Shalom/.test(hecho.toasts.pop()), '⚠️ todavía no lo dejaste en la agencia: tampoco');
   }
 
   bloque('El ticket guarda de qué guía es');
