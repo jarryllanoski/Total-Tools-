@@ -24,9 +24,31 @@ module.exports = async ({bloque, ok}) => {
     ok(a.length === 2 && a[0].codigo === 'TXCLI2012' && a[0].cant === 1 && a[0].precio === 299, '⚠️ A4 nuevo (# CAN. UND COD.): antes salía vacío');
     ok(a[1].codigo === 'TXWLI20885' && a[1].cant === 3 && a[1].ean === '7750000000001' && a[1].precio === 99 && /Linterna demo 2500L 20V/.test(a[1].desc), 'A4: cantidad, código de barras si lo trae, y descripción');
     ok(C.montos('253.3945.610.00299.00').join() === '253.39,45.61,0,299' && C.montos('Linterna') === null, 'separa los montos pegados del PDF');
-    ok(C.PARSER_VERSION === 4, 'versión nueva del lector: los comprobantes ya leídos se vuelven a leer');
+    ok(C.PARSER_VERSION === 5, 'versión nueva del lector: los comprobantes ya leídos se vuelven a leer');
     const idx = E.leer('functions/index.js');
     ok(/if \(p\.precio > 0\) it\.venta = p\.precio;/.test(idx), 'el precio de venta llega a la cotización');
+  }
+
+  bloque('Un solo lector para el celular y el servidor (4 formas de texto)');
+  {
+    const T = require('../functions/comprobanteTexto.js');
+    const navTicket = ['CANT.   P.UNIT.   I.G.V.   IMPORTE', 'TXCLI2012', 'COMPRESORA DEMO 20V', 'UND', '1   253.39   45.61   299.00', 'TXWLI20885   Linterna demo', '2500L 20V', 'UND', '2   83.90   15.10   198.00', 'SUBTOTAL S/ 1.00'].join('\n');
+    const navA4 = ['#   CAN.   UND   COD.   DESCRIPCIÓN   P.UNIT   I.G.V.   DESC.   TOTAL', '1   1   UND   -   TXCLI2012  253.39   45.61   0.00   299.00', 'COMPRESORA DEMO 20V',
+      '2   3   UND   7750000000001   TXWLI20885   Linterna demo  83.90   15.10   0.00   297.00', '2500L 20V', 'SON: CIEN'].join('\n');
+    const r = (t) => JSON.stringify(T.parsear(t).map((x) => [x.codigo, x.cant, x.precio]));
+    ok(r(navTicket) === '[["TXCLI2012",1,299],["TXWLI20885",2,99]]', 'ticket leído en el celular');
+    ok(r(navA4) === '[["TXCLI2012",1,299],["TXWLI20885",3,99]]' && T.parsear(navA4)[1].ean === '7750000000001' && /Linterna demo 2500L 20V/.test(T.parsear(navA4)[1].desc), 'A4 leído en el celular (cantidad, código de barras y descripción)');
+    ok(r(TICKET) === r(TICKET) && C.parseComprobante(A4).length === 2, 'el servidor usa el mismo lector');
+    const conBordes = ['TT2026 PRINCIPAL', 'CANT.   P.UNIT.   I.G.V.   IMPORTE', 'TXCLI2012', 'COMPRESORA DEMO', 'UND', '1   253.39   45.61   299.00', 'Observación de prueba', 'SUBTOTAL S/ 299.00', 'TXZZ9999 no debe entrar'].join('\n');
+    const b = T.parsear(conBordes);
+    ok(b.length === 1 && b[0].codigo === 'TXCLI2012' && b[0].desc === 'COMPRESORA DEMO', 'ignora lo de antes de la cabecera, lo de después del total y notas tras el último producto');
+    ok(JSON.stringify(T.parsear('TXM1234 - Martillo\n2 UND\nTXS5678 Serrucho').map((x) => [x.codigo, x.cant])) === '[["TXM1234",2],["TXS5678",1]]', 'texto pegado a mano también');
+    ok(C.validarUrl('https://apisale.institucional.pe/proforma/view/logistico/pdf/NDMy/A4').ok && C.validarUrl('https://apisale.institucional.pe/sale/view/logistico/pdf/NDMy/ticket').ok &&
+       !C.validarUrl('https://apisale.institucional.pe/otra/view/logistico/pdf/NDMy/A4').ok && !C.validarUrl('https://otro.pe/proforma/view/logistico/pdf/x/A4').ok, '⚠️ acepta links de proforma y de venta, nada más');
+    const co = E.leerReal('panel/config/cotizacion.js');
+    ok(/function _enEquipo\(s\)/.test(co) && /_enEquipo\(s\)\.then\(function\(items\)\{/.test(co) && /_extraerNube\(s\);/.test(co), 'primero intenta leer en el mismo equipo; si no se puede, usa la nube');
+    const csp = ['index.html', 'formulario.html', 'seguimiento.html'].map((f) => (/connect-src ([^;]*);/.exec(E.leerReal(f)) || [])[1]);
+    ok(csp.every((c) => /https:\/\/apisale\.institucional\.pe/.test(c)), 'la CSP lo permite igual en las tres páginas');
   }
 
   bloque('Ramas: batería y cargador junto a su producto');

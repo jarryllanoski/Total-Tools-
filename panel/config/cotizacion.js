@@ -65,6 +65,9 @@
   var RE_SOLO_NUM = /^\d[\d.,]*$/;
 
   function parseTexto(raw){
+    if(window.ComprobanteTexto && ComprobanteTexto.parsear){
+      return ComprobanteTexto.parsear(raw).map(function(x){ var r={codigo:x.codigo, desc:x.desc, cant:x.cant||1, enTienda:false, ean:x.ean||''}; if(x.precio>0) r.venta=x.precio; return r; });
+    }
     var out = [];
     if(!raw) return out;
     var lines = String(raw).replace(/\r/g,'').split('\n')
@@ -388,10 +391,32 @@
     if(_puedeAuto(s) && _AUTO_STATES.indexOf(s.status)>=0){ _extraer(s); return; }
     _renderJalarBox(s);
   }
+  function _enEquipo(s){
+    var link=_apisaleLink(s);
+    if(!link||!window.AbortController) return Promise.resolve(null);
+    var ctrl=new AbortController(), t=setTimeout(function(){ ctrl.abort(); },8000);
+    return fetch(link,{signal:ctrl.signal,credentials:'omit'}).then(function(r){
+      clearTimeout(t);
+      if(!r.ok||!/pdf/i.test(r.headers.get('content-type')||'')) return null;
+      return r.arrayBuffer().then(_pdfToText).then(function(txt){ var it=parseTexto(txt); return it.length?it:null; });
+    }).catch(function(){ clearTimeout(t); return null; });
+  }
   function _extraer(s){
     if(!s || !window.fetch) return;
     var box=document.getElementById('cotizJalarBox'); if(box) box.innerHTML='';
     _setStatus('⏳ Extrayendo del comprobante…');
+    _enEquipo(s).then(function(items){
+      if(_curId!==s.id) return;
+      if(items){
+        _rows=items; s.extraccion={estado:'procesado', enEquipo:true}; _persist(); _renderJalarBox(s); _renderRows();
+        _setStatus('✓ '+items.length+' producto(s) leídos en este equipo — revisá y corregí si hace falta.','var(--green)');
+        if(typeof render==='function') render();
+        return;
+      }
+      _extraerNube(s);
+    });
+  }
+  function _extraerNube(s){
     _getToken().then(function(tok){
       var headers = tok ? {'Authorization':'Bearer '+tok} : {};
       return fetch(FUNC_EXTRAER+'?pedidoId='+encodeURIComponent(s.id), {headers:headers});
