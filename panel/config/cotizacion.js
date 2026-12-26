@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('cotOfEstilos')) return; var st=document.createElement('style'); st.id='cotOfEstilos'; st.textContent=".cotiz-ofertas{font-size:10.5px;color:var(--blue);margin-top:5px;padding-left:2px;line-height:1.6}.cotiz-ofertas .cotiz-mejor{color:var(--green);font-weight:700}.cotiz-barato{width:100%;min-height:36px;margin-bottom:8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font:inherit;font-size:12px;font-weight:700;cursor:pointer}"; document.head.appendChild(st); })();
+(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('cotOfEstilos')) return; var st=document.createElement('style'); st.id='cotOfEstilos'; st.textContent=".cotiz-rama{margin-left:18px;border-style:dashed!important}.cotiz-rama-de{font-size:10.5px;color:var(--text2);margin-top:4px;padding-left:2px}.cotiz-rama-btn{background:none;border:1px solid var(--bd);border-radius:8px;color:var(--text);min-width:30px;min-height:30px;cursor:pointer;flex-shrink:0}.cotiz-margen{font-size:10.5px;color:var(--green);margin-top:4px;padding-left:2px;font-weight:700}.cotiz-margen.neg{color:var(--red)}.cotiz-rama-panel{margin-top:6px;display:grid;gap:4px}.cotiz-rama-panel input{min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--text);padding:6px 8px;font:inherit;font-size:12px}.cotiz-rama-op{text-align:left;min-height:32px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--text);font:inherit;font-size:11.5px;cursor:pointer;padding:4px 8px}.cotiz-rama-t{font-size:10.5px;color:var(--text2)}.cotiz-rama-x{justify-self:end;background:none;border:none;color:var(--text2);font:inherit;font-size:11px;cursor:pointer;min-height:28px}.cotiz-ofertas{font-size:10.5px;color:var(--blue);margin-top:5px;padding-left:2px;line-height:1.6}.cotiz-ofertas .cotiz-mejor{color:var(--green);font-weight:700}.cotiz-barato{width:100%;min-height:36px;margin-bottom:8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font:inherit;font-size:12px;font-weight:700;cursor:pointer}"; document.head.appendChild(st); })();
 
 
   var PDFJS_SRC    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -247,6 +247,30 @@
     }
   }
 
+  var _ramaUI={i:-1,res:[],sug:[]};
+  function _costoDe(r){
+    if(typeof r.costo==='number') return r.costo;
+    var o=r.proveedor?_nubeFind(r.proveedor,r.codigo):null;
+    if(o&&typeof o.precio==='number') return o.precio;
+    var b=_masBarato(r.codigo); return b?b.costo:'';
+  }
+  function _margenHtml(i){
+    var r=_rows[i]; if(!r||!(Number(r.venta)>0)) return '';
+    var cant=parseInt(r.cant,10)||1, c=_costoDe(r);
+    var ramas=_rows.filter(function(x){ return x.rama && String(x.de||'').toUpperCase()===String(r.codigo||'').toUpperCase(); });
+    var faltan=c===''||ramas.some(function(x){ return _costoDe(x)===''; });
+    var costo=(c===''?0:c)*cant+ramas.reduce(function(a,x){ var cx=_costoDe(x); return a+(cx===''?0:cx)*(parseInt(x.cant,10)||1); },0);
+    var venta=Number(r.venta)*cant, gan=Math.round((venta-costo)*100)/100;
+    return '<div class="cotiz-margen'+(gan<0?' neg':'')+'">💰 Venta '+_soles(venta)+(faltan?' · costo incompleto':' · Costo '+_soles(costo)+' · Ganas '+_soles(gan)+(venta>0?' ('+Math.round(gan/venta*100)+'%)':''))+'</div>';
+  }
+  function _ramaPanelHtml(i){
+    var h='<div class="cotiz-rama-panel"><input id="cotizRamaQ" placeholder="Buscar batería, cargador u otro código…" oninput="Cotizacion._ramaBuscar(this.value)" aria-label="Buscar producto para agregar">';
+    var l=_ramaUI.res.length?_ramaUI.res:_ramaUI.sug;
+    if(!_ramaUI.res.length&&_ramaUI.sug.length) h+='<div class="cotiz-rama-t">Sugeridos por la descripción:</div>';
+    h+=l.map(function(o,k){ return '<button type="button" class="cotiz-rama-op" onclick="Cotizacion._ramaAgregar('+k+')"><b>'+_esc(o.codigo)+'</b> '+_esc(String(o.desc||'').slice(0,60))+(o.costo!==''&&o.costo!=null?' · '+_esc(_soles(o.costo)):'')+'</button>'; }).join('');
+    return h+'<button type="button" class="cotiz-rama-x" onclick="Cotizacion._ramaAbrir(-1)">Cerrar</button></div>';
+  }
+
   function _renderRows(){
     var el=document.getElementById('cotizList'); if(!el) return;
     var cnt=document.getElementById('cotizCount'); if(cnt) cnt.textContent=_rows.length?(_rows.length+' ítem'+(_rows.length>1?'s':'')):'';
@@ -297,15 +321,21 @@
             var mb=_masBarato(r.codigo);
             return '<option value="'+_esc(pv.id)+'"'+(r.proveedor===pv.id?' selected':'')+'>'+(mb&&mb.fuente.meta.proveedorId===pv.id?'⭐ ':'🏭 ')+_esc(pv.name||'?')+precio+(m2?' ✓':'')+'</option>';
           }).join('');
-      return '<div style="border:1px solid var(--bd);border-radius:8px;padding:6px;margin-bottom:6px;background:'+(r.enTienda?'color-mix(in srgb,var(--green) 8%,transparent)':(r.proveedor?'color-mix(in srgb,var(--blue) 8%,transparent)':'transparent'))+'">'
+      var esRama=!!r.rama;
+      var ramaBtn=esRama?'':'<button type="button" class="cotiz-rama-btn" onclick="Cotizacion._ramaAbrir('+i+')" aria-label="Agregar batería, cargador u otro a este producto" title="Agregar batería, cargador u otro a este producto">➕</button>';
+      return '<div class="'+(esRama?'cotiz-rama ':'')+'cotiz-fila" style="border:1px solid var(--bd);border-radius:8px;padding:6px;margin-bottom:6px;background:'+(r.enTienda?'color-mix(in srgb,var(--green) 8%,transparent)':(r.proveedor?'color-mix(in srgb,var(--blue) 8%,transparent)':'transparent'))+'">'
         + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
         +   '<select onchange="Cotizacion._elegirDestino('+i+',this.value)" title="¿A dónde va este ítem?" style="width:96px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px 4px;font-size:11px;flex-shrink:0;box-sizing:border-box">'+destino+'</select>'
         +   '<input value="'+_esc(r.codigo)+'" oninput="Cotizacion._edit('+i+',\'codigo\',this.value)" placeholder="Código" style="width:74px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px;font-size:12px;font-family:monospace;box-sizing:border-box">'
         +   '<input value="'+_esc(r.desc)+'" oninput="Cotizacion._edit('+i+',\'desc\',this.value)" placeholder="Descripción" style="flex:1;min-width:80px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px;font-size:12px;box-sizing:border-box">'
         +   '<input value="'+_esc(r.cant)+'" oninput="Cotizacion._edit('+i+',\'cant\',this.value)" inputmode="numeric" style="width:40px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;color:var(--text);padding:8px;font-size:12px;text-align:center;box-sizing:border-box">'
-        +   '<button onclick="Cotizacion._del('+i+')" style="background:none;border:none;color:var(--red);font-size:18px;cursor:pointer;padding:0 2px;flex-shrink:0">✕</button>'
+        +   ramaBtn
+        +   '<button onclick="Cotizacion._del('+i+')" aria-label="Quitar" title="Quitar" style="background:none;border:none;color:var(--red);font-size:18px;cursor:pointer;padding:0 2px;flex-shrink:0">✕</button>'
         + '</div>'
+        + (esRama?'<div class="cotiz-rama-de">va con '+_esc(r.de||'el producto de arriba')+'</div>':'')
         + stockLine
+        + (esRama?'':_margenHtml(i))
+        + (_ramaUI.i===i?_ramaPanelHtml(i):'')
         + '</div>';
     }).join('');
     el.innerHTML=html;
@@ -319,7 +349,7 @@
   function _persist(){
     var s=_find(_curId); if(!s) return null;
     var items=_rows
-      .map(function(r){ var o={ codigo:(r.codigo||'').trim().toUpperCase(), desc:(r.desc||'').trim(), cant:parseInt(r.cant,10)||1, enTienda:!!r.enTienda, proveedor:(r.enTienda?null:(r.proveedor||null)), ean:r.ean||'' }; if(o.proveedor&&typeof r.costo==='number') o.costo=r.costo; if(r.compra) o.compra=r.compra; return o; })
+      .map(function(r){ var o={ codigo:(r.codigo||'').trim().toUpperCase(), desc:(r.desc||'').trim(), cant:parseInt(r.cant,10)||1, enTienda:!!r.enTienda, proveedor:(r.enTienda?null:(r.proveedor||null)), ean:r.ean||'' }; if(o.proveedor&&typeof r.costo==='number') o.costo=r.costo; if(r.compra) o.compra=r.compra; if(r.rama){ o.rama=true; o.de=String(r.de||'').toUpperCase(); } if(Number(r.venta)>0) o.venta=Number(r.venta); return o; })
       .filter(function(r){ return r.codigo || r.desc; });
     s.cotizItems=items;
     if(typeof save==='function') save(s.id);
@@ -370,7 +400,7 @@
       if(data && data.ok && Array.isArray(data.cotizItems)){
         s.cotizItems=data.cotizItems;
         s.extraccion=s.extraccion||{}; s.extraccion.estado='procesado';
-        _rows=data.cotizItems.map(function(r){ return {codigo:r.codigo||'', desc:r.desc||'', cant:r.cant||1, enTienda:!!r.enTienda, proveedor:r.proveedor||null, ean:r.ean||'', costo:r.costo, compra:r.compra}; });
+        _rows=data.cotizItems.map(function(r){ return {codigo:r.codigo||'', desc:r.desc||'', cant:r.cant||1, enTienda:!!r.enTienda, proveedor:r.proveedor||null, ean:r.ean||'', costo:r.costo, compra:r.compra, rama:!!r.rama, de:r.de||'', venta:r.venta}; });
         _renderJalarBox(s); _renderRows();
         _setStatus(_rows.length?('✓ '+_rows.length+' producto(s) del comprobante — revisá y corregí si hace falta.'):'El comprobante no arrojó productos — cargá el PDF a mano.', _rows.length?'var(--green)':'var(--amber)');
         if(typeof render==='function') render();
@@ -453,7 +483,7 @@
       _ensurePanel();
       _applyReadonlyUI();
       document.getElementById('cotizWho').textContent = (s.name||'—');
-      _rows = Array.isArray(s.cotizItems) ? s.cotizItems.map(function(r){ return {codigo:r.codigo||'', desc:r.desc||'', cant:r.cant||1, enTienda:!!r.enTienda, proveedor:r.proveedor||null, ean:r.ean||'', costo:r.costo, compra:r.compra}; }) : [];
+      _rows = Array.isArray(s.cotizItems) ? s.cotizItems.map(function(r){ return {codigo:r.codigo||'', desc:r.desc||'', cant:r.cant||1, enTienda:!!r.enTienda, proveedor:r.proveedor||null, ean:r.ean||'', costo:r.costo, compra:r.compra, rama:!!r.rama, de:r.de||'', venta:r.venta}; }) : [];
       var pb=document.getElementById('cotizPasteBox'); if(pb) pb.style.display='none';
       var pt=document.getElementById('cotizPaste'); if(pt) pt.value='';
       _setStatus('');
@@ -521,6 +551,36 @@
     _del:  function(i){ _rows.splice(i,1); _renderRows(); },
     _addRow: function(){ _rows.push({codigo:'',desc:'',cant:1,enTienda:false}); _renderRows();
       var el=document.getElementById('cotizList'); if(el) el.scrollTop=el.scrollHeight; },
+
+    _ramaAbrir: function(i){
+      if(i<0||_ramaUI.i===i){ _ramaUI={i:-1,res:[],sug:[]}; _renderRows(); return; }
+      _ramaUI={i:i,res:[],sug:[]};
+      _renderRows();
+      var r=_rows[i];
+      var cargar=window.StockMotor?Promise.resolve():(window.Shalom&&Shalom.modulo?Shalom.modulo('stock'):Promise.reject());
+      cargar.then(function(){ return StockMotor.asegurar(); }).then(function(){
+        if(_ramaUI.i!==i) return;
+        _ramaUI.sug=StockMotor.sugerirRamas(r.desc, r.codigo);
+        _renderRows();
+        var q=document.getElementById('cotizRamaQ'); if(q&&q.focus) q.focus();
+      }, function(){});
+    },
+    _ramaBuscar: function(q){
+      if(!window.StockMotor||_ramaUI.i<0) return;
+      _ramaUI.res=StockMotor.agrupar(StockMotor.buscar(q)).slice(0,6).map(function(g){ var o=g.ofertas[0]||{}; return {codigo:g.codigo, desc:g.desc, costo:o.costo===undefined?'':o.costo}; });
+      var el=document.querySelector('.cotiz-rama-panel');
+      if(el){ var tmp=document.createElement('div'); tmp.innerHTML=_ramaPanelHtml(_ramaUI.i); var nuevo=tmp.firstChild; var inp=el.querySelector('input'); var v=inp?inp.value:''; el.parentNode.replaceChild(nuevo,el); var ni=nuevo.querySelector('input'); if(ni){ ni.value=v; ni.focus(); } }
+    },
+    _ramaAgregar: function(k){
+      var i=_ramaUI.i, p=_rows[i]; if(!p) return false;
+      var o=(_ramaUI.res.length?_ramaUI.res:_ramaUI.sug)[k]; if(!o) return false;
+      var pos=i+1; while(_rows[pos]&&_rows[pos].rama&&String(_rows[pos].de||'').toUpperCase()===String(p.codigo||'').toUpperCase()) pos++;
+      _rows.splice(pos,0,{codigo:String(o.codigo||'').toUpperCase(), desc:o.desc||'', cant:parseInt(p.cant,10)||1, enTienda:false, proveedor:null, rama:true, de:String(p.codigo||'').toUpperCase()});
+      _ramaUI={i:-1,res:[],sug:[]};
+      _persist(); _renderRows();
+      _toast('➕ '+(o.codigo||'')+' agregado a '+(p.codigo||'el producto'));
+      return true;
+    },
 
     _usarMasBarato: function(){
       var n=0;

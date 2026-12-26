@@ -530,6 +530,30 @@
     return orden.map(function(k){ return g[k]; });
   }
 
+  function _num1(t){ var n = parseFloat(String(t || '').replace(',', '.')); return isFinite(n) ? n : null; }
+
+  function sugerirRamas(desc, codigo){
+    var d = norm(desc);
+    if(!d || !_estado.listo) return [];
+    var v = (d.match(/(\d{1,2})\s*v\b/) || [])[1] || '';
+    var ah = _num1((d.match(/(\d+(?:[.,]\d)?)\s*ah\b/) || [])[1]);
+    var tipos = [];
+    if(/\bbat|bateria/.test(d)) tipos.push('bateria');
+    if(/cargador/.test(d)) tipos.push('cargador');
+    var propio = clave(codigo), out = [], vistos = {};
+    tipos.forEach(function(t){
+      var q = t + (v ? ' ' + v + 'v' : '');
+      var g = agrupar(buscar(q)).filter(function(x){
+        var nd = norm(x.desc);
+        if(clave(x.codigo) === propio || vistos[x.clave] || nd.indexOf(t) !== 0 || String(x.desc).indexOf('+') >= 0 || /\b(set|kit|combo)\b/.test(nd) || (/bateria/.test(nd) && /cargador/.test(nd))) return false;
+        if(t === 'bateria' && ah !== null){ var a2 = _num1((nd.match(/(\d+(?:[.,]\d)?)\s*ah\b/) || [])[1]); if(a2 !== null && a2 !== ah) return false; }
+        return true;
+      }).slice(0, 3);
+      g.forEach(function(x){ vistos[x.clave] = 1; var o = x.ofertas[0] || {}; out.push({codigo: x.codigo, desc: x.desc, costo: o.costo === undefined ? '' : o.costo, tipo: t}); });
+    });
+    return out;
+  }
+
   function ahorro(ofs){
     var p = (ofs || []).map(function(o){ return o.costo; }).filter(function(n){ return typeof n === 'number'; });
     return p.length >= 2 ? Math.round((p[1] - p[0]) * 100) / 100 : 0;
@@ -790,7 +814,7 @@
 
   global.StockUI = {reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
 
-  global.StockMotor = {limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
+  global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
     filasDeTabla: filasDeTabla, filaDeLinea: filaDeLinea, filasDeLineas: filasDeLineas, lineasDePagina: lineasDePagina, buscarSimple: buscarSimple,
     agregar: agregar, listar: listar, filasDe: filasDe, quitar: quitar, preparar: preparar, buscar: buscar, comprimir: comprimir, descomprimir: descomprimir,
     MAX_BYTES: MAX_BYTES, MAX_FILAS: MAX_FILAS, MS_URL: MS_URL, estado: function(){ return _estado; }};

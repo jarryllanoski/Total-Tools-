@@ -1578,10 +1578,13 @@ exports.extraerComprobante = onRequest(
           res.status(400).json({ok: false, motivo: r.motivo});
           return;
         }
-        const cotizItems = (r.productos || []).map((p) => ({
-          codigo: p.codigo || "", desc: p.desc || "", cant: p.cant || 1,
-          enTienda: false, proveedor: null, ean: p.ean || "",
-        }));
+        const cotizItems = (r.productos || []).map((p) => {
+          const it = {codigo: p.codigo || "", desc: p.desc || "",
+            cant: p.cant || 1, enTienda: false, proveedor: null,
+            ean: p.ean || ""};
+          if (p.precio > 0) it.venta = p.precio;
+          return it;
+        });
         const write = {extraccion: {
           estado: "procesado", urlHash: urlHash, parserVersion: PV,
           procesadoEn: new Date().toISOString(),

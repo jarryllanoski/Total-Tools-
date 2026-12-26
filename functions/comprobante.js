@@ -3,7 +3,7 @@
 const pdfParse = require("pdf-parse");
 const crypto = require("crypto");
 
-const PARSER_VERSION = 3;
+const PARSER_VERSION = 4;
 
 const hashUrl = (u) =>
   crypto.createHash("sha256").update(String(u)).digest("hex");
@@ -78,8 +78,16 @@ const STOP_WORDS = [
   "CANCELADA", "I\\.?\\s*G",
 ];
 const STOP = new RegExp("^(" + STOP_WORDS.join("|") + ")", "i");
-const A4_HDR = /ITEM.*CANTIDAD.*UNIDAD/i;
-const A4_ROW = /^(\d+)UND(\d{6,}|-)$/i;
+const A4_HDR = /ITEM.*CANTIDAD.*UNIDAD|^#?\s*CAN\.?\s*UND\.?\s*COD/i;
+const A4_ROW = /^(\d+)UND(\d{6,}|-)(.*)$/i;
+const DINERO = /\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2}/g;
+
+const montos = (linea) => {
+  const t = String(linea || "").trim();
+  if (!/^[\d.,\s]+$/.test(t)) return null;
+  const m = t.match(DINERO);
+  return m ? m.map((x) => Number(x.replace(/,/g, ""))) : null;
+};
 const CANT_HDR = /CANT.*(P\.?\s*UNIT|IMPORTE)/i;
 
 const codeOf = (linea) => {
@@ -89,13 +97,18 @@ const codeOf = (linea) => {
   return {codigo: m[1].toUpperCase(), resto: t.slice(m[0].length)};
 };
 
-const buildItem = (buf, cant, ean) => {
+const buildItem = (buf, cant, ean, importe) => {
   const arr = buf.slice();
   const c = codeOf(arr[0] || "");
   if (c.codigo) arr[0] = c.resto;
   let desc = arr.join(" ").replace(/\s+/g, " ").trim();
   desc = desc.replace(/\s*No asignado\s*$/i, "").trim();
-  return {codigo: c.codigo, desc: desc, cant: cant, ean: ean || ""};
+  const it = {codigo: c.codigo, desc: desc, cant: cant, ean: ean || ""};
+  if (importe > 0) {
+    it.importe = importe;
+    it.precio = Math.round(importe / (cant || 1) * 100) / 100;
+  }
+  return it;
 };
 
 const parseTicket = (lines) => {
@@ -121,8 +134,9 @@ const parseTicket = (lines) => {
     const next = lines[i + 1] || "";
     if (/^\d+$/.test(ln) && UNIT.test(next)) {
       const cant = parseInt(ln, 10) || 1;
+      const mm = montos(lines[i + 2]);
       if (buf.length) {
-        out.push(buildItem(buf, cant));
+        out.push(buildItem(buf, cant, "", mm ? mm[mm.length - 1] : 0));
         buf = [];
       }
       i += 2;
@@ -156,14 +170,21 @@ const parseA4 = (lines) => {
     const start = rows[r].i + 1;
     const end = (r + 1 < rows.length) ? rows[r + 1].i : lines.length;
     const buf = [];
+    const resto = String(m[3] || "").trim();
+    if (resto) buf.push(resto);
+    let importe = 0;
     for (let i = start; i < end; i++) {
       const ln = lines[i];
       if (STOP.test(ln)) break;
-      if (/^[\d.,]+$/.test(ln)) continue;
+      if (/^[\d.,]+$/.test(ln)) {
+        const mm = montos(ln);
+        if (mm) importe = mm[mm.length - 1];
+        continue;
+      }
       if (/^(No|asignado|No asignado)$/i.test(ln)) continue;
       buf.push(ln);
     }
-    out.push(buildItem(buf, cant, ean));
+    out.push(buildItem(buf, cant, ean, importe));
   }
   return out;
 };
@@ -195,5 +216,6 @@ module.exports = {
   procesarUrl,
   hashUrl,
   buscarLink,
+  montos,
   PARSER_VERSION,
 };
