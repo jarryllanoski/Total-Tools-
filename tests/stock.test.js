@@ -26,11 +26,11 @@ module.exports = async ({bloque, ok}) => {
     const d = M.detectarColumnas(aoa);
     ok(d.fila === 2 && d.cols.c === 0 && d.cols.d === 1 && d.cols.s === 2 && d.cols.p === 3, 'encuentra la fila de títulos aunque no sea la primera');
     const f = M.filasDeTabla(aoa);
-    ok(f.length === 3 && f[0].join('|') === 'TGLI2003|Guadaña li-ion 20V|12|189.9' && f[1][3] === 99.5 && f[2][0] === '' && f[2][1] === 'Sin código', 'código, descripción, stock y precio; salta filas vacías');
+    ok(f.length === 3 && f[0].slice(0, 4).join('|') === 'TGLI2003|Guadaña li-ion 20V|12|189.9' && f[1][3] === 99.5 && f[2][0] === '' && f[2][1] === 'Sin código', 'código, descripción, stock y precio; salta filas vacías');
     const banner = [['Lista con descripción de todos los productos de la tienda', 'Stock y precio actualizados al 31 de diciembre'], ['Código', 'Producto'], ['Z9', 'Zapato']];
     ok(M.detectarColumnas(banner).fila === 1, 'un título largo arriba no se confunde con la fila de columnas');
     const otro = [['ITEM', 'NOMBRE', 'PRECIO'], ['A1', 'Alicate', '1.250,50']];
-    ok(M.filasDeTabla(otro)[0].join('|') === 'A1|Alicate||1250.5', 'otros nombres de columnas y precio con miles');
+    ok(M.filasDeTabla(otro)[0].slice(0, 4).join('|') === 'A1|Alicate||1250.5', 'otros nombres de columnas y precio con miles');
     ok(M.filasDeTabla([['X1', 'Martillo'], ['X2', 'Serrucho']]).length === 2, 'sin títulos: primera columna código, segunda descripción');
     const {M: M3} = motor({TextDecoder});
     ok(M3.textoCsv(Buffer.from('\uFEFFCódigo,Descripción', 'utf8')) === 'Código,Descripción', 'CSV en UTF-8 (con o sin BOM) conserva tildes');
@@ -134,14 +134,33 @@ module.exports = async ({bloque, ok}) => {
     });
     const r2 = M.filasDePagina(fr);
     ok(r2.length === 2 && r2[0][0] === 'TSDLI0458' && r2[0][3] === 33.5 && r2[1][3] === 49.4, 'Frank Ruiz (tabla): el más bajo de Precio Reg, Super Combo y Super Total');
-    ok(r2[0][1] === 'Atornillador 4V Entrada C · Voltaje: 4 V Luz integrada' && !/CODIGO|PRECIO|MINI/.test(r2[0][1]), 'nombre y luego descripción, sin los títulos ni MINI/MASTER');
+    ok(r2[0][1] === 'Atornillador 4V Entrada C' && r2[0][4] === 5 && r2[0][5] === 36.4, 'solo la columna NOMBRE (la descripción viene montada), con unidades por caja y precio de lista');
     ok(M.filasDeCatalogo([it('Solo texto sin códigos', 10, 10)]) === null && M.filasDePagina([it('TGLI2003 Guadaña 12 189.90', 10, 10)])[0][3] === 189.9, 'sin códigos sueltos usa el lector de líneas');
     ok(M.esCodigoCat('TFL013AAA58') && M.esCodigoCat('TSDLI0458') && !M.esCodigoCat('25339') && !M.esCodigoCat('TIPO-C') && !M.esCodigoCat('4V') && !M.esCodigoCat('M12') && !M.esCodigoCat('LED12V'),
        'reconoce códigos de producto y no números o palabras');
     ok(M.esPrecio('S/.36,40') && M.esPrecio('1,250.50') && !M.esPrecio('20') && !M.esPrecio('6,35 mm'), 'reconoce precios');
     ok(M.minimo([78.9, '', 55.23, 0, 59.18]) === 55.23 && M.minimo([]) === '', 'el costo es el precio más bajo');
     const tabla = M.filasDeTabla([['CODIGO', 'NOMBRE', 'DESCRIPCION', 'PRECIO REG', 'SUPER COMBO', 'SUPER TOTAL', 'MINI', 'MASTER', 'Cant. x caja'], ['TSDLI0458', 'Atornillador', 'Voltaje 4V', 'S/.36,40', 'S/.34,90', 'S/.33,50', 5, 20, 20]]);
-    ok(tabla[0].join('|') === 'TSDLI0458|Atornillador · Voltaje 4V||33.5', 'en Excel también: todas las columnas de precio, nombre + descripción, y la caja no es stock');
+    ok(tabla[0].join('|') === 'TSDLI0458|Atornillador · Voltaje 4V||33.5|5|36.4|', 'en Excel también: todas las columnas de precio, nombre + descripción, y la caja no es stock');
+  }
+
+  bloque('Stock: Excel limpio y reporte al subir');
+  {
+    ok(M.esPrecio('1487.90') && M.esPrecio('S/.1.487,90') && !M.esPrecio('1234567.90'), 'precios de más de S/ 999 sin separador (SFR los trae así)');
+    const it = (str, x, y, h) => ({str, transform: [1, 0, 0, h || 10, x, y]});
+    const pag = [it('TSDLI0458', 40, 700), it('Atornillador 4V', 120, 700), it('(TBLI12153)', 380, 690), it('TBLI12153', 380, 680), it('8', 420, 700), it('S/.36,40', 560, 700), it('S/.33,50', 720, 700), it('5', 800, 700), it('20', 860, 700)];
+    const r = M.filasDeCatalogo(pag, 7);
+    ok(r.length === 1 && r[0][0] === 'TSDLI0458' && r[0][6] === 7 && r[0][4] === 5, 'un código que solo aparece dentro de la descripción no se cuenta como producto; anota la página');
+    ok(M.limpiarFilas([['A1', 'x', '', 5], ['', 'PORTADA', '', ''], ['B2', 'y', '', '']]).map((f) => f[0]).join() === 'A1,B2', 'quita portadas y avisos sin código');
+    ok(M.limpiarFilas([['', 'Martillo', '', 5], ['', 'Serrucho', '', 3], ['A1', 'x', '', 1]]).length === 3, 'en listas sin códigos, no borra nada');
+    ok(M.repetidos([['TX1'], ['tx-1'], ['TX2']]) === 1, 'cuenta códigos repetidos');
+    const filas = [['TSDLI0458', 'Atornillador 4V', '', 33.5, 5, 36.4, 3], ['TX2', 'Otro', '', '', '', '', 4]];
+    const x = M.filasExcel({meta: {proveedor: 'FRANK RUIZ'}, filas});
+    ok(x[0].join('|') === 'Código|Descripción|Costo (más bajo)|Precio lista|Unidades por caja|Proveedor|Página' && x[1].join('|') === 'TSDLI0458|Atornillador 4V|33.5|36.4|5|FRANK RUIZ|3', 'Excel: código, descripción, costo, precio de lista, caja, proveedor y página');
+    const vuelta = M.filasDeTabla(x);
+    ok(vuelta[0][0] === 'TSDLI0458' && vuelta[0][3] === 33.5 && vuelta[0][4] === 5 && vuelta[1][3] === '', '⚠️ si corriges el Excel y lo vuelves a subir, se lee igual (mismo costo y caja)');
+    const {U} = motor();
+    ok(/2 productos · 1 con precio · ⚠️ 1 sin precio/.test(U.reporte(filas)) && /1 códigos repetidos/.test(U.reporte(filas.concat([['TSDLI0458', 'x', '', 1]]))), 'reporte al subir: productos, con precio, sin precio y repetidos');
   }
 
   bloque('Stock: quién lo tiene y quién lo tiene más barato');
@@ -198,7 +217,7 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/window\._fbStockListar = async \(\) => fsList\(`\$\{RAIZ\}\/stock\/fuentes`\);/.test(nube), 'las fichas viven en panel/stock (solo administradores)');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'stock': 2,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
+    ok(/'stock': 3,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
     ok(/aria-label="Stock de proveedores" title="Stock de proveedores">📦<\/button>/.test(E.leerReal('index.html')) &&
        /aria-label="Buscar en el stock de proveedores"/.test(E.leerReal('panel/pantalla/lista.js')), 'se abre desde Recursos y desde EN PROCESO');
   }
