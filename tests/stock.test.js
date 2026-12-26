@@ -196,7 +196,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('Stock: si no puede volver a leer, lo dice y se arregla con el archivo del equipo');
   {
     let intentos = 0;
-    const xhrMal = function () { this.open = () => {}; this.setRequestHeader = () => {}; this.send = () => { intentos++; this.onerror(); }; };
+    const xhrMal = function () { this.open = (m, u) => { this.u = u; }; this.setRequestHeader = () => {}; this.send = () => { if (/original/.test(this.u)) intentos++; this.onerror(); }; };
     const {M: M5} = motor({XMLHttpRequest: xhrMal, _authToken: async () => 'tok'});
     const meta = {id: 'st_9', nombre: 'lista.pdf', tipo: 'pdf', original: 'stock/st_9/original.pdf', version: 1, subido: 5, bytes: 9};
     await M5.filasDe(meta).catch(() => {});
@@ -213,6 +213,30 @@ module.exports = async ({bloque, ok}) => {
        subidas.some((u) => /st_7%2Foriginal\.xlsx/.test(u)) && subidas.some((u) => /st_7%2Findice\.json/.test(u)), '📂 lee el archivo en tu equipo y reemplaza la misma lista (mismo proveedor, sin duplicar)');
     const ui = E.leerReal('panel/config/stock.js');
     ok(/data-re="' \+ k \+ '" aria-label="Volver a leer el archivo"/.test(ui) && /data-rp="' \+ k \+ '"/.test(ui) && /if\(fu\.error\)\{ _toast\('⚠️ Esta lista tiene la lectura vieja: toca 📂 primero'\); return; \}/.test(ui), '🔄 reintentar, 📂 del equipo; el Excel no sale con la lectura vieja');
+  }
+
+  bloque('Stock: bajar la lista en otro equipo (celular)');
+  {
+    const pedidos = [];
+    const okResp = {ok: true, status: 200, text: async () => JSON.stringify({filas: [['TX1', 'Uno', '', 5, '', 6, 1]]})};
+    const {M: Ml} = motor({_authToken: async () => 'tok', fetch: async (u, op) => { pedidos.push([u, op && op.headers ? 'sesion' : 'llave']); return /token=llave-1234567890/.test(u) ? okResp : {ok: false, status: 403}; }});
+    const filas = await Ml.filasDe({id: 'st_c', nombre: 'l.pdf', version: Ml.VERSION_INDICE, subido: 9, gz: false, llave: 'llave-1234567890'});
+    ok(filas[0][0] === 'TX1' && pedidos.length === 1 && pedidos[0][1] === 'llave' && !/Authorization/.test(JSON.stringify(pedidos)), 'con llave: baja con un link simple, como las fotos del panel (sin pedir permiso aparte)');
+    const fallos = [];
+    const xhrOk = function () { this.open = () => {}; this.setRequestHeader = () => {}; this.send = () => { this.status = 200; this.response = new TextEncoder().encode(JSON.stringify({filas: [['TX2', 'Dos', '', 1, '', 1, 1]]})).buffer; this.onload(); }; };
+    const {M: Mx} = motor({_authToken: async () => 'tok', XMLHttpRequest: xhrOk, Response, fetch: async (u) => { fallos.push(u); throw new TypeError('Failed to fetch'); }});
+    const f2 = await Mx.filasDe({id: 'st_d', nombre: 'l.pdf', version: Mx.VERSION_INDICE, subido: 9, gz: false});
+    ok(f2[0][0] === 'TX2' && fallos.length === 1, 'si el navegador bloquea la descarga normal («Failed to fetch»), prueba por otro camino');
+    const {M: Mm} = motor({_authToken: async () => 'tok', XMLHttpRequest: function () { this.open = () => {}; this.setRequestHeader = () => {}; this.send = () => this.onerror(); }, fetch: async () => { throw new TypeError('Failed to fetch'); }});
+    let msg = '';
+    await Mm.bajar('stock/x/indice.json', 'llave-1234567890').catch((e) => { msg = e.message; });
+    ok(/llave: Failed to fetch · sesión: Failed to fetch · xhr: sin respuesta de la nube/.test(msg), 'si todo falla, el mensaje dice qué camino falló (para saber la causa)');
+    const subidas = []; const guardados = [];
+    const xhrSube = function () { this.upload = {}; this.open = (m, u) => { this.u = u; }; this.setRequestHeader = () => {}; this.send = () => { subidas.push(this.u); this.status = 200; this.responseText = JSON.stringify({downloadTokens: 'nueva-llave-123456,otra'}); this.onload(); }; };
+    const {M: Mk} = motor({_authToken: async () => 'tok', XMLHttpRequest: xhrSube, _fbStockGuardar: async (id, m) => guardados.push([id, m])});
+    const meta = {id: 'st_e', version: Mk.VERSION_INDICE, subido: 9};
+    ok(await Mk.ponerLlave(meta, [['TX1', 'Uno', '', 5]]) === true && meta.llave === 'nueva-llave-123456' && guardados[0][1].llave === 'nueva-llave-123456' && Object.keys(guardados[0][1]).join() === 'gz,llave',
+       'el equipo que ya tiene la lista la vuelve a subir sola con llave, para que el celular pueda bajarla');
   }
 
   bloque('Stock: el stock guardado en un solo equipo pasa a la nube');
@@ -243,7 +267,7 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/window\._fbStockListar = async \(\) => fsList\(`\$\{RAIZ\}\/stock\/fuentes`\);/.test(nube), 'las fichas viven en panel/stock (solo administradores)');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'stock': 5,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
+    ok(/'stock': 6,/.test(sh) && /'stock': 'config',/.test(sh), 'se carga solo al abrir el stock');
     ok(/aria-label="Stock de proveedores" title="Stock de proveedores">📦<\/button>/.test(E.leerReal('index.html')) &&
        /aria-label="Buscar en el stock de proveedores"/.test(E.leerReal('panel/pantalla/lista.js')), 'se abre desde Recursos y desde EN PROCESO');
   }

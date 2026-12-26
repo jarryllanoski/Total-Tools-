@@ -282,17 +282,36 @@
       x.setRequestHeader('Content-Type', tipo || 'application/octet-stream');
       x.setRequestHeader('Authorization', 'Bearer ' + tok);
       if(x.upload && alAvance) x.upload.onprogress = function(e){ if(e.lengthComputable) alAvance(e.loaded / e.total); };
-      x.onload = function(){ x.status >= 200 && x.status < 300 ? ok(true) : mal(new Error('No se pudo subir (' + x.status + ')')); };
+      x.onload = function(){
+        if(!(x.status >= 200 && x.status < 300)) return mal(new Error('No se pudo subir (' + x.status + ')'));
+        var j = null; try{ j = JSON.parse(x.responseText || 'null'); }catch(e){}
+        ok({llave: j && typeof j.downloadTokens === 'string' ? j.downloadTokens.split(',')[0] : ''});
+      };
       x.onerror = function(){ mal(new Error('Sin conexión al subir')); };
       x.send(blob);
     });
   }
 
-  async function bajar(path){
+  async function bajar(path, llave){
+    var fallos = [];
+    if(llave && /^[A-Za-z0-9-]{10,80}$/.test(llave)){
+      try{
+        var r0 = await global.fetch(_storageUrl(path) + '?alt=media&token=' + encodeURIComponent(llave));
+        if(r0.ok) return r0;
+        fallos.push('llave ' + r0.status);
+      }catch(e){ fallos.push('llave: ' + ((e && e.message) || 'error')); }
+    }
     var tok = await _token();
-    var r = await global.fetch(_storageUrl(path) + '?alt=media', {headers: {'Authorization': 'Bearer ' + tok}});
-    if(!r.ok) throw new Error('No se pudo leer el índice (' + r.status + ')');
-    return r;
+    try{
+      var r = await global.fetch(_storageUrl(path) + '?alt=media', {headers: {'Authorization': 'Bearer ' + tok}});
+      if(r.ok) return r;
+      fallos.push('sesión ' + r.status);
+    }catch(e){ fallos.push('sesión: ' + ((e && e.message) || 'error')); }
+    try{
+      var buf = await _bajarXhr(_storageUrl(path) + '?alt=media', tok);
+      return new global.Response(buf);
+    }catch(e){ fallos.push('xhr: ' + ((e && e.message) || 'error')); }
+    throw new Error('No se pudo leer el índice (' + fallos.join(' · ') + ')');
   }
 
   async function borrarArchivo(path){
@@ -426,17 +445,17 @@
   async function _guardarIndice(id, filas, alPaso){
     var c = await comprimir(JSON.stringify({v: VERSION_INDICE, filas: filas}));
     alPaso && alPaso('Guardando índice…');
-    await subir('stock/' + id + '/indice.json' + (c.gz ? '.gz' : ''), c.blob, c.gz ? 'application/gzip' : 'application/json');
-    return c.gz;
+    var r = await subir('stock/' + id + '/indice.json' + (c.gz ? '.gz' : ''), c.blob, c.gz ? 'application/gzip' : 'application/json');
+    return {gz: c.gz, llave: (r && r.llave) || ''};
   }
 
   async function agregarFilas(filas, proveedor, nombre, extra, alPaso){
     if(!filas.length) throw new Error('No se encontraron productos en el archivo');
     var id = (extra && extra.id) || nuevoId();
-    var gz = await _guardarIndice(id, filas, alPaso);
+    var gi = await _guardarIndice(id, filas, alPaso), gz = gi.gz;
     var meta = Object.assign({id: id, nombre: _txt(nombre, 120), proveedorId: _txt(proveedor && proveedor.id, 80), proveedor: _txt(proveedor && proveedor.name, 80) || 'Sin proveedor',
       tipo: '', filas: filas.length, conPrecio: conPrecio(filas), bytes: 0, gz: gz, version: VERSION_INDICE, subido: Date.now(), original: ''}, extra || {});
-    meta.gz = gz; meta.version = VERSION_INDICE; meta.filas = filas.length; meta.conPrecio = conPrecio(filas); meta.repetidos = repetidos(filas);
+    meta.gz = gz; meta.llave = gi.llave; meta.version = VERSION_INDICE; meta.filas = filas.length; meta.conPrecio = conPrecio(filas); meta.repetidos = repetidos(filas);
     if(global._fbStockGuardar) await global._fbStockGuardar(id, meta);
     await cacheGuardar(id, {subido: meta.subido, version: meta.version, filas: filas});
     return {meta: meta, filas: filas};
@@ -488,8 +507,8 @@
       arrayBuffer: function(){ return r.arrayBuffer(); }};
     var filas = await leerArchivo(archivo, alPaso);
     if(!filas.length) return null;
-    var gz = await _guardarIndice(meta.id, filas, alPaso);
-    var nueva = Object.assign({}, meta, {gz: gz, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), indexado: Date.now()});
+    var gi = await _guardarIndice(meta.id, filas, alPaso);
+    var nueva = Object.assign({}, meta, {gz: gi.gz, llave: gi.llave, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), indexado: Date.now()});
     if(global._fbStockGuardar) await global._fbStockGuardar(meta.id, nueva);
     Object.assign(meta, nueva);
     await cacheGuardar(meta.id, {subido: meta.subido, version: meta.version, filas: filas});
@@ -505,14 +524,25 @@
     var original = 'stock/' + meta.id + '/original.' + ext;
     alPaso && alPaso('Subiendo archivo…');
     await subir(original, f, f.type || 'application/octet-stream', function(x){ alPaso && alPaso('Subiendo archivo… ' + Math.round(x * 100) + '%'); });
-    var gz = await _guardarIndice(meta.id, filas, alPaso);
-    var nueva = Object.assign({}, meta, {nombre: _txt(f.name, 120), tipo: ext, bytes: f.size, original: original, gz: gz, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), repetidos: repetidos(filas), indexado: Date.now()});
+    var gi = await _guardarIndice(meta.id, filas, alPaso);
+    var nueva = Object.assign({}, meta, {nombre: _txt(f.name, 120), tipo: ext, bytes: f.size, original: original, gz: gi.gz, llave: gi.llave, version: VERSION_INDICE, filas: filas.length, conPrecio: conPrecio(filas), repetidos: repetidos(filas), indexado: Date.now()});
     delete nueva.errorLectura;
     if(global._fbStockGuardar) await global._fbStockGuardar(meta.id, nueva);
     Object.assign(meta, nueva);
     delete meta.errorLectura;
     await cacheGuardar(meta.id, {subido: meta.subido, version: meta.version, filas: filas});
     return filas;
+  }
+
+  var _llavesEnCurso = {};
+  function ponerLlave(meta, filas){
+    if(_llavesEnCurso[meta.id]) return _llavesEnCurso[meta.id];
+    _llavesEnCurso[meta.id] = _guardarIndice(meta.id, filas).then(function(gi){
+      if(!gi.llave) return false;
+      meta.gz = gi.gz; meta.llave = gi.llave;
+      return global._fbStockGuardar ? global._fbStockGuardar(meta.id, {gz: gi.gz, llave: gi.llave}).then(function(){ return true; }) : true;
+    }).catch(function(){ return false; }).then(function(v){ delete _llavesEnCurso[meta.id]; return v; });
+    return _llavesEnCurso[meta.id];
   }
 
   async function listar(){
@@ -528,8 +558,11 @@
       meta.errorLectura = 'no se pudo volver a leer (' + (fallo || 'sin productos') + '): muestra la lectura vieja. Toca 📂 y elige el mismo archivo de tu equipo';
     }
     var c = await cacheLeer(meta.id);
-    if(c && c.subido === meta.subido && (c.version || 1) === (meta.version || 1) && Array.isArray(c.filas)) return c.filas;
-    var r = await bajar('stock/' + meta.id + '/indice.json' + (meta.gz ? '.gz' : ''));
+    if(c && c.subido === meta.subido && (c.version || 1) === (meta.version || 1) && Array.isArray(c.filas)){
+      if(!meta.llave && c.filas.length) ponerLlave(meta, c.filas);
+      return c.filas;
+    }
+    var r = await bajar('stock/' + meta.id + '/indice.json' + (meta.gz ? '.gz' : ''), meta.llave);
     var j = JSON.parse(await descomprimir(r, meta.gz));
     var filas = Array.isArray(j && j.filas) ? j.filas : [];
     await cacheGuardar(meta.id, {subido: meta.subido, version: meta.version || 1, filas: filas});
@@ -925,7 +958,7 @@
 
   global.StockUI = {releer: releer, releerLocal: releerLocal, reporte: reporte, locales: locales, subirLocales: subirLocales, abrir: abrir, cerrar: cerrar, pedir: pedir, grupoHtml: grupoHtml, itemPedido: itemPedido, _vista: _vista, proveedores: proveedores, borrar: borrar, subirElegido: subirElegido};
 
-  global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, reemplazar: reemplazar, bajarOriginal: bajarOriginal, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
+  global.StockMotor = {sugerirRamas: sugerirRamas, limpiarFilas: limpiarFilas, repetidos: repetidos, filasExcel: filasExcel, descargarExcel: descargarExcel, ofertas: ofertas, ofertaDe: ofertaDe, agrupar: agrupar, ahorro: ahorro, asegurar: asegurar, indexarClaves: indexarClaves, agregarFilas: agregarFilas, reindexar: reindexar, reemplazar: reemplazar, bajarOriginal: bajarOriginal, bajar: bajar, ponerLlave: ponerLlave, cacheGuardar: cacheGuardar, conPrecio: conPrecio, VERSION_INDICE: VERSION_INDICE, norm: norm, num: num, textoCsv: textoCsv, clave: clave, esPrecio: esPrecio, esCodigoCat: esCodigoCat, minimo: minimo, filasDeCatalogo: filasDeCatalogo, filasDePagina: filasDePagina, tipoArchivo: tipoArchivo, validarArchivo: validarArchivo, detectarColumnas: detectarColumnas,
     filasDeTabla: filasDeTabla, filaDeLinea: filaDeLinea, filasDeLineas: filasDeLineas, lineasDePagina: lineasDePagina, buscarSimple: buscarSimple,
     agregar: agregar, listar: listar, filasDe: filasDe, quitar: quitar, preparar: preparar, buscar: buscar, comprimir: comprimir, descomprimir: descomprimir,
     MAX_BYTES: MAX_BYTES, MAX_FILAS: MAX_FILAS, MS_URL: MS_URL, estado: function(){ return _estado; }};
