@@ -552,6 +552,7 @@
     return r.ok;
   };
   window._fbEanLeer = async () => (await fsGet(`${RAIZ}/ean`)) || {};
+  window._fbBase = {fsGet, fsPatch, toFs, fromFs, autorizar: _authHeaders, docName: _docName, error: _errorFs, BASE, KEY, RAIZ};
   window._fbSeguridadLeer = async () => fsGet(`${RAIZ}/seguridad`);
   window._fbSeguridadGuardar = async (c) => {
     if(!c || ['normal', 'ataque', 'apagado'].indexOf(c.modo) < 0) throw new Error('modo');

@@ -29,7 +29,15 @@
    `proveedor` y `costo`. Decidir: `listos` → POR ALISTAR; faltantes →
    reemplazo, otro, `espera`, `quitado` (fuera de compras y alistado) o anular
    (`openDel`). La sección Proveedores usa `suppResumen` (lista.js).
-7. **Auditoría**: `hist` del pedido (compra, recibido, alistado, falta, …),
+7. **Inventario** (`panel/config/inventario.js`, módulo `inventario`): lista en
+   `panel/inventarioCat` (texto compacto, 1 lectura, guardada en el equipo) con
+   meta en `panel/inventario`; conteos en `panel/inventario/conteos/c_<código>`
+   (`n`, `ubic`, `u`, `t`, `dev`, `fuera`) y movimientos en
+   `panel/inventario/movs` (registro nuevo por acción, conteo y movimiento en
+   un solo commit; «sumar» usa `increment`). Sincroniza cada 15 s solo lo nuevo
+   (`t >`). Cola local sin conexión. Las funciones de nube viven en el módulo y
+   usan `window._fbBase` de `nube.js`.
+8. **Auditoría**: `hist` del pedido (compra, recibido, alistado, falta, …),
    `alistado` por producto (quién, cuándo, cómo), Avisos → Acciones y el
    calendario (📋 alistados, ⚠️ faltas y diferencias).
 

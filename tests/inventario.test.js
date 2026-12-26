@@ -1,0 +1,96 @@
+'use strict';
+const vm = require('vm');
+const E = require('./_entorno.js');
+
+function cargar(extra) {
+  const w = Object.assign({document: {getElementById: () => null}, localStorage: {getItem: () => null, setItem() {}}}, extra || {});
+  vm.runInNewContext(E.leerReal('panel/config/inventario.js'), {window: w, Date, setTimeout, clearTimeout, setInterval, clearInterval});
+  return {I: w.Inventario, w};
+}
+
+const AOA = [
+  ['DEMO - Inventario de cierre'], [], ['Códigos únicos', 3],
+  ['Código TOTAL', 'Producto / nombre', 'Proveedor(es)', 'Código SFR', 'Ubicación', 'Stock sistema', 'Conteo físico', 'Diferencia', 'Costo aplicado (S/)', 'Valor stock (S/)', 'Estado'],
+  ['TXBOX101', 'Caja demo 16"', 'SFR / FRANK', '99001', '', 5, '', '', 'S/  25.32', '', 'PENDIENTE'],
+  ['txdri20', 'Taladro demo 20V', 'SFR', '', 'A1', '', '', '', 150.5, '', 'PENDIENTE'],
+  ['TXCAB1.1', 'Cable demo', 'FRANK', '', '', '', '', '', 'S/ 1,250.00', '', 'PENDIENTE'],
+  ['TXBOX101', 'Repetido', '', '', '', '', '', '', '', '', ''],
+  ['', 'fila vacía'], ['SOLO TEXTO', 'sin números'],
+];
+
+module.exports = async ({bloque, ok}) => {
+  const {I} = cargar();
+  const r = I.leerExcel(AOA);
+
+  bloque('Inventario: leer tu Excel');
+  {
+    ok(r.items.length === 3 && r.items[1].c === 'TXDRI20' && r.items[0].n === 'Caja demo 16"' && r.items[0].p === 'SFR / FRANK' && r.items[0].s === '99001', 'encuentra la cabecera y lee código, nombre, proveedor y código SFR');
+    ok(r.items[0].costo === 25.32 && r.items[2].costo === 1250 && r.items[1].costo === 150.5 && r.items[0].k === 5 && r.items[1].u === 'A1', 'costo en soles (S/ 25.32, 1,250.00), stock del sistema y ubicación');
+    ok(r.repetidos.join() === 'TXBOX101' && r.raros.join() === 'TXCAB1.1', 'avisa repetidos y códigos con forma rara; ignora filas vacías o sin código');
+    ok(I.leerExcel([['nada'], ['x', 'y']]).error && I.leerExcel(null).items.length === 0, 'sin columna «Código»: lo dice');
+    const t = I.aTexto(r.items);
+    ok(JSON.stringify(I.deTexto(t)) === JSON.stringify(r.items) && I.aTexto([{c: 'A1\tB', n: 'x\ny'}]).indexOf('\n') < 0, 'se guarda como texto compacto y vuelve igual (sin romperse con tabs o saltos)');
+  }
+
+  bloque('Inventario: encontrar el producto');
+  {
+    const ind = I.indice(r.items);
+    ok(I.buscar('txbox101', r.items)[0].c === 'TXBOX101' && I.buscar('TXBO', r.items)[0].c === 'TXBOX101' && I.buscar('taladro', r.items)[0].c === 'TXDRI20', 'por código completo, por inicio o por nombre');
+    ok(I.buscar('ZZZZ99', r.items).length === 0 && I.buscar('', r.items).length === 0, 'lo que no existe: nada');
+    ok(I.resolverTexto('16" STACKABLE TOOL BOX\nTXBOX101\n6 932584 806669', ind).it.c === 'TXBOX101', 'etiqueta leída por la cámara: encuentra el código');
+    const p = I.resolverTexto('TX8OX1O1', ind);
+    ok(p && p.it.c === 'TXBOX101' && p.exacto === false, 'aunque confunda letras (8/B, O/0), y avisa que revises');
+    ok(I.resolverTexto('MADE IN CHINA TQ99999', ind) === null, 'si no está en el inventario: no inventa');
+  }
+
+  bloque('Inventario: contar sin errores');
+  {
+    ok(!I.validar('', 'contar').ok && !I.validar('-2', 'contar').ok && !I.validar('abc', 'contar').ok, 'cantidad vacía, negativa o con letras: no deja');
+    ok(/0 \(no hay stock/.test(I.validar('0', 'contar').confirmar) && !I.validar('0', 'sumar').ok, '0 pide confirmar; sumar 0 no tiene sentido');
+    ok(/250 unidades/.test(I.validar('250', 'contar').confirmar) && I.validar('3', 'contar').ok && !I.validar('3', 'contar').confirmar, 'más de 200 pide confirmar; lo normal pasa directo');
+    const it = r.items[0];
+    const x1 = I.nuevoConteo(it, null, 2, 'contar', 'ana', 'A3', 'cel-1', 100);
+    ok(x1.mov.a === 'contar' && x1.mov.antes === 0 && x1.mov.despues === 2 && x1.local.n === 2 && x1.conteo.u === 'ana' && x1.conteo.ubic === 'A3' && x1.modo === 'reemplazar', 'primer conteo: guarda quién, dónde y cuánto');
+    const x2 = I.nuevoConteo(it, x1.local, 3, 'sumar', 'luis', 'A3', 'pc-2', 200);
+    ok(x2.mov.a === 'sumar' && x2.mov.antes === 2 && x2.mov.despues === 5 && x2.conteo.n === 3 && x2.modo === 'sumar', 'sumar: la nube suma 3 (aunque otro equipo haya contado a la vez) y el historial dice 2 → 5');
+    const x3 = I.nuevoConteo(it, x2.local, 4, 'reemplazar', 'ana', 'B1', 'cel-1', 300);
+    ok(x3.mov.a === 'reemplazar' && x3.mov.antes === 5 && x3.conteo.n === 4, 'reemplazar: corrige a 4 y queda 5 → 4');
+    const fu = I.nuevoConteo({c: 'TQ99999', fuera: true}, null, 1, 'contar', 'ana', '', 'cel', 1);
+    ok(fu.mov.a === 'nuevo' && fu.conteo.fuera === true, 'lo que no estaba en la lista se anota aparte, marcado');
+    const cs = {};
+    I.aplicar(cs, x2.local); I.aplicar(cs, x1.local);
+    ok(cs.TXB0X101.n === 5, 'si llegan desordenados, gana el más reciente');
+  }
+
+  bloque('Inventario: resumen y Excel');
+  {
+    const cs = {};
+    I.aplicar(cs, {c: 'TXBOX101', n: 3, u: 'ana', ubic: 'A3', t: 1});
+    I.aplicar(cs, {c: 'TXDRI20', n: 0, u: 'luis', ubic: 'A1', t: 2});
+    I.aplicar(cs, {c: 'TQ99999', n: 2, u: 'ana', t: 3, fuera: true});
+    const s = I.resumen(r.items, cs);
+    ok(s.total === 3 && s.contados === 2 && s.pendientes === 1 && s.pct === 66.7 && s.unidades === 3 && s.ceros === 1, 'avance, contados, pendientes, unidades y productos en 0');
+    ok(s.valor === 75.96, 'valor del inventario contado con tus costos (3 × 25.32)');
+    ok(s.porUbic.A3 === 1 && s.porPersona.ana === 1 && s.porProv['SFR / FRANK'].contados === 1 && s.porProv.FRANK.total === 1, 'por ubicación, por persona y por proveedor');
+    ok(s.fuera.length === 1 && s.diferencias.length === 1 && s.diferencias[0].dif === -2, 'para revisar: lo que no estaba en la lista y la diferencia con el stock del sistema (5 → 3)');
+    const x = I.filasExcel(r.items, cs);
+    ok(x[0][0] === 'Código TOTAL' && x[1].join('|').indexOf('TXBOX101|Caja demo 16"|SFR / FRANK|99001|A3|5|3|-2|25.32|75.96|CONTADO|ana') === 0, 'Excel con tu mismo formato, lleno con el conteo');
+    ok(x[3][10] === 'PENDIENTE' && x[4][0] === 'TQ99999' && x[4][10] === 'NO ESTÁ EN LA LISTA', 'pendientes y encontrados fuera de la lista también salen');
+  }
+
+  bloque('Inventario: nube, auditoría y entrada');
+  {
+    const inv = E.leerReal('panel/config/inventario.js');
+    ok(/if\(modo === 'sumar'\) w1\.updateTransforms = \[\{fieldPath: 'n', increment:/.test(inv) && /currentDocument: \{exists: false\}/.test(inv), 'sumar usa la suma de la nube (sin pisarse entre equipos) y cada movimiento se guarda como registro nuevo, sin sobrescribir');
+    ok(/writes: \[w1, w2\]/.test(inv), 'conteo y movimiento se guardan juntos (o ninguno)');
+    ok(/if\(e\.target\.id === 'invUbic'\)\{ _ls\('inv_ubic', _txt\(e\.target\.value, 40\)\); return; \}/.test(inv), 'la ubicación se recuerda mientras la escribes (no se borra al elegir el producto)');
+    ok(/_v\.cola\.push\(\{conteo: x\.conteo, mov: x\.mov, modo: x\.modo\}\)/.test(inv) && /⏳ se subirá al volver la conexión/.test(inv), 'sin conexión: queda en el equipo y sube solo después');
+    ok(/invConteos\(_v\.max\)/.test(inv) && /POLL_MS = 15000/.test(inv), 'cada 15 s trae solo lo nuevo de otros equipos (barato)');
+    ok(/⛔ ' \+ \(leido \|\| 'Ese código'\) \+ ' no está en el inventario'/.test(inv) && /_vibrar\(\[200, 80, 200\]\)/.test(inv), '⛔ si no está en el inventario: aviso en rojo y vibración');
+    ok(/⚠️ Ya contado: <b>/.test(inv) && /➕ Sumar a /.test(inv) && /✏️ Reemplazar/.test(inv), 'si ya lo contaron, lo muestra y pregunta: sumar o reemplazar');
+    ok(/Shalom\.modulo\('inventario'\)\.then\(function\(\)\{Inventario\.abrir\(\)\}/.test(E.leerReal('index.html')) && /aria-label="Inventario"/.test(E.leerReal('index.html')), '📋 Inventario al lado de Recursos');
+    const {I: I2} = cargar({_fbBase: {fsGet: async (p) => (/inventarioCat/.test(p) ? {t: 'TXA1\tDemo\t\t\t\t\t'} : {catTs: 9}), fsPatch: async () => {}, toFs: (v) => v, fromFs: (v) => v, autorizar: async () => ({}), docName: (x) => x, error: () => new Error('x'), BASE: 'b', KEY: 'k', RAIZ: 'panel'}, fetch: async () => ({ok: true, json: async () => []})});
+    await I2.cargar().catch(() => {});
+    ok(I2._v.items.length === 1 && I2._v.items[0].c === 'TXA1', 'al abrir: trae la lista de la nube (1 lectura) y la guarda en el equipo');
+  }
+};
