@@ -1,17 +1,18 @@
 let _qrStream=null,_qrAF=null,_qrCanvas=null,_qrCtx=null;
 function openQR(){if(!('BarcodeDetector' in window)){if(window.jsQR){startQR();return}const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';s.onload=startQR;s.onerror=()=>toast('⚠️ Necesitas conexión para el escáner');document.head.appendChild(s);return}startQR()}
 async function startQR(){$('qrOverlay').classList.add('open');$('qrFound').style.display='none';try{_qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('qrVideo');v.srcObject=_qrStream;v.play();_qrCanvas=document.createElement('canvas');_qrCtx=_qrCanvas.getContext('2d');v.addEventListener('loadedmetadata',()=>{_qrCanvas.width=v.videoWidth;_qrCanvas.height=v.videoHeight;scanLoop()})}catch(e){closeQR();toast('⚠️ No se pudo acceder a la cámara')}}
-async function scanLoop(){const v=$('qrVideo');if(!v.srcObject)return;_qrCtx.drawImage(v,0,0,_qrCanvas.width,_qrCanvas.height);let res=null;if('BarcodeDetector' in window){try{const bd=new BarcodeDetector({formats:['qr_code']});const c=await bd.detect(_qrCanvas);if(c.length)res=c[0].rawValue}catch(e){}}if(!res&&window.jsQR){const img=_qrCtx.getImageData(0,0,_qrCanvas.width,_qrCanvas.height);const c=jsQR(img.data,img.width,img.height);if(c)res=c.data}if(res){handleQR(res);return}_qrAF=requestAnimationFrame(scanLoop)}
+function qrEsPequeno(raw){ return !!(window.NroComprobante && NroComprobante.leerQrPedido(raw)); }
+function qrElegir(lista, moverActivo){
+  const l=(lista||[]).filter(Boolean);
+  const ok=l.find(r=>moverActivo?qrEsPequeno(r):!qrEsPequeno(r));
+  if(ok) return {raw:ok};
+  return l.length?{pista:moverActivo?'Ese es el QR grande: para cambiar de etiqueta escanea el QR pequeño de abajo':'Ese es el QR pequeño: escanea el QR grande de arriba (o activa el cambio de etiqueta por QR)'}:{};
+}
+let _qrPistaTs=0;
+async function scanLoop(){const v=$('qrVideo');if(!v.srcObject)return;_qrCtx.drawImage(v,0,0,_qrCanvas.width,_qrCanvas.height);const vistos=[];if('BarcodeDetector' in window){try{const bd=new BarcodeDetector({formats:['qr_code']});const c=await bd.detect(_qrCanvas);c.forEach(x=>vistos.push(x.rawValue))}catch(e){}}if(!vistos.length&&window.jsQR){const img=_qrCtx.getImageData(0,0,_qrCanvas.width,_qrCanvas.height);const c=jsQR(img.data,img.width,img.height);if(c)vistos.push(c.data)}const el=qrElegir(vistos,_qrMove.on);if(el.raw){handleQR(el.raw);return}if(el.pista&&Date.now()-_qrPistaTs>2500){_qrPistaTs=Date.now();const f=$('qrFound');if(f){f.textContent='ℹ️ '+el.pista;f.style.display='block';}}_qrAF=requestAnimationFrame(scanLoop)}
 function handleQR(raw){
   if(_qrMove.on){ _qrMoveOnScan(raw); return; }
   if(raw&&raw.includes('/document/')){const _parts=raw.split('/document/');const _qrId=parseInt(_parts[0]);if(!isNaN(_qrId)){const _ord=String(_qrId-3473503);const _found=S.shipments.find(s=>(s.trackingOrderNumber===_ord)||(s.shalomGuia===_ord));const _fEl=$('qrFound');_fEl.textContent='✅ Guía: '+_ord;_fEl.style.display='block';setTimeout(()=>{closeQR();$('fSearch').value=_ord;_filt='';renderChips();render();if(_found){setTimeout(()=>{document.querySelectorAll('.card').forEach(c=>{if(c.innerHTML.includes(_ord)){c.style.background='color-mix(in srgb,var(--blue) 15%,transparent)';setTimeout(()=>c.style.background='',1500)}})},200);toast('✅ '+_found.name);}else{toast('⚠️ Guía no encontrada: '+_ord);}},800);return;}}
-  const _idPie=window.NroComprobante?NroComprobante.leerQrPedido(raw):'';
-  if(_idPie){
-    const _p=S.shipments.find(x=>x.id===_idPie);
-    const _f=$('qrFound');_f.textContent=_p?('✅ '+_p.name):'⚠️ Pedido no encontrado';_f.style.display='block';
-    setTimeout(()=>{closeQR();irAlPedido(_idPie);if(_p)toast('✅ '+_p.name);},600);
-    return;
-  }
   const _qrBruto=String(raw).split('#')[0].trim();
   let phone;
   if(esUsuarioWA(_qrBruto)){ phone=_qrBruto.toLowerCase(); }

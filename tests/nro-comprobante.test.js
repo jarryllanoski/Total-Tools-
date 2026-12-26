@@ -297,26 +297,38 @@ module.exports = async ({bloque, ok}) => {
     const api = new Function('S', '$', 'window', 'PrintModule',
         'NroComprobante', 'irAlPedido', 'closeQR', 'toast', 'setTimeout',
         'esUsuarioWA', 'renderChips', 'render', '_qrMove', 'document',
-        'requestAnimationFrame', '_qrMoveOnScan', 'scanLoop',
+        'requestAnimationFrame', '_qrMoveOnScan', 'scanLoop', 'qrEsPequeno',
         'let _filt="";' + src + ';return {handleQR};',
     )(S, (id) => (id === 'qrFound' ? found : fSearch),
         {PrintModule: P.PM, NroComprobante: N}, P.PM, N,
         (id) => fuimos.push(id), () => {}, (m) => avisos.push(m),
         (f) => f(), () => false, () => {}, () => {}, {on: false},
-        {querySelectorAll: () => []}, () => {}, (r) => mov.push(r), () => {});
+        {querySelectorAll: () => []}, () => { mov.push('sigue'); }, (r) => mov.push(r), () => {}, (r) => !!N.leerQrPedido(r));
 
     api.handleQR('TTPED:id_1761500999888');
-    ok(fuimos[0] === 'id_1761500999888',
-       'QR pequeño → va directo a ESE pedido (como «Ver»)');
+    ok(fuimos.length === 0 && mov[0] === 'sigue',
+       '⚠️ sin el cambio de etiqueta activado, el QR pequeño se ignora y la cámara sigue buscando el grande');
     api.handleQR('922222222');
-    ok(fuimos.length === 1 && fSearch.value === '922222222',
+    ok(fuimos.length === 0 && fSearch.value === '922222222',
        '⚠️ QR grande (solo celular) → la búsqueda de siempre: todos los de ese número');
     fSearch.value = '';
     api.handleQR('922222222#F001-00123');
-    ok(fuimos.length === 1 && fSearch.value === '922222222',
+    ok(fuimos.length === 0 && fSearch.value === '922222222',
        'etiqueta impresa antes con «número#código» → también búsqueda por celular');
     ok(!/_qrPorCodigo|_exactos/.test(src),
        'ya no queda el atajo «directo por código» del QR grande');
+  }
+
+  bloque('La cámara elige el QR según el modo');
+  {
+    const src = E.trozo('index.html', 'function qrEsPequeno(raw){', 'let _qrPistaTs=0;');
+    // eslint-disable-next-line no-new-func
+    const f = new Function('window', 'NroComprobante', src + ';return {qrElegir, qrEsPequeno};')({NroComprobante: N}, N);
+    const chico = 'TTPED:id_1761500999888';
+    ok(f.qrElegir(['922222222', chico], false).raw === '922222222', 'cambio de etiqueta apagado: con los dos QR a la vista, toma el GRANDE');
+    ok(f.qrElegir(['922222222', chico], true).raw === chico, 'cambio de etiqueta activado: toma el PEQUEÑO');
+    ok(/QR pequeño de abajo/.test(f.qrElegir(['922222222'], true).pista) && /QR grande de arriba/.test(f.qrElegir([chico], false).pista), 'si solo ve el equivocado, sigue buscando y te dice cuál escanear');
+    ok(Object.keys(f.qrElegir([], false)).length === 0, 'sin QR a la vista: nada');
   }
 
   bloque('Cambio de etiqueta: SOLO con el QR pequeño');
