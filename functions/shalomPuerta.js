@@ -126,7 +126,7 @@ const ORQUESTADAS = {registrarEnvio: true, recuperarEnvio: true,
   activarAvisos: true, medirApi: true, imprimirLote: true, cotizar: true,
   cambiarRecojo: true, revisarAvisos: true, historialShalom: true,
   registrarLote: true, liberarLote: true, declaracionesShalom: true,
-  opinionVisible: true};
+  opinionVisible: true, leerEtiqueta: true};
 
 function esperaDe(op) {
   const def = PERMITIDAS[op];

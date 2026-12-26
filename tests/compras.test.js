@@ -178,7 +178,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/window\._fbComprasDia = async \(mes, dia, valor\) => \{\s*if\(!\/\^\\d\{4\}-\\d\{2\}\$\/\.test/.test(nube) && /fsPatch\(`\$\{RAIZ\}\/compras\/meses\/\$\{mes\}`, \{\[dia\]: valor\}\)/.test(nube),
        'un documento por mes en panel/compras (solo administradores), y solo escribe el día que cambió');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'compras': 3,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
+    ok(/'compras': 4,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
     const li = E.leerReal('panel/pantalla/lista.js');
     ok(/Compras\.abrir\('hoy'\)/.test(li) && /aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒/.test(li) && /Compras\.abrir\('cal'\)/.test(li), '🛒 y 📅 en Proveedores');
   }

@@ -551,6 +551,11 @@
     const r = await fetch(`${BASE}:commit?key=${KEY}`, {method: 'POST', headers: h, body: JSON.stringify({writes: [w]})});
     return r.ok;
   };
+  window._fbEanLeer = async () => (await fsGet(`${RAIZ}/ean`)) || {};
+  window._fbEanGuardar = async (ean, codigo) => {
+    if(!/^\d{8,14}$/.test(String(ean)) || !/^[A-Z0-9-]{3,30}$/.test(String(codigo))) throw new Error('dato');
+    return fsPatch(`${RAIZ}/ean`, {['e' + ean]: String(codigo)});
+  };
   window._fbComprasMes = async (mes) => /^\d{4}-\d{2}$/.test(String(mes)) ? fsGet(`${RAIZ}/compras/meses/${mes}`) : null;
   window._fbComprasDia = async (mes, dia, valor) => {
     if(!/^\d{4}-\d{2}$/.test(String(mes)) || String(dia).slice(0, 7) !== mes || !/^\d{4}-\d{2}-\d{2}$/.test(String(dia))) throw new Error('fecha');

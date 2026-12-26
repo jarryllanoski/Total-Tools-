@@ -30,6 +30,7 @@ const registroShalom = require("./registroShalom");
 const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
 const ticketAuto = require("./ticketAuto");
+const visionEtiqueta = require("./visionEtiqueta");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
@@ -2657,6 +2658,43 @@ exports.shalomPuerta = onRequest(
         } catch (e) {
           console.error("declaracionesShalom:", e && e.message);
           res.status(200).json({ok: false, motivo: "ERROR_SHALOM"});
+        }
+        return;
+      }
+
+      if (paso.orquestar === "leerEtiqueta") {
+        try {
+          const dv = (paso.datos && typeof paso.datos === "object") ?
+            paso.datos : {};
+          const img = visionEtiqueta.validarImagen(dv.imagen);
+          if (!img.ok) {
+            res.status(200).json(img);
+            return;
+          }
+          const hoyV = new Date().toISOString().slice(0, 10);
+          const refV = db.doc("panel/vision");
+          const cuotaV = await db.runTransaction(async (tx) => {
+            const sv = await tx.get(refV);
+            const c = visionEtiqueta.cuota(sv.exists ? sv.data() : null, hoyV);
+            if (c.permitido) tx.set(refV, c.siguiente);
+            return c;
+          });
+          if (!cuotaV.permitido) {
+            res.status(200).json({ok: false, motivo: "TOPE_DIA"});
+            return;
+          }
+          const rv = await visionEtiqueta.leer(img.b64, {fetch: fetch});
+          if (!rv.ok) {
+            res.status(200).json(rv);
+            return;
+          }
+          const mv = visionEtiqueta.coincidir(rv.texto, dv.codigos);
+          res.status(200).json({ok: true, codigo: mv ? mv.codigo : "",
+            leido: mv ? mv.leido : "", eans: visionEtiqueta.eans(rv.texto),
+            texto: rv.texto.slice(0, 300)});
+        } catch (e) {
+          console.error("leerEtiqueta:", e && e.message);
+          res.status(200).json({ok: false, motivo: "ERROR_VISION"});
         }
         return;
       }

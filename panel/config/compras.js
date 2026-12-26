@@ -48,7 +48,8 @@
           if(!r.compra.recibido && ACTIVOS_PEND[s.status]) pend.push(Object.assign(it, {fecha: r.compra.fecha, proveedorId: r.compra.prov, proveedor: nombre(r.compra.prov), costo: _num(r.costo), recibidos: Number(r.compra.recibidos) || 0}));
           return;
         }
-        if(s.status !== 'EN PROCESO') return;
+        if(s.status !== 'EN PROCESO' && !(s.status === 'POR ALISTAR' && r.alistado && r.alistado.falta)) return;
+        if(r.alistado && r.alistado.falta) it.falta = r.alistado.falta;
         var pid = r.proveedor || '', costo = _num(r.costo);
         if(r.rama) it.de = _txt(r.de, 60);
         if(!pid && ofertaFn){ var o = ofertaFn(r.codigo); if(o){ pid = o.proveedorId; costo = _num(o.costo); it.sugerido = true; if(o.caja > 1) it.caja = o.caja; } }
@@ -338,7 +339,7 @@
 
   function _itemHtml(it, extra){
     var titulo = [it.codigo, it.desc].filter(Boolean).join(' · ');
-    var sub = [it.cant + ' und', it.de ? 'va con ' + it.de : '', it.cliente ? '👤 ' + it.cliente : (it.origen === 'manual' ? 'agregado a mano' : ''), it.sugerido ? '⭐ sugerido (más barato)' : ''].filter(Boolean).join(' · ');
+    var sub = [it.cant + ' und', it.de ? 'va con ' + it.de : '', it.cliente ? '👤 ' + it.cliente : (it.origen === 'manual' ? 'agregado a mano' : ''), it.sugerido ? '⭐ sugerido (más barato)' : '', it.falta ? '⚠️ ' + (it.falta === 'danado' ? 'llegó dañado' : 'faltó al alistar') : ''].filter(Boolean).join(' · ');
     return '<div class="cmp-it"><div>' + _esc(titulo) + '<br><small>' + _esc(sub) + '</small></div><div class="cmp-p">' + (it.costo !== '' && it.costo != null ? _esc(_soles(it.costo * it.cant)) : '<small>sin precio</small>') + (extra || '') + '</div></div>';
   }
 

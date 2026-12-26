@@ -30,7 +30,7 @@
 <script defer src="functions/montoPedido.js?v=2"></script>
 <script defer src="functions/fechaPedido.js?v=2"></script>
 <script defer src="appcheck.js?v=5"></script>
-<script defer src="panel/datos/nube.js?v=12"></script>
+<script defer src="panel/datos/nube.js?v=13"></script>
 <script defer src="panel/datos/copia-local.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,6 +102,7 @@
     </div>
     <div class="tb-btns">
       <button class="tb-btn" id="selAllBtn" onclick="selAll()" title="Seleccionar / deseleccionar todo">☑️</button>
+      <button class="tb-btn" onclick="Shalom.modulo('alistar').then(function(){Alistar.abrir()},function(){toast('⚠️ Revisa tu conexión')})" aria-label="Alistar pedidos" title="Alistar pedidos (escanear o marcar)">📋</button>
       <button class="tb-btn" onclick="doPrint()" aria-label="Imprimir" title="Imprimir">🖨️</button>
       <button class="tb-btn" onclick="doCSV()" aria-label="Descargar Excel" title="Descargar Excel">📊</button>
       <button class="tb-btn" onclick="onTrackBtn()" title="Tracking Shalom de los seleccionados · sin selección refresca">🔄</button>
@@ -981,7 +982,7 @@
 <script defer src="panel/pantalla/lista.js?v=10"></script>
 <script defer src="panel/pantalla/atencion.js?v=4"></script>
 <script defer src="panel/pantalla/dash-desliza.js?v=1"></script>
-<script defer src="panel/pantalla/atajos.js?v=2"></script>
+<script defer src="panel/pantalla/atajos.js?v=3"></script>
 <script defer src="panel/pantalla/avisos.js?v=4"></script>
 <script defer src="panel/pantalla/accesible.js?v=1"></script>
 <script defer src="panel/shalom/shalom-ajustes.js?v=11"></script>
@@ -1017,7 +1018,7 @@
 <script defer src="panel/pedidos/print.js?v=26"></script>
 <script defer src="panel/pedidos/notify.js?v=11"></script>
 <script defer src="panel/pedidos/actividad-campana.js?v=2"></script>
-<script defer src="panel/shalom/shalom.js?v=58"></script>
+<script defer src="panel/shalom/shalom.js?v=59"></script>
 <script defer src="panel/shalom/tracking.js?v=33"></script>
 <script defer src="panel/pantalla/floatpanel.js?v=7"></script>
 <script defer src="panel/pedidos/delivery.js?v=12"></script>

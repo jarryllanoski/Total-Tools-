@@ -23,6 +23,7 @@
       {t: 'Pedido del día a proveedores', ico: '🛒', run: function(){ _modulo('compras', function(){ global.Compras.abrir('hoy'); }); }},
       {t: 'Calendario de compras y envíos', ico: '📅', run: function(){ _modulo('compras', function(){ global.Compras.abrir('cal'); }); }},
       {t: 'Stock de proveedores', ico: '📦', run: function(){ _modulo('stock', function(){ global.StockUI.abrir(); }); }},
+      {t: 'Alistar pedidos', ico: '📋', run: function(){ _modulo('alistar', function(){ global.Alistar.abrir(); }); }},
       {t: 'Dashboard', ico: '📊', run: function(){ var f = _fn('abrirDashboard'); if(f) f(); }},
       {t: 'Papelera', ico: '🗑️', run: function(){ var f = _fn('openTrash'); if(f) f(); }},
       {t: 'Tema oscuro', ico: '⚙️', run: function(){ if(global.Tema) global.Tema.elegir('oscuro'); }},
