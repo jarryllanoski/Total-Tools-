@@ -451,7 +451,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/data-caja="" onclick="pkgElegirCaja\(''\)" title="Calcular por medidas"><b>📏<\/b>/.test(p), 'y 📏 para medidas propias');
     const hdr = p.slice(p.indexOf('onclick="togglePkgAccordion()"'), p.indexOf('id="pkgBody"'));
     ok(!/Ayuda/.test(hdr), 'el 📖 ya no está en la cabecera del desplegable');
-    ok(/id="pkgBody">\s*<div style="text-align:right;margin:-4px 0 8px"><span onclick="if\(window\.Ayuda\)Ayuda\.abrir\('registroShalom'\)"[^>]*>📖 Ayuda<\/span>/.test(p),
+    ok(/id="pkgBody">\s*<div style="text-align:right;margin:-4px 0 8px"><button type="button" class="ayuda-chip" onclick="if\(window\.Ayuda\)Ayuda\.abrir\('registroShalom'\)"[^>]*>📖 Ayuda<\/button>/.test(p),
        'está adentro, como en Documentos del envío');
     const c = E.leer('config.js');
     ok(/data\.pkgCaja=\(\$\('fPkgCaja'\)\|\|\{value:''\}\)\.value\|\|'';/.test(c), 'la caja elegida se guarda con el pedido');

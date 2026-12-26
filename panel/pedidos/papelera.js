@@ -1,5 +1,7 @@
 (function(global){
   'use strict';
+(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('papEstilos')) return; var st=document.createElement('style'); st.id='papEstilos'; st.textContent=".pap-resumen{text-align:left}.pap-lista{list-style:none;margin:8px 0;padding:0;max-height:40vh;overflow:auto}.pap-lista li{display:grid;gap:2px;padding:7px 0;border-bottom:1px solid var(--borde)}.pap-lista li span{font-weight:700;color:var(--texto)}.pap-lista li small{color:var(--amber);font-size:11px}"; document.head.appendChild(st); })();
+
 
   var DIAS = 30;
   var MS = DIAS * 24 * 3600 * 1000;
@@ -67,6 +69,7 @@
     if(global.Seleccion && global.Seleccion.quitar) global.Seleccion.quitar(hechos.map(idDe));
     if(typeof global.render === 'function') global.render();
     var texto = hechos.length === 1 ? String(hechos[0].shipment.name || 'Pedido') + ' se movió a la papelera' : hechos.length + ' pedidos se movieron a la papelera';
+    if(global.Avisos) global.Avisos.anotar({k: 'borrar', i: '🗑️', t: texto}, {silencio: true});
     if(global.SiguientePaso && global.SiguientePaso.ofrecerDeshacer){
       global.SiguientePaso.ofrecerDeshacer(texto, function(){ deshacer(hechos); });
     } else {
@@ -175,6 +178,7 @@
     if(typeof global.render === 'function') global.render();
     _pintar(_cache);
     _toast('✅ ' + (pedido.name || 'Pedido') + ' recuperado');
+    if(global.Avisos) global.Avisos.anotar({k: 'recuperar', i: '♻️', t: (pedido.name || 'Pedido') + ' recuperado de la papelera', id: pedido.id}, {reemplazaToast: true});
     return true;
   }
 

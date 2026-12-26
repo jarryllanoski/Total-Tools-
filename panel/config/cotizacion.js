@@ -1,5 +1,7 @@
 (function(){
   'use strict';
+(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('cotOfEstilos')) return; var st=document.createElement('style'); st.id='cotOfEstilos'; st.textContent=".cotiz-ofertas{font-size:10.5px;color:var(--blue);margin-top:5px;padding-left:2px;line-height:1.6}.cotiz-ofertas .cotiz-mejor{color:var(--green);font-weight:700}.cotiz-barato{width:100%;min-height:36px;margin-bottom:8px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green);font:inherit;font-size:12px;font-weight:700;cursor:pointer}"; document.head.appendChild(st); })();
+
 
   var PDFJS_SRC    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -660,6 +662,7 @@
       this.cerrar();
       var n=(s.cotizItems||[]).length;
       _toast('💾 Cotización guardada ('+n+' ítem'+(n!==1?'s':'')+')');
+      if(window.Avisos) Avisos.anotar({k:'cotiz',i:'🧾',t:'Cotización de '+(s.name||'Pedido')+' ('+n+' ítems)',id:s.id},{reemplazaToast:true});
     },
 
     _guardarYEnviar: function(){

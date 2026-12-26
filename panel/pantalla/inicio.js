@@ -1,8 +1,6 @@
 function pintarEncabezado(){
   const cfg = (window.S && S.config) || {};
-  const n = $('hdrName'), t = $('hdrPhone');
-  if(n) n.textContent = cfg.name  || 'Mi Negocio';
-  if(t) t.textContent = cfg.phone || '';
+  document.title = (cfg.name ? cfg.name + ' · ' : '') + 'Panel';
 }
 window.pintarEncabezado = pintarEncabezado;
 
@@ -52,11 +50,22 @@ window.addEventListener('tt:config-cambiada', function(){
 pintarEncabezado();
 renderChips();
 render();
+function abrirDashboard(){
+  if(window.DashBoard){ DashBoard.abrir(); return; }
+  if(window.Shalom && Shalom.modulo) Shalom.modulo('dashboard').then(function(){ DashBoard.abrir(); }, function(){ toast('⚠️ Revisa tu conexión'); });
+}
+window.abrirDashboard = abrirDashboard;
 (function(){
-  var _t=0;
-  document.getElementById('hdrName').addEventListener('click',function(){
+  var _t=0, _espera=null;
+  var logo=document.getElementById('hdrLogo');
+  if(logo) logo.addEventListener('click',function(){
     var now=Date.now();
-    if(now-_t<380 && window.DashBoard){ DashBoard.abrir(); _t=0; }
-    else _t=now;
+    if(now-_t<380){ clearTimeout(_espera); _t=0; abrirDashboard(); return; }
+    _t=now;
+    _espera=setTimeout(function(){
+      openOverlay('excelOverlay');
+      if(window.Respaldo) Respaldo.refrescarFecha();
+      if(typeof pintarSync==='function') pintarSync();
+    },300);
   });
 })();

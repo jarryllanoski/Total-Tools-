@@ -66,12 +66,20 @@ module.exports = async ({bloque, ok}) => {
     ok(por.nuevos === 'n' && por.pago === 'p', 'nuevos de más de 1 día y pendientes de pago de más de 3 días');
     ok(por.guia === 's', 'Shalom ya enviado sin guía (no delivery, no antes de enviar, no con foto de guía)');
     ok(g[0].k === 'garantia' && g[0].urgente === true, 'las garantías van primero y en rojo');
-    ok(A.calcular([{id: 'x', status: 'ALISTADO', createdAt: hace(10)}], AHORA).length === 0 && A.calcular(null, AHORA).length === 0, 'si no hay nada: lista vacía');
+    const DIA = 864e5;
+    const g2 = A.calcular([{id: 'r', status: 'POR ALISTAR', courier: 'SHALOM', printed: true}, {id: 'r2', status: 'ALISTADO', courier: 'SHALOM', shalomGuia: '1', printed: true},
+      {id: 'i', status: 'ALISTADO', courier: 'DELIVERY'}, {id: 'i2', status: 'ENVIADO'},
+      {id: 'k', status: 'LLEGÓ A DESTINO', fechas: {'LLEGÓ A DESTINO': AHORA - 6 * DIA}}, {id: 'k2', status: 'LLEGÓ A DESTINO', fechas: {'LLEGÓ A DESTINO': AHORA - 2 * DIA}}, {id: 'k3', status: 'LLEGÓ A DESTINO'}], AHORA);
+    const p2 = Object.fromEntries(g2.map((x) => [x.k, x.ids.join()]));
+    ok(p2.registrar === 'r', 'por registrar en Shalom: listos para enviar y sin guía');
+    ok(p2.imprimir === 'i', 'por imprimir: listos y sin etiqueta impresa');
+    ok(p2.recoger === 'k', '5+ días sin recoger en la agencia (desde que llegó)');
+    ok(A.calcular([{id: 'x', status: 'ALISTADO', printed: true, createdAt: hace(10)}], AHORA).length === 0 && A.calcular(null, AHORA).length === 0, 'si no hay nada: lista vacía');
   }
 
   bloque('Requiere atención: filtrar y volver');
   {
-    const ships = [{id: 'g', name: '<img src=x>', status: 'FINALIZADO', reclamo: {estado: 'RECIBIDO'}}, {id: 'o', status: 'ALISTADO'}];
+    const ships = [{id: 'g', name: '<img src=x>', status: 'FINALIZADO', reclamo: {estado: 'RECIBIDO'}}, {id: 'o', status: 'ALISTADO', printed: true}];
     const t = cargarAtencion(ships);
     t.A.pintar();
     ok(/Requiere atención <span>1<\/span>/.test(t.box.innerHTML) && /Atencion\.ver\('garantia'\)/.test(t.box.innerHTML), 'muestra el total y cada grupo para tocar');
@@ -85,7 +93,7 @@ module.exports = async ({bloque, ok}) => {
     ok(t.A.filtrar(ships).length === 0, 'cuando lo resuelves, sale solo del grupo');
     t.A.quitar();
     ok(t.A.activo() === null && t.A.filtrar(ships).length === 2, 'Ver todo: vuelve la lista normal');
-    const vacio = cargarAtencion([{id: 'o', status: 'ALISTADO'}]);
+    const vacio = cargarAtencion([{id: 'o', status: 'ALISTADO', printed: true}]);
     vacio.A.pintar();
     ok(/Todo al día/.test(vacio.box.innerHTML), 'sin pendientes: «Todo al día»');
     const lista = E.leerReal('panel/pantalla/lista.js');

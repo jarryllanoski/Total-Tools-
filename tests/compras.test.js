@@ -145,7 +145,7 @@ module.exports = async ({bloque, ok}) => {
     s.status = 'ENVIADO';
     ok(ctx.f(s, 500) === true && s.fechas.ENVIADO === 500 && s.fechas.u === 'ENVIADO', 'al cambiar de etiqueta se guarda la fecha');
     ok(ctx.f(s, 900) === false && s.fechas.ENVIADO === 500, 'guardar otra vez no la cambia');
-    ok(/if\(window\._fechasEstado\) window\._fechasEstado\(\(S\.shipments \|\| \[\]\)\.find\(x => x\.id === id\), _ahora\);/.test(est), 'se anota al guardar cada pedido');
+    ok(/if\(window\._fechasEstado && window\._fechasEstado\(_s, _ahora\) && window\.Avisos\) window\.Avisos\.estadoCambiado\(_s\);/.test(est), 'se anota al guardar cada pedido (y queda en Mis acciones)');
   }
 
   bloque('Compras: conectado y seguro');
@@ -154,7 +154,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/window\._fbComprasDia = async \(mes, dia, valor\) => \{\s*if\(!\/\^\\d\{4\}-\\d\{2\}\$\/\.test/.test(nube) && /fsPatch\(`\$\{RAIZ\}\/compras\/meses\/\$\{mes\}`, \{\[dia\]: valor\}\)/.test(nube),
        'un documento por mes en panel/compras (solo administradores), y solo escribe el día que cambió');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'compras': 1\}/.test(sh) && /'compras': 'config'\}/.test(sh), 'se carga solo al abrirlo');
+    ok(/'compras': 2,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
     const li = E.leerReal('panel/pantalla/lista.js');
     ok(/Compras\.abrir\('hoy'\)/.test(li) && /aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒/.test(li) && /Compras\.abrir\('cal'\)/.test(li), '🛒 y 📅 en Proveedores');
   }

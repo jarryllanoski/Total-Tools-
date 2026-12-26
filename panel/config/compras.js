@@ -258,6 +258,7 @@
       _guardar(marcar(S, grupo, fecha, false));
       throw new Error('No se pudo guardar el historial: no se marcó como enviado');
     }
+    if(global.Avisos) global.Avisos.anotar({k: 'compra', i: '📤', t: 'Pedido a ' + grupo.proveedor + ' (' + orden.items.length + ' productos)'}, {silencio: true});
     return {fecha: fecha, orden: orden, mensaje: msg, sinTelefono: !grupo.phone};
   }
 

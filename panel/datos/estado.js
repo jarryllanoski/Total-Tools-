@@ -124,7 +124,8 @@ const save = (shipId) => {
   window.S = S;
   const _ahora = Date.now();
   (Array.isArray(shipId) ? shipId : (typeof shipId === 'string' && shipId !== 'config' && shipId.indexOf('supp:') !== 0 ? [shipId] : [])).forEach(id => {
-    if(window._fechasEstado) window._fechasEstado((S.shipments || []).find(x => x.id === id), _ahora);
+    const _s = (S.shipments || []).find(x => x.id === id);
+    if(window._fechasEstado && window._fechasEstado(_s, _ahora) && window.Avisos) window.Avisos.estadoCambiado(_s);
   });
   if(Array.isArray(shipId)){
     shipId.forEach(id => { if(id) _dirtyShips.add(id); });

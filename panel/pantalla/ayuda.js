@@ -59,6 +59,26 @@
       tips: ['En PC es más rápido subir archivos grandes.']
     },
 
+    avisos: {
+      titulo: 'Avisos y mis acciones',
+      icono: '🔔',
+      actualizado: '2026-12-26',
+      toby: 'Toca un aviso para ir directo a la tarjeta. Deslízalo para cerrarlo.',
+      pasos: [
+        'La <b>🔔</b> de arriba abre tus avisos. El número rojo cuenta los tipos de pendientes.',
+        '<b>Pendientes</b>: por registrar en Shalom, por imprimir, 5+ días sin recoger, pagos atrasados, pedidos nuevos y más. «Ver →» te muestra esos pedidos.',
+        '<b>Acciones</b>: las últimas 40 de todo tu equipo (cambios de etiqueta, impresiones, registros, borrados, tickets, cotizaciones y compras), con quién y cuándo. Toca una para ir a la tarjeta.',
+        '<b>Vistas</b>: las últimas tarjetas que se abrieron, para volver en un toque.',
+        'Cada acción aparece unos segundos arriba, como una notificación. Si alguien del equipo hace algo, también te llega.',
+        'Si vuelves después de un rato, te muestra un resumen de lo que pasó mientras no estabas.',
+        'Doble toque en el logo 📦 abre el Dashboard; un toque, Excel. En PC, <b>Ctrl+K</b> busca comandos, tus acciones y tus tarjetas recientes.'
+      ],
+      faq: [
+        {q:'¿Gasta lecturas?', a:'Un solo documento compartido: se lee al abrir los avisos, al volver a la pestaña y cada 2 minutos mientras el panel está a la vista.'},
+        {q:'¿Los cambios automáticos de Shalom salen como míos?', a:'No: solo se anotan los cambios que haces tú con un toque o el teclado.'}
+      ]
+    },
+
     compras: {
       titulo: 'Pedido del día y calendario',
       icono: '🛒',

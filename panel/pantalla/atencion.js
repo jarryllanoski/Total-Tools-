@@ -21,6 +21,12 @@
       ok: function(s, ahora){ return _st(s) === 'NUEVO PEDIDO' && _edad(s, ahora) > DIA; }},
     {k: 'pago', ico: '💰', texto: 'Pendientes de pago (más de 3 días)',
       ok: function(s, ahora){ return _st(s) === 'PENDIENTE DE PAGO' && _edad(s, ahora) > 3 * DIA; }},
+    {k: 'registrar', ico: '🚌', texto: 'Por registrar en Shalom',
+      ok: function(s){ return (_st(s) === 'POR ALISTAR' || _st(s) === 'ALISTADO') && /SHALOM/i.test(String(s.courier || '')) && !(s.shalomGuia || s.trackingOrderNumber); }},
+    {k: 'imprimir', ico: '🖨️', texto: 'Por imprimir la etiqueta',
+      ok: function(s){ return (_st(s) === 'POR ALISTAR' || _st(s) === 'ALISTADO') && !(s.printed || s._printed); }},
+    {k: 'recoger', ico: '⏳', texto: 'Llevan 5+ días sin recoger en la agencia',
+      ok: function(s, ahora){ var f = s.fechas && s.fechas['LLEGÓ A DESTINO']; return _st(s) === 'LLEGÓ A DESTINO' && typeof f === 'number' && ahora - f > 5 * DIA; }},
     {k: 'guia', ico: '🚚', texto: 'Enviados por Shalom sin guía',
       ok: function(s){ return EN_CAMINO.indexOf(_st(s)) >= 0 && /SHALOM/i.test(String(s.courier || '')) && !(s.shalomGuia || s.trackingOrderNumber || s.docGuia); }}
   ];

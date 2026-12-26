@@ -528,6 +528,29 @@
   window._fbStockListar = async () => fsList(`${RAIZ}/stock/fuentes`);
   window._fbStockGuardar = async (id, meta) => fsPatch(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`, meta);
   window._fbStockBorrar = async (id) => fsDel(`${RAIZ}/stock/fuentes/${encodeURIComponent(id)}`);
+  window._fbBitacoraAgregar = async (campo, valores) => {
+    if(!/^[av]$/.test(campo) || !Array.isArray(valores) || !valores.length) return;
+    const h = await _authHeaders(); h['Content-Type'] = 'application/json';
+    const r = await fetch(`${BASE}:commit?key=${KEY}`, {method: 'POST', headers: h, body: JSON.stringify({writes: [{transform: {
+      document: _docName(`${RAIZ}/bitacora`), fieldTransforms: [{fieldPath: campo, appendMissingElements: {values: valores.map(toFs)}}]}}]})});
+    if(!r.ok) throw _errorFs(r, await r.text());
+  };
+  window._fbBitacoraLeer = async () => {
+    const h = await _authHeaders();
+    const r = await fetch(`${BASE}/${RAIZ}/bitacora?key=${KEY}`, {headers: h});
+    if(r.status === 404) return {a: [], v: [], t: ''};
+    if(!r.ok) throw _errorFs(r, await r.text());
+    const d = await r.json();
+    const f = d.fields || {};
+    return {a: f.a ? fromFs(f.a) || [] : [], v: f.v ? fromFs(f.v) || [] : [], t: d.updateTime || ''};
+  };
+  window._fbBitacoraRecortar = async (a, v, t) => {
+    const h = await _authHeaders(); h['Content-Type'] = 'application/json';
+    const w = {update: {name: _docName(`${RAIZ}/bitacora`), fields: {a: toFs(a), v: toFs(v)}}, updateMask: {fieldPaths: ['a', 'v']}};
+    if(t) w.currentDocument = {updateTime: t};
+    const r = await fetch(`${BASE}:commit?key=${KEY}`, {method: 'POST', headers: h, body: JSON.stringify({writes: [w]})});
+    return r.ok;
+  };
   window._fbComprasMes = async (mes) => /^\d{4}-\d{2}$/.test(String(mes)) ? fsGet(`${RAIZ}/compras/meses/${mes}`) : null;
   window._fbComprasDia = async (mes, dia, valor) => {
     if(!/^\d{4}-\d{2}$/.test(String(mes)) || String(dia).slice(0, 7) !== mes || !/^\d{4}-\d{2}-\d{2}$/.test(String(dia))) throw new Error('fecha');

@@ -17,18 +17,38 @@
       {t: 'Ir a Configuración', ico: '⚙️', run: function(){ var f = _fn('goPage'); if(f) f('configurar'); }},
       {t: 'Garantías', ico: '🛡️', run: function(){ if(global.GarantiasBandeja) global.GarantiasBandeja.toggle(); }},
       {t: 'Actividad de clientes', ico: '👥', run: function(){ if(global.ActividadCampana) global.ActividadCampana.toggle(); }},
-      {t: 'Nuevos pedidos', ico: '🔔', run: function(){ if(global.NotifyModule) global.NotifyModule.toggle(); }},
+      {t: 'Avisos', ico: '🔔', run: function(){ if(global.Avisos) global.Avisos.abrir(); }},
+      {t: 'Mis acciones recientes', ico: '🕐', run: function(){ if(global.Avisos) global.Avisos.abrir('acciones'); }},
+      {t: 'Nuevos pedidos', ico: '📦', run: function(){ if(global.NotifyModule) setTimeout(global.NotifyModule.toggle, 0); }},
+      {t: 'Pedido del día a proveedores', ico: '🛒', run: function(){ _modulo('compras', function(){ global.Compras.abrir('hoy'); }); }},
+      {t: 'Calendario de compras y envíos', ico: '📅', run: function(){ _modulo('compras', function(){ global.Compras.abrir('cal'); }); }},
+      {t: 'Stock de proveedores', ico: '📦', run: function(){ _modulo('stock', function(){ global.StockUI.abrir(); }); }},
+      {t: 'Dashboard', ico: '📊', run: function(){ var f = _fn('abrirDashboard'); if(f) f(); }},
       {t: 'Papelera', ico: '🗑️', run: function(){ var f = _fn('openTrash'); if(f) f(); }},
       {t: 'Tema oscuro', ico: '⚙️', run: function(){ if(global.Tema) global.Tema.elegir('oscuro'); }},
       {t: 'Tema claro', ico: '⚙️', run: function(){ if(global.Tema) global.Tema.elegir('claro'); }},
       {t: 'Tema automático', ico: '⚙️', run: function(){ if(global.Tema) global.Tema.elegir('auto'); }}
     ];
+    var A = global.Avisos;
+    if(A){
+      var d = A.datos();
+      A.vistasRecientes(d.v).slice(0, 8).forEach(function(x){
+        c.push({t: 'Abrir ' + (x.n || 'pedido') + ' (visto)', ico: '👁️', run: function(){ A.ir(x.id); }});
+      });
+      A.agrupar(d.a).filter(function(x){ return x.n === 1 && x.id; }).slice(0, 8).forEach(function(x){
+        c.push({t: A.textoDe(x), ico: x.i, run: function(){ A.ir(x.id); }});
+      });
+    }
     if(global.Atencion){
       global.Atencion.REGLAS.forEach(function(r){
         c.push({t: r.texto, ico: r.ico, run: function(){ global.Atencion.ver(r.k); }});
       });
     }
     return c;
+  }
+
+  function _modulo(n, fn){
+    if(global.Shalom && global.Shalom.modulo) global.Shalom.modulo(n).then(fn, function(){});
   }
 
   function _norm(t){ return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }

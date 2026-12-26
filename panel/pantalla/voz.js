@@ -415,8 +415,9 @@
     b.style.cssText = 'background:transparent;border:1px solid var(--bd);border-radius:8px;' +
       'font-size:14px;line-height:1;padding:3px 6px;min-width:28px;min-height:28px;cursor:pointer;flex-shrink:0;color:inherit';
     b.addEventListener('click', onTap);
-    if (dot && dot.parentNode) {
-      dot.parentNode.insertBefore(b, dot);
+    const ref = dot && dot.closest ? (dot.closest('.hdr-nube') || dot) : dot;
+    if (ref && ref.parentNode) {
+      ref.parentNode.insertBefore(b, ref);
     } else {
       b.style.cssText += ';position:fixed;top:12px;right:120px;z-index:99999';
       document.body.appendChild(b);

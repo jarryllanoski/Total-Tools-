@@ -58,6 +58,7 @@
       if (s) s.docGuia = rt.doc;
       if (typeof global.render === 'function') global.render();
       _toast('🧾 Ticket de Shalom guardado ✓');
+      if (global.Avisos) global.Avisos.anotar({k: 'ticket', i: '🧾', t: 'Ticket de Shalom: ' + ((s && s.name) || 'Pedido'), id: id}, {reemplazaToast: true});
     } catch (e) {
       _toast('📡 No se pudo conectar — revisa tu internet');
     } finally {

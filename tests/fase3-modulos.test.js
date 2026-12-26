@@ -142,7 +142,7 @@ module.exports = async ({bloque, ok}) => {
       }
       ok(new RegExp("'" + n + "': \\d+").test(sh), n + ' está en la lista de Shalom.modulo, con versión');
     });
-    ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
+    ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
        'Shalom.modulo solo carga nombres de su lista, del mismo sitio');
   }
 
@@ -150,8 +150,8 @@ module.exports = async ({bloque, ok}) => {
 
   {
     const CAPAS = {datos: ['nube.js', 'estado.js', 'storage.js', 'fotos.js', 'respaldo.js', 'mezclaConfig.js', 'errores.js', 'copia-local.js'],
-      pantalla: ['tema.js', 'atencion.js', 'dash-desliza.js', 'atajos.js', 'accesible.js', 'navegacion.js', 'iconos.js', 'lista.js', 'acciones.js', 'escaner.js', 'inicio.js', 'whatsapp.js',
-        'floatpanel.js', 'seleccion.js', 'voz.js', 'dashboard.js', 'ayuda-puerta.js'],
+      pantalla: ['tema.js', 'atencion.js', 'dash-desliza.js', 'atajos.js', 'avisos.js', 'accesible.js', 'navegacion.js', 'iconos.js', 'lista.js', 'acciones.js', 'escaner.js', 'inicio.js', 'whatsapp.js',
+        'floatpanel.js', 'seleccion.js', 'voz.js', 'ayuda-puerta.js'],
       pedidos: ['pedido-form.js', 'pedido-foco.js', 'pedido-docs.js', 'reclamos.js', 'siguiente-paso.js', 'garantias-bandeja.js', 'actividad-campana.js', 'pedido-reniec.js', 'pedido-guardar.js', 'pedido-ui.js',
         'estados-papelera.js', 'pin-papelera.js', 'papelera.js', 'print.js', 'notify.js', 'delivery.js'],
       shalom: ['shalom-registro.js', 'shalom-origen.js', 'shalom-ajustes.js', 'shalom-cuenta.js', 'shalom.js', 'tracking.js',

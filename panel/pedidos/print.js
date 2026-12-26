@@ -1,5 +1,7 @@
 
 (function(){
+(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('prevEstilos')) return; var st=document.createElement('style'); st.id='prevEstilos'; st.textContent=".print-previa:empty{display:none}.print-previa{margin-bottom:14px}.print-previa-ttl{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}.print-previa iframe{display:block;width:100%;height:320px;border:1px solid var(--borde);border-radius:12px}"; document.head.appendChild(st); })();
+
 
 const _dniDe = (s) => (window.DniPedido ? DniPedido.de(s) : (s && s.dni) || '');
 
@@ -319,6 +321,7 @@ window.PrintModule = {
     if(blobUrl) setTimeout(()=>URL.revokeObjectURL(blobUrl), 120000);
 
     _list.forEach(s=>{ s.printed = true; });
+    if(window.Avisos) Avisos.anotar({k:'imprimir',i:'🖨️',t:_list.length===1?'Impreso: '+(_list[0].name||'Pedido'):_list.length+' pedidos impresos',id:_list.length===1?_list[0].id:''});
     window.save && window.save(_list.map(s=>s.id));
     if(typeof window.render === 'function') window.render();
     if(window.NotifyModule && typeof window.NotifyModule.check === 'function') window.NotifyModule.check();

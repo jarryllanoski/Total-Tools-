@@ -96,6 +96,7 @@ function saveShipment(confirmadoReg){
     if(window.FotosModule) FotosModule.trasGuardar(_editId);
     if(window.DeliveryModule&&DeliveryModule.refrescar)DeliveryModule.refrescar();
     toast('✅ Actualizado');
+    if(window.Avisos) Avisos.anotar({k:'editar',i:'✏️',t:'Editado: '+(data.name||prev.name||'Pedido'),id:_editId},{reemplazaToast:true});
     return 'ok';}
   else{
     data.id='id_'+Date.now();data.createdAt=new Date().toISOString();data._localTs=Date.now();
@@ -113,5 +114,6 @@ function saveShipment(confirmadoReg){
       window.NotifyModule.add({icon:'📦',title:'Nuevo pedido — '+data.name,sub:(data.courier||'')+' · '+String(data.address||data.ciudadDestino||'—').substring(0,45),shipId:data.id,ts:Date.now(),link:(data.links&&data.links[0]&&data.links[0].u)||''});
     }
     toast('✅ Envío registrado');
+    if(window.Avisos) Avisos.anotar({k:'nuevo',i:'🆕',t:'Nuevo pedido: '+(data.name||'Pedido'),id:data.id},{reemplazaToast:true});
   }
 }

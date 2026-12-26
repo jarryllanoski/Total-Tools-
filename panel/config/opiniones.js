@@ -1,5 +1,7 @@
 (function(global){
   'use strict';
+(function(){ if(typeof document==='undefined'||!document.head||document.getElementById('opEstilos')) return; var st=document.createElement('style'); st.id='opEstilos'; st.textContent=".op-estado{font-size:11px;color:var(--text2);align-self:center}.op-estado.si{color:var(--green);font-weight:700}"; document.head.appendChild(st); })();
+
 
   var MAX = 20;
   var MIN_TEXTO = 3;

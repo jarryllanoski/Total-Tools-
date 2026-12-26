@@ -782,3 +782,17 @@ directivas `/* global */` que pide ESLint y el aviso de licencia de Lucide.
 En `functions/`, `require-jsdoc` y `valid-jsdoc` están apagadas, y un `catch`
 vacío es válido. Los emojis de los textos de la interfaz se muestran como
 iconos (panel/pantalla/iconos.js).
+
+## Avisos, mis acciones y vistas (encabezado)
+- `panel/pantalla/avisos.js` (siempre cargado, pequeño): botón 🔔, notificaciones
+  arriba tipo WhatsApp (4,5 s, máximo 3, se cierran deslizando, se pausan con
+  el mouse), registro de acciones y vistas, resumen «Mientras no estabas».
+- `panel/pantalla/avisos-panel.js` (bajo demanda): pestañas Pendientes
+  (reglas de `atencion.js`), Acciones y Vistas.
+- Compartido en un documento `panel/bitacora` (campos `a` y `v`): se agrega con
+  `appendMissingElements` (una escritura por ráfaga, sin leer antes) y se
+  recorta a 40 con precondición `updateTime` cuando pasa de 70.
+- Solo se anota como acción un cambio de etiqueta hecho dentro de los 5 s de
+  un toque o tecla: los cambios automáticos de Shalom no se atribuyen a nadie.
+- El Dashboard (`panel/pantalla/dashboard.js`) ahora se carga al abrirlo
+  (doble toque en el logo o Ctrl+K).
