@@ -60,7 +60,11 @@ module.exports = async ({bloque, ok}) => {
     const d = C.armarDia(datos(), oferta);
     const fr = d.grupos.find((g) => g.proveedorId === 'fr');
     const m = C.mensaje(fr, '2026-12-25', 'Tienda Demo');
-    ok(/^Hola, pedido de Tienda Demo del 25\/12 \(OC-20261225-FRARUI\):/.test(m) && /- TSDLI0458 Destornillador x 3/.test(m) && /Total: 1 producto\./.test(m), 'junta el mismo código de varios clientes en una línea con la cantidad sumada');
+    ok(/^Hola FRANK RUIZ, te escribe Tienda Demo\.\nTe envío nuestro pedido del 25\/12 \(OC-20261225-FRARUI\):\n\n/.test(m) && /1°\.- \*TSDLI0458\* \.\.\.\.\.\. 3 und\n\(Destornillador\)/.test(m) && /Total: 1 producto, 3 unidades\./.test(m),
+       'saludo amable, cada producto numerado con código y cantidad primero y la descripción corta debajo; junta el mismo código de varios clientes');
+    ok(/¿Me confirmas stock y precio, por favor\? Muchas gracias\.$/.test(m), 'cierra pidiendo confirmación');
+    ok(C.descCorta('LLAVE IMPACTO BRUSHLESS 20V 1750NM 3/4 2200BPM 2X8.0AH MALETIN', 'TIWLI20175') === 'Llave impacto brushless 20V 1750NM 3/4' && C.descCorta('TX1 · Martillo', 'TX1') === 'Martillo',
+       'descripción corta y legible (sin el código repetido, sin gritar en mayúsculas, unidades como 20V y 1750NM)');
     ok(!/ANA|LUIS|33\.5/.test(m), '⚠️ no manda nombres de tus clientes ni tus costos al proveedor');
   }
 
@@ -178,7 +182,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/window\._fbComprasDia = async \(mes, dia, valor\) => \{\s*if\(!\/\^\\d\{4\}-\\d\{2\}\$\/\.test/.test(nube) && /fsPatch\(`\$\{RAIZ\}\/compras\/meses\/\$\{mes\}`, \{\[dia\]: valor\}\)/.test(nube),
        'un documento por mes en panel/compras (solo administradores), y solo escribe el día que cambió');
     const sh = E.leerReal('panel/shalom/shalom.js');
-    ok(/'compras': 6,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
+    ok(/'compras': 7,/.test(sh) && /'compras': 'config',/.test(sh), 'se carga solo al abrirlo');
     const li = E.leerReal('panel/pantalla/lista.js');
     ok(/Compras\.abrir\('hoy'\)/.test(li) && /aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒/.test(li) && /Compras\.abrir\('cal'\)/.test(li), '🛒 y 📅 en Proveedores');
   }

@@ -103,11 +103,30 @@
     return avisos;
   }
 
+  function descCorta(desc, codigo){
+    var t = _txt(desc, 200);
+    if(codigo && t.toUpperCase().indexOf(String(codigo).toUpperCase()) === 0) t = t.slice(String(codigo).length).replace(/^[\s·:-]+/, '');
+    if(t.length > 45){ t = t.slice(0, 45); var e = t.lastIndexOf(' '); if(e > 25) t = t.slice(0, e); }
+    t = t.replace(/[\s,;/+-]+$/, '');
+    if(t === t.toUpperCase()) t = t.toLowerCase().replace(/\b(\d+(?:[.,]\d+)?)(v|ah|nm|w|mm|cm|kg|rpm|bpm|psi|l)\b/gi, function(m, n, u){ return n + u.toUpperCase(); });
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  }
+
   function mensaje(grupo, fecha, negocio){
     var l = consolidar(grupo.items);
-    return 'Hola, pedido de ' + (_txt(negocio, 60) || 'nuestra tienda') + ' del ' + corta(fecha) + ' (' + numeroOrden(fecha, grupo.proveedor) + '):\n' +
-      l.map(function(x){ return '- ' + [x.codigo, x.desc].filter(Boolean).join(' ') + ' x ' + x.cant; }).join('\n') +
-      '\n\nTotal: ' + l.length + ' producto' + (l.length === 1 ? '' : 's') + '. Gracias.';
+    var unidades = l.reduce(function(a, x){ return a + (parseInt(x.cant, 10) || 1); }, 0);
+    var prov = _txt(grupo.proveedor, 60);
+    if(prov === prov.toLowerCase()) prov = prov.replace(/(^|\s)(\S)/g, function(m, a, b){ return a + b.toUpperCase(); });
+    var lineas = l.map(function(x, i){
+      var cab = (i + 1) + '°.- ' + (x.codigo ? '*' + x.codigo + '*' : '*' + (descCorta(x.desc) || 'Producto') + '*') + ' ...... ' + x.cant + ' und';
+      var d = x.codigo ? descCorta(x.desc, x.codigo) : '';
+      return cab + (d ? '\n(' + d + ')' : '');
+    });
+    return 'Hola' + (prov && prov !== 'Proveedor' ? ' ' + prov : '') + ', te escribe ' + (_txt(negocio, 60) || 'nuestra tienda') + '.\n' +
+      'Te envío nuestro pedido del ' + corta(fecha) + ' (' + numeroOrden(fecha, grupo.proveedor) + '):\n\n' +
+      lineas.join('\n\n') +
+      '\n\nTotal: ' + l.length + ' producto' + (l.length === 1 ? '' : 's') + ', ' + unidades + ' unidad' + (unidades === 1 ? '' : 'es') + '.\n' +
+      '¿Me confirmas stock y precio, por favor? Muchas gracias.';
   }
 
   function ordenDe(grupo, ahora){
@@ -579,7 +598,7 @@
     return mostrar(tab || 'hoy');
   }
 
-  global.Compras = {numeroOrden: numeroOrden, cajaAviso: cajaAviso, cantHtml: cantHtml, excelOrden: excelOrden, fechaDe: fechaDe, hoy: hoy, corta: corta, armarDia: armarDia, consolidar: consolidar, mensaje: mensaje, ordenDe: ordenDe, juntarOrden: juntarOrden,
+  global.Compras = {descCorta: descCorta, numeroOrden: numeroOrden, cajaAviso: cajaAviso, cantHtml: cantHtml, excelOrden: excelOrden, fechaDe: fechaDe, hoy: hoy, corta: corta, armarDia: armarDia, consolidar: consolidar, mensaje: mensaje, ordenDe: ordenDe, juntarOrden: juntarOrden,
     marcar: marcar, marcarRecibido: marcarRecibido, diasDelMes: diasDelMes, mesVecino: mesVecino, eventos: eventos, resumenMes: resumenMes,
     leerMes: leerMes, guardarDia: guardarDia, enviar: enviar, deshacer: deshacer, recibir: recibir, asignar: asignar,
     hoyHtml: hoyHtml, calendarioHtml: calendarioHtml, detalleHtml: detalleHtml, abrir: abrir, cerrar: cerrar, mostrar: mostrar, _limpiarCache: function(){ _cache = {}; }};
