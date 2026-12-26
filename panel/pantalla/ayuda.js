@@ -66,10 +66,11 @@
       actualizado: '2026-12-26',
       toby: 'Escanea, pon la cantidad y listo: todo queda en la nube y lo ven todos tus equipos.',
       pasos: [
-        'Toca <b>📋 Inventario</b> (al lado de Recursos). La primera vez, en <b>⚙️ Lista</b> sube tu Excel de inventario (hoja «Inventario»).',
+        'Toca <b>📋 Inventario</b> (al lado de Recursos). La primera vez, en <b>⚙️ Ajustes</b> sube tu Excel de inventario (hoja «Inventario»).',
         'En <b>📷 Contar</b> escribe la ubicación (ej. Estante A3) y luego <b>📷 Escanear</b> el código de barras, <b>🔤 Leer etiqueta</b> (Google Cloud Vision) o escribe el código o el nombre.',
         'Pon la cantidad con − / + y <b>✅ Guardar</b>. Si ya lo contaron, te dice quién y cuánto y eliges <b>➕ Sumar</b> o <b>✏️ Reemplazar</b>.',
         'Si el código <b>no está en el inventario</b>, sale en rojo y vibra; puedes anotarlo como «encontrado» para revisarlo.',
+        '<b>📦 Productos</b>: la lista completa con filtros (contados, pendientes, sin código de barras, no están en la lista), búsqueda, cantidad, ubicación y 📎 si ya tiene código de barras. Tocar uno lo abre para contarlo.',
         '<b>📊 Resumen</b>: avance, unidades, valor en soles, por proveedor, ubicación y persona, y lo que hay que revisar. Descarga el Excel con tu mismo formato.',
         '<b>🕐 Historial</b>: cada conteo, suma y corrección con quién, cuándo, desde qué equipo y el número de antes y de después.'
       ],

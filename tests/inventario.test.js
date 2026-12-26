@@ -97,6 +97,24 @@ module.exports = async ({bloque, ok}) => {
     ok(/📎 Con código de barras \(se escanean al toque\)/.test(inv), 'el resumen muestra el avance de productos con código de barras');
   }
 
+  bloque('Inventario: lista de productos con filtros y páginas');
+  {
+    const cs = {}; I.aplicar(cs, {c: 'TXBOX101', n: 3, ubic: 'A3', t: 5}); I.aplicar(cs, {c: 'TQ99999', n: 1, t: 6, fuera: true});
+    const mapa = {e6932584806669: 'TXBOX101'};
+    const todos = I.listar(r.items, cs, mapa, 'todos', '', 1, 30);
+    ok(todos.total === 3 && todos.filas[0].it.c === 'TXBOX101' && todos.filas[0].c.n === 3 && todos.filas[0].barras.join() === '6932584806669' && todos.filas[1].c === null, 'cada fila: código, nombre, cantidad, ubicación y código de barras');
+    ok(I.listar(r.items, cs, mapa, 'contados').total === 1 && I.listar(r.items, cs, mapa, 'pendientes').total === 2 && I.listar(r.items, cs, mapa, 'sinbarras').total === 2, 'filtros: contados, pendientes y sin código de barras');
+    ok(I.listar(r.items, cs, mapa, 'fuera').filas[0].it.c === 'TQ99999', 'y los encontrados que no están en la lista');
+    ok(I.listar(r.items, cs, mapa, 'todos', 'taladro').total === 1 && I.listar(r.items, cs, mapa, 'todos', 'a3').filas[0].it.c === 'TXBOX101' && I.listar(r.items, cs, mapa, 'todos', 'txcab').total === 1, 'busca por código, nombre o ubicación');
+    const muchos = Array.from({length: 75}, (_, i) => ({c: 'TX' + (1000 + i), n: 'Demo ' + i, p: '', costo: ''}));
+    const p1 = I.listar(muchos, {}, {}, 'todos', '', 1, 30), p3 = I.listar(muchos, {}, {}, 'todos', '', 3, 30);
+    ok(p1.filas.length === 30 && p1.hayMas && p3.filas.length === 75 && !p3.hayMas, '⚠️ de a 30 por página con «Ver 30 más» (no se llena el navegador con 2261 filas)');
+    const inv = E.leerReal('panel/config/inventario.js');
+    ok(/var MOVS_PAG = 25;/.test(inv) && /invMovs\(MOVS_PAG, '', antes\)/.test(inv) && /op: dir === 'DESCENDING' \? 'LESS_THAN' : 'GREATER_THAN'/.test(inv) && /Ver 25 anteriores/.test(inv),
+       'historial de a 25, pidiendo a la nube solo la página siguiente (tope de 500 en pantalla)');
+    ok(/data-tab="productos">📦<br>Productos/.test(inv) && /data-prod="' \+ i \+ '"/.test(inv), 'pestaña 📦 Productos; tocar una fila lo abre para contar');
+  }
+
   bloque('Inventario: nube, auditoría y entrada');
   {
     const inv = E.leerReal('panel/config/inventario.js');
