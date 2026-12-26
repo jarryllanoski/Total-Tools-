@@ -30,7 +30,7 @@ module.exports = async ({bloque, ok}) => {
     ok(i('--only hosting') < i('--only functions'), 'primero la web, despues el servidor');
     ok(/firebase-tools@\d+\.\d+\.\d+/.test(fw), 'Firebase CLI con version fija');
     ok(!/--force/.test(fw), '⚠️ sin --force: nunca borra funciones ni cambia nada sin preguntar');
-    ok((fw.match(/--project total-tools-24ce8 --non-interactive/g) || []).length === 3, 'proyecto explicito y sin preguntas');
+    ok((fw.match(/--project total-tools-24ce8 --non-interactive/g) || []).length === 4, 'proyecto explicito y sin preguntas');
     ok(/if: steps\.cambios\.outputs\.archivos == 'true'\n\s*run: firebase deploy --only storage/.test(fw) && i('--only storage') > i('--only functions'),
        'las reglas de archivos se publican solo si cambiaron, al final');
     ok(/on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:/.test(fw), 'publica sola con cada push a main (y a mano si hace falta)');

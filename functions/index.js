@@ -2006,6 +2006,31 @@ const PAUSA_MS = 300;
 const TOPE_MS = 450000;
 const TOPE_DETALLE = 60;
 
+async function _pedidosParaBarrido() {
+  const docs = [];
+  const vistos = {};
+  const juntar = (snap) => snap.forEach((d) => {
+    if (vistos[d.id]) return;
+    vistos[d.id] = true;
+    docs.push(Object.assign({id: d.id}, d.data()));
+  });
+  try {
+    const [activos, conAvisos] = await Promise.all([
+      db.collection(SHIP_COL).where("status", "!=", "FINALIZADO").get(),
+      db.collection(SHIP_COL).where("status", "==", "FINALIZADO")
+          .where("shalomAvisos", ">", "").get(),
+    ]);
+    juntar(activos);
+    juntar(conAvisos);
+    return docs;
+  } catch (e) {
+    console.warn("barrido: lectura reducida no disponible, se lee todo:",
+        e && e.message);
+  }
+  juntar(await db.collection(SHIP_COL).get());
+  return docs;
+}
+
 async function _correrBarrido(forzado) {
   const arranque = Date.now();
 
@@ -2025,10 +2050,9 @@ async function _correrBarrido(forzado) {
 
   const modo = String(b.modo || etiquetas.MODOS.SEMI);
 
-  const docs = [];
+  let docs = [];
   try {
-    const snap = await db.collection(SHIP_COL).get();
-    snap.forEach((d) => docs.push(Object.assign({id: d.id}, d.data())));
+    docs = await _pedidosParaBarrido();
   } catch (e) {
     console.error("barrido: no se pudieron leer los pedidos:", e);
     return null;

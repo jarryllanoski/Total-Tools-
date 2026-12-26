@@ -51,6 +51,13 @@ jobs:
           fi
           echo "archivos=$archivos" >> "$GITHUB_OUTPUT"
           echo "Reglas de archivos: $archivos"
+          if git cat-file -e "$ANTES^{commit}" 2>/dev/null && git diff --quiet "$ANTES" HEAD -- firestore.indexes.json; then
+            indices=false
+          else
+            indices=true
+          fi
+          echo "indices=$indices" >> "$GITHUB_OUTPUT"
+          echo "Indices: $indices"
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -75,3 +82,6 @@ jobs:
       - name: Publicar las reglas de archivos (Storage)
         if: steps.cambios.outputs.archivos == 'true'
         run: firebase deploy --only storage --project total-tools-24ce8 --non-interactive
+      - name: Publicar los indices de la base (Firestore)
+        if: steps.cambios.outputs.indices == 'true'
+        run: firebase deploy --only firestore:indexes --project total-tools-24ce8 --non-interactive

@@ -100,10 +100,13 @@
     tracking: {
       titulo: 'Tracking Shalom',
       icono: '📦',
-      actualizado: '2026-12-17',
+      actualizado: '2026-12-26',
       toby: 'No tienes que consultar a mano: el <b>Seguimiento automático</b> revisa tus guías en los horarios que elijas, aunque el panel esté cerrado.',
       pasos: [
         'Al registrar el envío en Shalom (o al escribir guía y código en el pedido), el pedido queda con su guía.',
+        '<b>🧾 Ticket automático</b>: apenas Shalom muestra el paquete (En origen, En tránsito…), el servidor jala el ticket una sola vez y lo guarda. Si dice «por dejar», espera al siguiente cambio.',
+        '<b>🕐 Historial</b> (arriba, entre Ayuda y QR): creación, cada cambio de etiqueta con quién, impresión, registro, ticket, WhatsApp y cada estado de Shalom.',
+        '<b>💬 WhatsApp</b>: abre el chat del cliente con el mensaje de su etapa (link de seguimiento, link del ticket, orden y código). La clave de recojo solo va si ya pagó. Luego queda «✅ Enviado».',
         'El <b>🕐 Seguimiento automático</b> (⚙️ Config → Shalom) consulta tus guías vivas desde el servidor en los horarios elegidos (de fábrica 08:00, 11:30, 16:30 y 19:00). Funciona con el panel cerrado.',
         '<b>Mover etiquetas</b> decide qué hace con lo que encuentra: <b>Apagado</b> (solo registra), <b>Semiautomática</b> (mueve todo menos FINALIZADO) o <b>Automática</b> (mueve todo).',
         'Con el botón ⟳ de la tarjeta consultas esa guía al instante.',
