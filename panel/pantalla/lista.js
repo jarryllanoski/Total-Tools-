@@ -26,13 +26,6 @@ function renderStatsAsSuppliers(){
         <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('hoy'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('cal'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Calendario de compras y envíos" title="Calendario de compras y envíos">📅</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('stock').then(()=>StockUI.abrir(),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Buscar en el stock de proveedores" title="Buscar en el stock de proveedores">📦</button>
-        <div style="display:flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:5px 9px">
-          <span style="font-size:12px">🔍</span>
-          <input id="suppGlobalSearch" placeholder="Pega código..."
-          onkeydown="if(!(event.ctrlKey||event.metaKey))event.preventDefault()"
-          oninput="const v=this.value;this.value='';if(v.trim())globalSuppSearch(v);"
-          style="background:none;border:none;outline:none;color:var(--text);font-size:11px;width:90px;caret-color:transparent">
-        </div>
       </div>
     </div>
     <div id="globalSuppResult" style="display:none;background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;margin-bottom:8px;font-size:12px;line-height:1.8"></div>

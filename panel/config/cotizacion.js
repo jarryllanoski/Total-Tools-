@@ -216,7 +216,7 @@
       +   '</div>'
       +   '<div id="cotizStockBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:10px">'
       +     '<span id="cotizStockInfo" style="font-size:11px;color:var(--text2)">🏬 Sin stock de tienda cargado</span>'
-      +     '<label style="font-size:11px;color:var(--blue);cursor:pointer;font-weight:600;white-space:nowrap">Stock de tienda<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="Cotizacion._onStock(this)"></label>'
+      +     '<button type="button" onclick="if(window.Shalom)Shalom.modulo(\'stock\').then(function(){StockUI.abrir()})" style="font-size:11px;color:var(--blue);cursor:pointer;font-weight:600;white-space:nowrap;background:none;border:none;font-family:inherit;min-height:28px">📦 Listas de proveedores</button>'
       +   '</div>'
       +   '<div id="cotizJalarBox"></div>'
       +   '<div id="cotizStatus" style="font-size:12px;color:var(--text2);margin-bottom:6px"></div>'
@@ -225,7 +225,7 @@
       +     '<button onclick="Cotizacion._addRow()" style="flex:1;padding:12px;background:var(--bg2);border:1.5px solid var(--bd);border-radius:12px;color:var(--text);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit">➕ Fila</button>'
       +     '<button onclick="Cotizacion.guardar()" style="flex:2;padding:12px;background:var(--accion);border:none;border-radius:12px;color:var(--sobre-accion);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">💾 Guardar</button>'
       +   '</div>'
-      +   '<button id="cotizSendBtn" onclick="Cotizacion._guardarYEnviar()" style="width:100%;margin-top:8px;padding:12px;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1.5px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">📤 Enviar faltantes a proveedor</button>'
+      +   '<button id="cotizSendBtn" onclick="Cotizacion._guardarYEnviar()" style="width:100%;margin-top:8px;padding:12px;background:color-mix(in srgb,var(--blue) 15%,transparent);border:1.5px solid color-mix(in srgb,var(--blue) 40%,transparent);border-radius:12px;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">🛒 Ir al Pedido del día</button>'
       + '</div>';
     ov.addEventListener('click', function(e){ if(e.target===ov) Cotizacion.cerrar(); });
     document.body.appendChild(ov);
@@ -639,26 +639,6 @@
       else { it.enTienda=false; it.proveedor=null; }
       if(typeof save==='function') save(s.id);
     },
-    _onStock: function(input){
-      var file=input && input.files && input.files[0]; if(!file) return;
-      var self=this;
-      if(!conXLSX(function(){ self._onStock(input); }, function(){ _setStatus('No se pudo cargar Excel. Revisa tu conexión.','var(--red)'); })) return;
-      _setStatus('⏳ Leyendo Excel…');
-      var reader=new FileReader();
-      reader.onload=function(e){
-        try{
-          var wb=XLSX.read(e.target.result,{type:'array'});
-          var ws=wb.Sheets[wb.SheetNames[0]];
-          var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-          var n=Cotizacion.importarAOA(aoa, file.name);
-          if(!n){ _setStatus('⚠️ No se reconoció una columna de código en el Excel.','var(--red)'); return; }
-          _setStatus('✓ '+n+' productos cargados como stock de tienda.','var(--green)');
-        }catch(err){ _setStatus('⚠️ '+((err&&err.message)||'Error leyendo el Excel'),'var(--red)'); }
-      };
-      reader.onerror=function(){ _setStatus('⚠️ No se pudo leer el Excel.','var(--red)'); };
-      reader.readAsArrayBuffer(file);
-      input.value='';
-    },
     clasificar: function(items){
       var res={ tienda:[], proveedor:[], faltante:[] };
       (items||[]).forEach(function(r){
@@ -690,9 +670,9 @@
     onEstado: function(id, st){
       if(!/PROCESO/i.test(st||'')) return;
       var s=_find(id); if(!s || !Array.isArray(s.cotizItems) || !s.cotizItems.length) return;
-      var faltantes=s.cotizItems.filter(function(r){ return !r.enTienda; });
+      var faltantes=s.cotizItems.filter(function(r){ return !r.enTienda && !r.compra; });
       if(!faltantes.length) return;
-      this.enviarProveedor(id);
+      _toast('🛒 '+faltantes.length+' producto'+(faltantes.length>1?'s':'')+' de '+(s.name||'este pedido')+' van al Pedido del día');
     },
 
     _closeEnvio: function(){
@@ -728,7 +708,8 @@
     _guardarYEnviar: function(){
       var s=_persist(); if(!s){ _toast('Pedido no encontrado'); return; }
       if(typeof render==='function') render();
-      this.enviarProveedor(s.id);
+      this.cerrar();
+      if(window.Shalom&&Shalom.modulo) Shalom.modulo('compras').then(function(){ Compras.abrir('hoy'); }, function(){ _toast('⚠️ Revisa tu conexión'); });
     },
 
     count: function(id){ var s=_find(id); return (s&&Array.isArray(s.cotizItems))?s.cotizItems.length:0; }

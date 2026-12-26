@@ -159,8 +159,8 @@ function renderSuppStock(sup){
     </div>`;
   } else {
     area.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px dashed var(--bd);border-radius:8px;padding:8px 12px">
-      <span style="font-size:11px;color:var(--text2)">📊 Sin ${etiqueta.toLowerCase()}</span>
-      <button onclick="$('suppStockFile').click()" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">＋ Subir Excel</button>
+      <span style="font-size:11px;color:var(--text2)">📊 Las listas de este proveedor van en 📦 Stock de proveedores</span>
+      <button type="button" onclick="if(window.Shalom)Shalom.modulo('stock').then(function(){StockUI.abrir()})" style="background:color-mix(in srgb,var(--blue) 12%,transparent);border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;min-height:28px">📦 Abrir</button>
     </div>`;
   }
 }

@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
 
-  var ICO = {estado: '🔄', impreso: '🖨️', ticket: '🧾', whatsapp: '💬', nota: '📝'};
+  var ICO = {estado: '🔄', impreso: '🖨️', ticket: '🧾', whatsapp: '💬', nota: '📝', compra: '🛒', recibido: '📦', alistado: '📋', falta: '⚠️'};
   var ESTILOS = '.hst-hoja{position:fixed;inset:0;z-index:9985;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.hst-hoja.on{display:flex}.hst-cuerpo{width:min(520px,100vw);max-height:90vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;border:1px solid var(--borde-fuerte);padding:14px 16px 20px;box-sizing:border-box}.hst-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}.hst-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.hst-sub{font-size:12px;color:var(--text2);margin-bottom:12px}.hst-lin{list-style:none;margin:0;padding:0 0 0 6px;border-left:2px solid var(--borde)}.hst-lin li{position:relative;padding:7px 0 7px 16px}.hst-lin li::before{content:"";position:absolute;left:-7px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--superficie);border:2px solid var(--borde-fuerte)}.hst-lin li.sh::before{border-color:var(--accion)}.hst-lin b{font-size:13px;display:block}.hst-lin small{font-size:11px;color:var(--text2)}.hst-btn{width:100%;min-height:38px;margin:0 0 12px;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}';
 
   function _el(id){ return global.document.getElementById(id); }
@@ -21,7 +21,8 @@
     (Array.isArray(s.hist) ? s.hist : []).forEach(function(h){
       if(!h || !h.t) return;
       var txt = h.e === 'estado' ? 'Pasó a ' + h.d : h.e === 'impreso' ? 'Etiqueta impresa' : h.e === 'ticket' ? 'Ticket de Shalom guardado' :
-        h.e === 'whatsapp' ? 'WhatsApp enviado' + (h.d ? ' (' + h.d + ')' : '') : (h.d || h.e);
+        h.e === 'whatsapp' ? 'WhatsApp enviado' + (h.d ? ' (' + h.d + ')' : '') : h.e === 'compra' ? 'Pedido al proveedor: ' + h.d : h.e === 'recibido' ? 'Llegó del proveedor: ' + h.d :
+        h.e === 'alistado' ? 'Alistado: ' + h.d : h.e === 'falta' ? 'Al alistar: ' + h.d : (h.d || h.e);
       out.push({t: h.t, i: ICO[h.e] || '•', txt: txt, sub: _quien(h.u)});
     });
     var r = _ms(s.shalomRegistradoEn);

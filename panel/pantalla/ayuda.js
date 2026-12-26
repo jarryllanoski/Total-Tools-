@@ -49,6 +49,7 @@
         'Cada producto sale una vez con el precio de <b>cada proveedor</b> que lo tiene, del más barato al más caro, y cuánto ahorras. El precio es tu costo: el <b>más bajo</b> de los que trae la lista (por ejemplo, Desc. 30 % o Super Total).',
         'Con <b>➕ Pedir</b> va directo al pedido de ese proveedor. En la cotización 🧾, «Elegir» muestra el precio de cada uno y <b>⭐ Elegir el más barato</b> lo hace en un toque.',
         'Los PDF tipo catálogo (3 productos por fila) y tipo tabla se leen solos. Lo que ya habías subido se vuelve a leer con el lector nuevo la primera vez que abres el stock.',
+        'Con <b>📊</b> descargas cada lista como <b>Excel limpio</b> (código, descripción, costo, precio de lista, unidades por caja y página). Puedes corregirlo y volver a subirlo.',
         'Para actualizar una lista, borra la vieja con 🗑️ y sube la nueva.'
       ],
       faq: [
@@ -57,6 +58,25 @@
         {q:'¿Y los PDF?', a:'Se lee línea por línea: código al inicio, precio con decimales al final. Un PDF escaneado (foto) no tiene texto y no se puede leer.'}
       ],
       tips: ['En PC es más rápido subir archivos grandes.']
+    },
+
+    alistar: {
+      titulo: 'Alistar pedidos',
+      icono: '📋',
+      actualizado: '2026-12-26',
+      toby: 'La primera vez que escaneas una caja te pregunta qué es; desde ahí basta con escanear.',
+      pasos: [
+        'Toca <b>📋</b> en la barra de Envíos. Ves los pedidos en POR ALISTAR con su avance.',
+        '<b>Por pedido</b>: entra al pedido y marca cada producto (y sus ramas: batería, cargador…) con ✓, <b>📷 escaneando el código de barras</b> o con <b>🔤 Leer etiqueta</b> (lee el código escrito, ej. TPBXS101).',
+        '<b>Por producto</b>: junta lo mismo de varios clientes («3 cajas: 2 para Ana, 1 para Luis») y reparte en orden.',
+        'Si escaneas algo que no va en el pedido, avisa en rojo. No deja marcar de más.',
+        '<b>⚠️</b> marca Falta o Dañado: ese producto vuelve solo al 🛒 Pedido del día.',
+        'Al completar todo, <b>✅ Pasar a ALISTADO</b> (con Deshacer). Queda quién alistó, cuándo y cómo.'
+      ],
+      faq: [
+        {q:'¿Cuesta leer etiquetas?', a:'Google Cloud Vision es gratis hasta 1000 lecturas al mes y luego ~US$1.50 por mil. El panel pone un tope de 300 por día.'},
+        {q:'Mi iPhone no lee códigos de barras', a:'Se carga un lector liviano la primera vez. Si aun así no puede, usa Leer etiqueta o marca a mano.'}
+      ]
     },
 
     avisos: {
@@ -88,7 +108,8 @@
         'En EN PROCESO (Proveedores) toca <b>🛒</b>. Junta lo que falta en las cotizaciones de cada cliente y lo que agregaste con ➕ Pedir, separado por proveedor.',
         'Lo que no tiene proveedor va al <b>más barato</b> de tus listas (⭐ sugerido). Lo que nadie tiene queda en «Sin proveedor» para que elijas.',
         '<b>📤 Enviar</b> abre WhatsApp del proveedor con la lista (código, producto y cantidad; sin nombres de clientes ni precios) y lo guarda en el historial. Tienes Deshacer.',
-        'Cuando llega la mercadería, marca <b>Llegó</b>. Lo que no llegó sale en «Pedidos que aún no llegan» hasta que lo marques.',
+        'Cada orden lleva número (OC-fecha-proveedor) y se descarga en <b>📊 Excel</b>. Avisa si lo que pides no completa la caja del proveedor.',
+        'Cuando llega la mercadería, marca cuántas unidades llegaron (− / + / Llegó todo). Lo que falta sigue pendiente; lo que llega de más queda anotado.',
         '<b>📅 Calendario</b>: cada día muestra 🛒 compras, 🚚 envíos y 🏁 finalizados. Toca un día para ver el detalle; arriba, cuánto compraste en el mes a cada proveedor.'
       ],
       faq: [

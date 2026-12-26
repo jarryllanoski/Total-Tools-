@@ -133,7 +133,7 @@
         var s = ((S && S.shipments) || []).find(function(x){ return x.id === it.pedidoId; });
         var r = s && s.cotizItems && s.cotizItems[it.idx];
         if(!r) return;
-        if(valor){ r.compra = {fecha: fecha, prov: grupo.proveedorId}; r.proveedor = grupo.proveedorId; if(it.costo !== '') r.costo = it.costo; }
+        if(valor){ r.compra = {fecha: fecha, prov: grupo.proveedorId}; r.proveedor = grupo.proveedorId; if(it.costo !== '') r.costo = it.costo; if(global._histAgregar) global._histAgregar(s, 'compra', (r.codigo || '') + ' x' + (parseInt(r.cant, 10) || 1) + ' a ' + grupo.proveedor + ' (' + numeroOrden(fecha, grupo.proveedor) + ')'); }
         else delete r.compra;
         if(cambiados.pedidos.indexOf(s.id) < 0) cambiados.pedidos.push(s.id);
       } else {
@@ -161,6 +161,7 @@
       var n = valor === true ? cant : valor === false ? 0 : Math.max(0, parseInt(valor, 10) || 0);
       r.compra.recibidos = n;
       r.compra.recibido = n >= cant;
+      if(global._histAgregar) global._histAgregar(s, 'recibido', (r.codigo || '') + ' ' + n + '/' + cant);
       if(n > cant) r.compra.sobra = n - cant; else delete r.compra.sobra;
       return {pedido: s.id, n: n, cant: cant};
     }
@@ -193,7 +194,7 @@
 
   function eventos(mes, doc, pedidos){
     var ev = {};
-    function dia(f){ return ev[f] = ev[f] || {compras: [], gasto: 0, items: 0, recibidos: 0, nuevos: [], enviados: [], finalizados: []}; }
+    function dia(f){ return ev[f] = ev[f] || {compras: [], gasto: 0, items: 0, recibidos: 0, nuevos: [], enviados: [], finalizados: [], alistados: [], faltas: [], diferencias: []}; }
     Object.keys(doc || {}).forEach(function(f){
       if(mesDe(f) !== mes || !doc[f] || typeof doc[f] !== 'object') return;
       Object.keys(doc[f]).forEach(function(pid){
@@ -204,6 +205,9 @@
         d.gasto = Math.round((d.gasto + (Number(o.total) || 0)) * 100) / 100;
         d.items += o.items.length;
         d.recibidos += o.items.filter(function(it){ return it && it.recibido; }).length;
+        o.items.forEach(function(it){
+          if(it && typeof it.recibidos === 'number' && it.recibidos !== (parseInt(it.cant, 10) || 1)) d.diferencias.push({codigo: it.codigo, proveedor: o.proveedor, recibidos: it.recibidos, cant: parseInt(it.cant, 10) || 1});
+        });
       });
     });
     (pedidos || []).forEach(function(s){
@@ -215,6 +219,13 @@
       if(mesDe(e) === mes) dia(e).enviados.push(s);
       var fin = fechaDe(fe['FINALIZADO'] || s._dlvFecha);
       if(mesDe(fin) === mes) dia(fin).finalizados.push(s);
+      var al = fechaDe(fe['ALISTADO']);
+      if(mesDe(al) === mes) dia(al).alistados.push(s);
+      (Array.isArray(s.hist) ? s.hist : []).forEach(function(h){
+        if(!h || h.e !== 'falta') return;
+        var fh = fechaDe(h.t);
+        if(mesDe(fh) === mes) dia(fh).faltas.push({nombre: s.name, d: h.d, u: h.u});
+      });
     });
     return ev;
   }
@@ -412,7 +423,7 @@
     for(var i = 0; i < dm.desfase; i++) h += '<div></div>';
     dm.dias.forEach(function(f){
       var e = ev[f], n = parseInt(f.slice(8), 10);
-      var marcas = e ? [e.compras.length ? '🛒' + e.compras.length : '', e.enviados.length ? '🚚' + e.enviados.length : '', e.finalizados.length ? '🏁' + e.finalizados.length : ''].filter(Boolean) : [];
+      var marcas = e ? [e.compras.length ? '🛒' + e.compras.length : '', e.alistados.length ? '📋' + e.alistados.length : '', e.enviados.length ? '🚚' + e.enviados.length : '', e.finalizados.length ? '🏁' + e.finalizados.length : '', e.faltas.length + e.diferencias.length ? '⚠️' + (e.faltas.length + e.diferencias.length) : ''].filter(Boolean) : [];
       var nombre = n + ' de ' + MESES[m - 1] + (e ? ': ' + e.compras.length + ' compras, ' + e.enviados.length + ' envíos, ' + e.finalizados.length + ' finalizados' : '');
       h += '<button type="button" class="cmp-dia' + (f === hoyF ? ' hoy' : '') + '" data-dia="' + f + '" aria-pressed="' + (f === sel) + '" aria-label="' + _esc(nombre) + '" title="' + _esc(nombre) + '"><b>' + n + '</b>' + marcas.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</button>';
     });
@@ -434,6 +445,11 @@
       }).join('');
     }
     function lista(titulo, l, fn){ return l.length ? '<div class="cmp-sec">' + titulo + ' (' + l.length + ')</div><div class="cmp-card">' + l.map(fn).join('') + '</div>' : ''; }
+    h += lista('⚠️ Faltas y diferencias', e.faltas.concat(e.diferencias), function(x){
+      return x.proveedor ? '<div class="cmp-it"><div>' + _esc(x.codigo) + '<br><small>' + _esc(x.proveedor) + '</small></div><div class="cmp-p">llegaron ' + x.recibidos + ' de ' + x.cant + '</div></div>' :
+        '<div class="cmp-it"><div>' + _esc(x.d) + '<br><small>' + _esc(x.nombre) + (x.u ? ' · ' + _esc(x.u) : '') + '</small></div><div class="cmp-p">al alistar</div></div>';
+    });
+    h += lista('📋 Alistados', e.alistados, function(s){ return '<div class="cmp-it"><div>' + _esc(s.name) + '</div><div class="cmp-p">' + _esc(s.status) + '</div></div>'; });
     h += lista('🚚 Enviados', e.enviados, function(s){ return '<div class="cmp-it"><div>' + _esc(s.name) + '<br><small>' + _esc([s.courier, s.shalomGuia || s.trackingOrderNumber].filter(Boolean).join(' · ')) + '</small></div><div class="cmp-p">' + _esc(s.status) + '</div></div>'; });
     h += lista('🆕 Pedidos nuevos', e.nuevos, function(s){ return '<div class="cmp-it"><div>' + _esc(s.name) + '</div><div class="cmp-p">' + _esc(s.status) + '</div></div>'; });
     h += lista('🏁 Finalizados', e.finalizados, function(s){ return '<div class="cmp-it"><div>' + _esc(s.name) + '</div><div class="cmp-p"></div></div>'; });

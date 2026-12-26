@@ -1,0 +1,29 @@
+# Compras y alistado (flujo de almacén)
+
+1. **Listas de proveedores** (`panel/config/stock.js`): PDF tipo tarjetas (SFR)
+   o tabla (Frank Ruiz), Excel o CSV. Se guarda código, descripción, costo
+   (el precio más bajo), precio de lista, unidades por caja y página. 📊
+   descarga el Excel limpio. Medido con los catálogos reales: SFR 1750/1757 y
+   Frank Ruiz 1421/1432 con precio.
+2. **Comprobante** (`functions/comprobante.js`, versión 4): ticket y A4
+   (`# CAN. UND COD.`), con precio de venta por unidad (`venta`).
+3. **Cotización**: ➕ agrega ramas (batería, cargador…) como productos con
+   `rama: true, de: <código principal>`; sugerencias por voltaje y Ah. Margen
+   = venta − costo del producto y sus ramas.
+4. **Pedido del día** (`panel/config/compras.js`): por proveedor, más barato
+   sugerido, ramas incluidas, aviso de caja, número de orden, WhatsApp y Excel.
+   Recibido por cantidades (`compra.recibidos`, `compra.sobra`).
+5. **Alistar** (`panel/pedidos/alistar.js`): por pedido o por producto; toque,
+   código de barras (BarcodeDetector o ZXing) o etiqueta con Google Cloud
+   Vision (`functions/visionEtiqueta.js`, vía `shalomPuerta` op
+   `leerEtiqueta`, solo administradores, tope 300/día en `panel/vision`).
+   Códigos de barras aprendidos en `panel/ean` (un campo `e<ean>` por código).
+   Falta/Dañado borra `compra` y vuelve al Pedido del día.
+6. **Auditoría**: `hist` del pedido (compra, recibido, alistado, falta, …),
+   `alistado` por producto (quién, cuándo, cómo), Avisos → Acciones y el
+   calendario (📋 alistados, ⚠️ faltas y diferencias).
+
+## Activar Google Cloud Vision (una vez)
+`gcloud services enable vision.googleapis.com --project total-tools-24ce8`
+(o en la consola de Google Cloud → APIs → Cloud Vision API → Habilitar). Usa la
+cuenta de servicio de las Functions; no hay claves en el código.

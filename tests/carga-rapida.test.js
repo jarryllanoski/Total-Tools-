@@ -56,7 +56,7 @@ module.exports = async ({bloque, ok}) => {
     ok(html.indexOf('panel/compartir/xlsx.js') < html.indexOf('panel/compartir/excel.js'), 'se carga antes que excel.js');
     ok(/if\(!conXLSX\(exportExcel\)\) return;/.test(E.leerReal('panel/compartir/excel.js')), 'exportar la pide');
     ok(/if\(!conXLSX\(function\(\)\{ importExcel\(input\); \}/.test(E.leerReal('panel/compartir/excel.js')), 'importar la pide');
-    ok(/conXLSX\(function\(\)\{ self\._onStock\(input\); \}/.test(E.leerReal('panel/config/cotizacion.js')), 'cotizacion la pide');
+    ok(/global\.cargarXLSX \? global\.cargarXLSX\(\)/.test(E.leerReal('panel/config/stock.js')), 'el stock de proveedores la pide');
     ok(/conXLSX\(function\(\)\{ loadSuppStock\(input\); \}/.test(E.leerReal('panel/config/proveedores.js')), 'proveedores la pide');
     ok(!/typeof XLSX==='undefined'/.test(E.modulosPanel().map(E.leerReal).join('\n')), 'nadie la da por cargada');
   }
