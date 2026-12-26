@@ -12,6 +12,7 @@ Punto de entrada. Empieza por donde te haga falta:
 | [STOCK.md](STOCK.md) | trabajes en el buscador de stock de proveedores (archivos, índice y seguridad) |
 | [NUBE-Y-NAVEGADOR.md](NUBE-Y-NAVEGADOR.md) | quieras saber qué corre en la nube y qué en el navegador, la carga y el ticket automático |
 | [ALMACEN.md](ALMACEN.md) | trabajes en listas de proveedores, pedido del día, alistado o Cloud Vision |
+| [GUARDIA.md](GUARDIA.md) | toques seguridad: apagado, modo bajo ataque, límites, cuentas permitidas |
 
 ---
 

@@ -179,7 +179,7 @@ module.exports = async ({bloque, ok}) => {
   }
   {
     const src = E.leer('functions/index.js');
-    ok(/formApi_reniec:\s*\{windowMs:\s*60000,\s*max:\s*(\d+)\}/.test(src),
+    ok(/formApi_reniec:\s*\{windowMs:\s*60000,\s*max:\s*(\d+), cerrado: true\}/.test(src),
        'hay freno por IP para la accion nueva');
     const max = Number((src.match(/formApi_reniec:[^}]*max:\s*(\d+)/)||[])[1]);
     ok(max > 0 && max <= 20,

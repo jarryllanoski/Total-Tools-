@@ -70,7 +70,7 @@ const CONFIG_JS = ['pedidos/pin-papelera', 'pedidos/pedido-docs', 'pedidos/pedid
   'pedidos/pedido-guardar', 'compartir/excel', 'compartir/links-tokens',
   'config/configuracion'].map((n) => 'panel/' + n + '.js');
 /** Todos los módulos del panel ('panel/capa/x.js'), en cualquier carpeta. */
-const BAJO_DEMANDA = ['panel/pantalla/ayuda.js', 'panel/config/comprobante-visor.js', 'panel/config/stock.js', 'panel/config/compras.js', 'panel/pantalla/avisos-panel.js', 'panel/pantalla/dashboard.js', 'panel/pantalla/voz.js', 'panel/pedidos/historial.js', 'panel/pedidos/mensaje-wa.js', 'panel/pedidos/alistar.js', 'panel/config/comparar.js', 'panel/shalom/avisos-estado.js', 'panel/shalom/registro-masivo.js', 'panel/shalom/shalom-declaracion.js'];
+const BAJO_DEMANDA = ['panel/pantalla/ayuda.js', 'panel/config/comprobante-visor.js', 'panel/config/stock.js', 'panel/config/compras.js', 'panel/pantalla/avisos-panel.js', 'panel/pantalla/dashboard.js', 'panel/pantalla/voz.js', 'panel/pedidos/historial.js', 'panel/pedidos/mensaje-wa.js', 'panel/pedidos/alistar.js', 'panel/config/comparar.js', 'panel/config/seguridad.js', 'panel/shalom/avisos-estado.js', 'panel/shalom/registro-masivo.js', 'panel/shalom/shalom-declaracion.js'];
 function modulosPanel() {
   const out = [];
   const ir = (d) => fs.readdirSync(path.join(RAIZ, d), {withFileTypes: true}).forEach((x) => {

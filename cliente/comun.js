@@ -5,6 +5,18 @@ const FORM_API = 'https://us-central1-total-tools-24ce8.cloudfunctions.net/formA
 const CON_APPCHECK = {reniec: true, create: true, agencias: true};
 const APPCHECK_ESPERA_MS = 2500;
 
+function _avisoServicio(st){
+  if(document.getElementById('avisoServicio')) return;
+  const d = document.createElement('div');
+  d.id = 'avisoServicio';
+  d.setAttribute('role', 'alert');
+  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:520px;margin:0 auto;padding:14px 16px;border-radius:12px;background:var(--card);color:var(--text);border:2px solid var(--marca);font:600 14px/1.4 system-ui,sans-serif;text-align:center';
+  d.textContent = st === 'mantenimiento' ? 'Estamos en mantenimiento por unos minutos. Vuelve a intentar más tarde.' :
+    st === 'saturado' ? 'Hay muchos pedidos en este momento. Intenta de nuevo en unos minutos.' :
+    'No pudimos verificar tu navegador. Recarga la página e intenta de nuevo.';
+  document.body.appendChild(d);
+}
+
 async function _api(action, params, opts){
   let url = FORM_API + '?action=' + encodeURIComponent(action);
   if(params){ for(const k in params){ url += '&' + k + '=' + encodeURIComponent(params[k]); } }
@@ -17,6 +29,11 @@ async function _api(action, params, opts){
   }catch(e){}
   const r = await fetch(url, o);
   if(r.status === 429){ return r.json().catch(()=>({status:'rate_limited'})); }
+  if(r.status === 503 || r.status === 403){
+    const j = await r.json().catch(()=>({}));
+    if(j && (j.status === 'mantenimiento' || j.status === 'saturado' || j.status === 'verificacion')){ _avisoServicio(j.status); return j; }
+    throw new Error('API ' + r.status);
+  }
   if(!r.ok){ throw new Error('API ' + r.status); }
   return r.json();
 }

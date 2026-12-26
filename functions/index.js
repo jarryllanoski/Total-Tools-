@@ -32,6 +32,7 @@ const ticketShalom = require("./ticketShalom");
 const ticketAuto = require("./ticketAuto");
 const visionEtiqueta = require("./visionEtiqueta");
 const cuentasPermitidas = require("./cuentasPermitidas");
+const guardia = require("./guardia");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
@@ -273,6 +274,19 @@ function setCORS(req, res) {
       "Content-Type, Authorization, X-Firebase-AppCheck");
 }
 
+const modoSeguridad = guardia.cacheado(async () => {
+  const s = await db.doc("panel/seguridad").get();
+  return s.exists ? s.data() : null;
+});
+
+async function _cerradoPublico(req, res) {
+  const d = guardia.decidir(await modoSeguridad(), true);
+  if (d.pasa) return false;
+  res.set("Retry-After", "300");
+  res.status(d.codigo).json({status: d.motivo});
+  return true;
+}
+
 exports.formApi = onRequest(
     {secrets: [SHALOM_API_KEY]},
     async (req, res) => {
@@ -282,6 +296,16 @@ exports.formApi = onRequest(
       }
 
       const action = _texto(req.query.action);
+      if (await _cerradoPublico(req, res)) return;
+      if (!guardia.cuerpoOk(req.rawBody ? req.rawBody.length : 0)) {
+        res.status(413).json({status: "error", error: "Demasiado grande"});
+        return;
+      }
+      if (guardia.pideAppCheck(modoSeguridad.ultimo().modo, action) &&
+        !(await appCheckOk(req))) {
+        res.status(403).json({status: "verificacion"});
+        return;
+      }
       try {
         if (action === "create") await handleCreate(req, res);
         else if (action === "token") await handleToken(req, res);
@@ -367,6 +391,12 @@ async function handleCreate(req, res) {
   }
   if (tokData.expiresAt && new Date(tokData.expiresAt) < new Date()) {
     res.status(400).json({status: "error", error: "Token vencido"});
+    return;
+  }
+  if (!(await _topeCrear())) {
+    if (res.set) res.set("Retry-After", "900");
+    res.status(503).json({status: "saturado",
+      error: "Hay muchos pedidos en este momento. Intenta en unos minutos."});
     return;
   }
 
@@ -467,6 +497,30 @@ function alertasDelAlta(verificado, ms) {
     out.push("llenado en " + Math.max(1, Math.round(n / 1000)) + " s");
   }
   return out;
+}
+
+async function _topeCrear() {
+  const hora = guardia.horaDe(Date.now());
+  const ref = db.doc("panel/guardia/items/crear_" + hora);
+  try {
+    const r = await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref);
+      const t = guardia.tope(s.exists ? s.data().n : 0);
+      if (t.permitido) {
+        tx.set(ref, {n: t.siguiente,
+          rlExpira: new Date(Date.now() + 2 * 3600 * 1000)}, {merge: true});
+      }
+      return t;
+    });
+    if (!r.permitido && r.siguiente === guardia.TOPE_CREAR_HORA + 1) {
+      await db.doc("panel/seguridad").set({alerta: {t: Date.now(),
+        que: "Se pasó el tope de pedidos nuevos por hora"}}, {merge: true});
+    }
+    return r.permitido;
+  } catch (e) {
+    console.error("topeCrear:", e);
+    return true;
+  }
 }
 
 async function handleToken(req, res) {
@@ -977,7 +1031,8 @@ const RATE_LIMITS = {
   formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
-  formApi_reniec: {windowMs: 60000, max: 10},
+  formApi_reniec: {windowMs: 60000, max: 10, cerrado: true},
+  olvaListar: {windowMs: 60000, max: 5, memoria: true},
   formApi_agencias: {windowMs: 60000, max: 10, memoria: true},
 };
 
@@ -998,7 +1053,8 @@ async function checkRateLimit(name, req) {
   const cfg = RATE_LIMITS[name];
   const ip = ipCliente.de(req);
   const windowStart = Math.floor(Date.now() / cfg.windowMs) * cfg.windowMs;
-  if (cfg.memoria) return _frenoMemoria(name + "|" + ip, windowStart, cfg.max);
+  const max = guardia.limite(cfg.max, modoSeguridad.ultimo().modo);
+  if (cfg.memoria) return _frenoMemoria(name + "|" + ip, windowStart, max);
   const docId = (name + "_" + ip + "_" + windowStart)
       .replace(/[^A-Za-z0-9_]/g, "_");
   const ref = db.doc("panel/rateLimits/items/" + docId);
@@ -1006,14 +1062,14 @@ async function checkRateLimit(name, req) {
     return await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const count = snap.exists ? (snap.data().count || 0) : 0;
-      if (count >= cfg.max) return false;
+      if (count >= max) return false;
       tx.set(ref, {count: count + 1, windowStart: windowStart,
         rlExpira: new Date(windowStart + 3600 * 1000)}, {merge: true});
       return true;
     });
   } catch (e) {
     console.error("checkRateLimit error:", name, e);
-    return true;
+    return !cfg.cerrado;
   }
 }
 
@@ -1399,6 +1455,8 @@ async function olvaFetchAll() {
   return [];
 }
 
+const _olvaMemo = {data: null, t: 0, enCurso: null};
+
 exports.olvaListar = onRequest(
     {region: "us-central1", timeoutSeconds: 120, memory: "512MiB"},
     async (req, res) => {
@@ -1406,10 +1464,25 @@ exports.olvaListar = onRequest(
       if (req.method === "OPTIONS") {
         res.status(204).send(""); return;
       }
+      if (await _cerradoPublico(req, res)) return;
+      if (!(await checkRateLimit("olvaListar", req))) {
+        res.status(429).json({status: "rate_limited"});
+        return;
+      }
       try {
-        const lista = await olvaFetchAll();
-        res.set("Cache-Control", "no-store");
-        res.status(200).json({data: lista});
+        if (!_olvaMemo.data || Date.now() - _olvaMemo.t > 6 * 3600 * 1000) {
+          if (!_olvaMemo.enCurso) {
+            _olvaMemo.enCurso = olvaFetchAll().then((l) => {
+              _olvaMemo.data = l;
+              _olvaMemo.t = Date.now();
+            }).finally(() => {
+              _olvaMemo.enCurso = null;
+            });
+          }
+          await _olvaMemo.enCurso;
+        }
+        res.set("Cache-Control", "private, max-age=3600");
+        res.status(200).json({data: _olvaMemo.data});
       } catch (e) {
         console.error("olvaListar error:", e);
         const esTimeout = e && (e.name === "TimeoutError" ||
@@ -1435,6 +1508,7 @@ exports.agenciasOlva = onRequest(
       if (req.method === "OPTIONS") {
         res.status(204).send(""); return;
       }
+      if (await _cerradoPublico(req, res)) return;
       if (!(await checkRateLimit("agenciasOlva", req))) {
         res.status(429).json({
           error: true,

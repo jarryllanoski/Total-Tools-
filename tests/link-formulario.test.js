@@ -47,14 +47,14 @@ function servidor(tokens, opciones) {
   };
   // eslint-disable-next-line no-new-func
   const handleCreate = new Function('db', 'agencias', 'enlace', 'reniecPublico', 'nroComp',
-      'checkRateLimit', 'appCheckOk', 'pedidoForm', 'TOK_COL', 'SHIP_COL', 'CFG_DOC', '_conMts', 'SYNC_V', '_anotar',
+      'checkRateLimit', 'appCheckOk', 'pedidoForm', 'TOK_COL', 'SHIP_COL', 'CFG_DOC', '_conMts', 'SYNC_V', '_anotar', 'guardia',
       campos + create + ';return handleCreate;',
   )(db, require('../functions/agencias.js'), require('../functions/enlaceSeguimiento.js'),
       {normalizar: () => ''}, require('../functions/nroComprobante.js'),
       async (n) => { frenos.push(n); return o.freno !== false; },
       async () => o.appCheck !== false, require('../functions/pedidoForm.js'),
       'panel/tokens/items', 'panel/shipments/items', 'panel/config', (x) => x, 1,
-      globalThis.__anotar || (async () => false));
+      globalThis.__anotar || (async () => false), require('../functions/guardia.js'));
   const llamar = async (body) => {
     const r = {code: 200, body: null};
     r.status = (c) => { r.code = c; return r; };
@@ -288,7 +288,7 @@ module.exports = async ({bloque, ok}) => {
     const src = E.leer('functions/index.js');
     const freno = src.slice(src.indexOf('const RATE_LIMITS = {'), src.indexOf('const OLVA_STORES_URL'));
     // eslint-disable-next-line no-new-func
-    const check = new Function('ipCliente', 'db', freno + ';return checkRateLimit;')(IP, null);
+    const check = new Function('ipCliente', 'db', 'guardia', 'modoSeguridad', freno + ';return checkRateLimit;')(IP, null, require('../functions/guardia.js'), {ultimo: () => ({modo: 'normal'})});
     let pasan = 0;
     for (let i = 0; i < 25; i++) {
       if (await check('formApi_create', req((i + 1) + '.' + i + '.0.1, 190.42.10.5'))) pasan++;
@@ -299,7 +299,7 @@ module.exports = async ({bloque, ok}) => {
        'verificar link y leer configuracion tambien tienen freno (antes, ilimitado)');
     ok(/formApi_create: \{[^}]*memoria: true\}/.test(src) && /formApi_client: \{[^}]*memoria: true\}/.test(src) && /agenciasOlva: \{[^}]*memoria: true\}/.test(src),
        'los frenos van en memoria: ya no cuesta una escritura en la base por cada intento');
-    ok(/formApi_reniec: \{windowMs: 60000, max: 10\}/.test(src), 'el DNI (consulta pagada) mantiene el freno exacto en la base');
+    ok(/formApi_reniec: \{windowMs: 60000, max: 10, cerrado: true\}/.test(src), 'el DNI (consulta pagada) mantiene el freno exacto en la base, y si la base falla, frena');
   }
 
   bloque('Anti-bots: al enviar el pedido');

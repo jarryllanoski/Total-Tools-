@@ -552,6 +552,11 @@
     return r.ok;
   };
   window._fbEanLeer = async () => (await fsGet(`${RAIZ}/ean`)) || {};
+  window._fbSeguridadLeer = async () => fsGet(`${RAIZ}/seguridad`);
+  window._fbSeguridadGuardar = async (c) => {
+    if(!c || ['normal', 'ataque', 'apagado'].indexOf(c.modo) < 0) throw new Error('modo');
+    return fsPatch(`${RAIZ}/seguridad`, {modo: c.modo, motivo: String(c.motivo || '').slice(0, 200), t: Number(c.t) || Date.now(), u: String(c.u || '').slice(0, 40)});
+  };
   window._fbEanGuardar = async (ean, codigo) => {
     if(!/^\d{8,14}$/.test(String(ean)) || !/^[A-Z0-9-]{3,30}$/.test(String(codigo))) throw new Error('dato');
     return fsPatch(`${RAIZ}/ean`, {['e' + ean]: String(codigo)});

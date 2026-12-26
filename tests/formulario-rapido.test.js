@@ -13,7 +13,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/Promise\.race\(\[window\._appCheckToken\(\), new Promise\(\(r\)=>setTimeout\(\(\)=>r\(''\), APPCHECK_ESPERA_MS\)\)\]\)/.test(comun) && /const APPCHECK_ESPERA_MS = 2500;/.test(comun),
        'si reCAPTCHA tarda o esta bloqueado, se sigue sin el a los 2,5 s: nunca traba el envio');
     const fidx = E.leerReal('functions/index.js');
-    ok((fidx.match(/await appCheckOk\(req\)/g) || []).length === 3, 'y el servidor lo verifica en esos tres lugares');
+    ok((fidx.match(/await appCheckOk\(req\)/g) || []).length === 4, 'y el servidor lo verifica en esos tres lugares (y en modo bajo ataque lo exige)');
     const ac = E.leerReal('appcheck.js');
     ok(/getAttribute\('data-appcheck'\) === 'interaccion'\) _alInteractuar\(_init\)/.test(ac), 'reCAPTCHA llega con la primera interaccion');
     ok(/<html lang="es" data-appcheck="interaccion">/.test(fo), 'el formulario lo pide asi');
