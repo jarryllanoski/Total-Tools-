@@ -94,5 +94,13 @@ function fillVars(tpl,s){
     costo:p.cost?(typeof MontoPedido!=='undefined'?MontoPedido.formato(p.cost):'S/ '+(Math.round((Number(p.cost)||0)*100)/100).toFixed(2)):'—',
     estado:txt(p.status,'')
   };
-  return String(tpl==null?'':tpl).replace(/\{(nombre|telefono|direccion|courier|fecha|costo|estado)\}/gi,(m,k)=>vars[k.toLowerCase()]);
+  const M=typeof MontoPedido!=='undefined'?MontoPedido.de(p):null;
+  const pago=!!M&&M.tipo!=='debe';
+  const tk=p.docGuia&&typeof p.docGuia==='object'&&/^https:\/\//.test(String(p.docGuia.d||''))?String(p.docGuia.d):'';
+  let lk='';
+  if(/\{link\}/i.test(String(tpl||''))){ try{ lk=typeof linkSeguimientoDe==='function'?linkSeguimientoDe(p.id)||'':''; }catch(e){ lk=''; } }
+  Object.assign(vars,{link:lk,ticket:tk,orden:txt(p.trackingOrderNumber||p.shalomGuia,''),codigo:txt(p.trackingOrderCode||p.shalomCodigo,'').toUpperCase(),
+    clave:pago&&/^[0-9]{4}$/.test(txt(p.shalomClave,''))?txt(p.shalomClave,''):'(te la enviamos al confirmar tu pago)',
+    saldo:M&&M.tipo==='debe'?M.texto:'',agencia:txt(p.agenciaNombre||p.trackingDestino,'la agencia')});
+  return String(tpl==null?'':tpl).replace(/\{(nombre|telefono|direccion|courier|fecha|costo|estado|link|ticket|orden|codigo|clave|saldo|agencia)\}/gi,(m,k)=>vars[k.toLowerCase()]);
 }

@@ -1,13 +1,19 @@
 let _waId=null, _waMsgIdx=-1;
+let _waSug='';
 function openWA(id){
+  if(!window.MensajeWA && window.Shalom && Shalom.modulo){ Shalom.modulo('mensaje-wa').then(()=>openWA(id),()=>_openWA(id)); return; }
+  _openWA(id);
+}
+function _openWA(id){
   _waId=id; _waMsgIdx=-1;
   const s=S.shipments.find(x=>x.id===id);if(!s)return;
   const gChk=s.chkGuia||false, tChk=s.chkTicket||false, eChk=s.chkEmbalado||false;
   const msgs=S.msgTemplates[s.status]||['',''];
-  const hasMsg=(msgs[0]&&msgs[0].trim())||(msgs[1]&&msgs[1].trim());
+  _waSug=(window.MensajeWA&&!(msgs[0]&&msgs[0].trim()))?MensajeWA.predeterminado(s,window.linkSeguimientoDe):'';
+  const hasMsg=(msgs[0]&&msgs[0].trim())||(msgs[1]&&msgs[1].trim())||_waSug;
 
-  if(!gChk&&!tChk&&!eChk&&!hasMsg){
-    window.waOpen(s.phone);
+  if(!gChk&&!tChk&&!eChk&&!(msgs[0]&&msgs[0].trim())&&!(msgs[1]&&msgs[1].trim())){
+    if(window.MensajeWA) MensajeWA.enviar(id); else window.waOpen(s.phone);
     return;
   }
 
@@ -25,6 +31,7 @@ function openWA(id){
     html+=`<div id="waMN" class="wa-msg-none sel" onclick="selWAMsg(-1)">✉️ Sin mensaje</div>`;
     if(msgs[0]&&msgs[0].trim())html+=`<div id="waM0" class="wa-msg-opt" onclick="selWAMsg(0)"><div class="wa-msg-lbl">MENSAJE A</div><div class="wa-msg-txt">${fillVars(msgs[0],s)}</div></div>`;
     if(msgs[1]&&msgs[1].trim())html+=`<div id="waM1" class="wa-msg-opt" onclick="selWAMsg(1)"><div class="wa-msg-lbl">MENSAJE B</div><div class="wa-msg-txt">${fillVars(msgs[1],s)}</div></div>`;
+    if(_waSug)html+=`<div id="waM2" class="wa-msg-opt" onclick="selWAMsg(2)"><div class="wa-msg-lbl">MENSAJE SUGERIDO</div><div class="wa-msg-txt" style="white-space:pre-line">${esc(_waSug)}</div></div>`;
   }
   $('waBody').innerHTML=html;
   openOverlay('waOverlay');
@@ -47,7 +54,7 @@ function togWADoc(slot){
 }
 function selWAMsg(idx){
   _waMsgIdx=idx;
-  ['waMN','waM0','waM1'].forEach(id=>{const e=$(id);if(e)e.classList.remove('sel')});
+  ['waMN','waM0','waM1','waM2'].forEach(id=>{const e=$(id);if(e)e.classList.remove('sel')});
   const el=$(idx===-1?'waMN':'waM'+idx);if(el)el.classList.add('sel');
 }
 async function doWASend(){
@@ -55,7 +62,9 @@ async function doWASend(){
   const gChk=s.chkGuia||false,tChk=s.chkTicket||false,eChk=s.chkEmbalado||false;
   const phone='51'+String(s.phone||'').replace(/\D/g,'');
   let msg='';
-  if(_waMsgIdx>=0){const msgs=S.msgTemplates[s.status]||['',''];const t=msgs[_waMsgIdx];if(t&&t.trim())msg=fillVars(t,s)}
+  if(_waMsgIdx===2) msg=_waSug;
+  else if(_waMsgIdx>=0){const msgs=S.msgTemplates[s.status]||['',''];const t=msgs[_waMsgIdx];if(t&&t.trim())msg=fillVars(t,s)}
+  if(msg){ s.waEnviado={st:s.status,t:Date.now()}; if(window._histAgregar) window._histAgregar(s,'whatsapp',s.status); save(s.id); }
   if(!gChk&&!tChk&&!eChk){window.open(msg?`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`:`https://wa.me/${phone}`,'_blank');closeOverlay('waOverlay');return}
   closeOverlay('waOverlay');
   const docs=[];

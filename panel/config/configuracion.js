@@ -122,7 +122,7 @@ function openLabelEdit(st, idx){
       <div class="lbl-msg-head"><div class="lbl-msg-letter lbl-msg-letter-b">B</div><span style="font-size:11px;color:var(--text2)">Mensaje B</span></div>
       <textarea class="msg-ta" id="leMsgB" placeholder="Hola {nombre}, tu pedido fue entregado ✅...">${msgs[1]||''}</textarea>
     </div>
-    <div class="lbl-vars-box">Variables: {nombre} {telefono} {direccion} {courier} {fecha} {costo} {estado}</div>
+    <div class="lbl-vars-box">Variables: {nombre} {telefono} {direccion} {courier} {fecha} {costo} {estado} {link} {ticket} {orden} {codigo} {clave} {saldo} {agencia}<br>{clave} solo se pone si el pedido ya está pagado. Si dejas el Mensaje A vacío se usa el mensaje sugerido de esta etiqueta.</div>
     <div style="height:12px"></div>`;
   openOverlay('labelEditOverlay');
 }
