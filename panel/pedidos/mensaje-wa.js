@@ -76,20 +76,76 @@
 
   function enviado(s){ return !!(s && s.waEnviado && s.waEnviado.st === s.status && s.waEnviado.t); }
 
-  function enviar(id){
+  function esPC(){
+    try{ return !!(global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches); }catch(e){ return false; }
+  }
+
+  function _esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function copiar(txt){
+    var ok = function(){ if(typeof global.toast === 'function') global.toast('📋 Mensaje copiado: pégalo en WhatsApp'); return true; };
+    var cb = global.navigator && global.navigator.clipboard;
+    if(cb && cb.writeText) return cb.writeText(txt).then(ok, function(){ return _copiarViejo(txt) && ok(); });
+    return Promise.resolve(_copiarViejo(txt) && ok());
+  }
+  function _copiarViejo(txt){
+    try{
+      var d = global.document, ta = d.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      d.body.appendChild(ta); ta.select();
+      var r = d.execCommand('copy'); ta.remove(); return r;
+    }catch(e){ return false; }
+  }
+
+  function elegirEnPC(s, txt){
+    var d = global.document, viejo = d.getElementById('waPcElegir'); if(viejo) viejo.remove();
+    var h = d.createElement('div');
+    h.id = 'waPcElegir';
+    h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true'); h.setAttribute('aria-label', 'Enviar mensaje de WhatsApp');
+    h.style.cssText = 'position:fixed;inset:0;z-index:9995;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent);padding:16px';
+    h.innerHTML = '<div style="width:min(460px,100%);background:var(--superficie);color:var(--texto);border:1px solid var(--borde-fuerte);border-radius:14px;padding:16px">' +
+      '<div style="font-weight:700;font-size:15px;margin-bottom:4px">💬 ' + _esc(s.name || 'Cliente') + '</div><div style="font-size:12px;color:var(--text2);margin-bottom:8px">+51 ' + _esc(s.phone) + '</div>' +
+      '<div style="white-space:pre-line;font-size:13px;background:var(--fondo);border:1px solid var(--borde);border-radius:10px;padding:10px;max-height:40vh;overflow:auto">' + _esc(txt) + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" data-wa="copiar" style="flex:1;min-height:42px;border-radius:10px;border:none;background:var(--accion);color:var(--sobre-accion);font:inherit;font-weight:700;cursor:pointer">📋 Copiar mensaje</button>' +
+      '<button type="button" data-wa="abrir" style="flex:1;min-height:42px;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-weight:700;cursor:pointer">💬 Abrir WhatsApp</button>' +
+      '<button type="button" data-wa="cerrar" aria-label="Cerrar" title="Cerrar" style="min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--borde);background:transparent;color:var(--texto);font:inherit;cursor:pointer">✕</button></div></div>';
+    var cerrar = function(){ h.remove(); d.removeEventListener('keydown', tecla); };
+    var tecla = function(e){ if(e.key === 'Escape') cerrar(); };
+    d.addEventListener('keydown', tecla);
+    h.addEventListener('click', function(e){
+      if(e.target === h) return cerrar();
+      var b = e.target.closest('[data-wa]'); if(!b) return;
+      var a = b.getAttribute('data-wa');
+      if(a === 'cerrar') return cerrar();
+      if(a === 'copiar') copiar(txt);
+      else if(typeof global.waOpen === 'function') global.waOpen(s.phone, txt);
+      anotarEnvio(s);
+      cerrar();
+    });
+    d.body.appendChild(h);
+    var bc = h.querySelector('[data-wa="copiar"]'); if(bc && bc.focus) bc.focus();
+    return h;
+  }
+
+  function enviar(id, op){
     var s = ((global.S && global.S.shipments) || []).find(function(x){ return x.id === id; });
     if(!s){ if(typeof global.toast === 'function') global.toast('⚠️ Ese pedido ya no está en la lista'); return null; }
     if(!_txt(s.phone)){ if(typeof global.toast === 'function') global.toast('⚠️ Este pedido no tiene teléfono'); return null; }
     var txt = mensaje(s, global.linkSeguimientoDe);
+    if(!(op && op.directo) && esPC()){ elegirEnPC(s, txt); return txt; }
     if(typeof global.waOpen === 'function') global.waOpen(s.phone, txt);
+    anotarEnvio(s);
+    return txt;
+  }
+
+  function anotarEnvio(s){
     var ahora = Date.now();
     s.waEnviado = {st: s.status, t: ahora};
     if(global._histAgregar) global._histAgregar(s, 'whatsapp', s.status, ahora);
     if(typeof global.save === 'function') global.save(s.id);
     if(typeof global.render === 'function') global.render();
     if(global.Avisos) global.Avisos.anotar({k: 'whatsapp', i: '💬', t: 'WhatsApp a ' + (s.name || 'cliente') + ' (' + s.status + ')', id: s.id}, {silencio: true});
-    return txt;
   }
 
-  global.MensajeWA = {PLANTILLAS: PLANTILLAS, pagado: pagado, variables: variables, llenar: llenar, predeterminado: predeterminado, mensaje: mensaje, enviado: enviado, enviar: enviar};
+  global.MensajeWA = {PLANTILLAS: PLANTILLAS, pagado: pagado, variables: variables, llenar: llenar, predeterminado: predeterminado, mensaje: mensaje, enviado: enviado, enviar: enviar, esPC: esPC, copiar: copiar, elegirEnPC: elegirEnPC, anotarEnvio: anotarEnvio};
 })(window);

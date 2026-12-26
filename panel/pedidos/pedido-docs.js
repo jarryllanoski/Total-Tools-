@@ -57,13 +57,27 @@ function selWAMsg(idx){
   ['waMN','waM0','waM1','waM2'].forEach(id=>{const e=$(id);if(e)e.classList.remove('sel')});
   const el=$(idx===-1?'waMN':'waM'+idx);if(el)el.classList.add('sel');
 }
+function _waTexto(s){
+  if(_waMsgIdx===2) return _waSug;
+  if(_waMsgIdx>=0){const msgs=S.msgTemplates[s.status]||['',''];const t=msgs[_waMsgIdx];if(t&&t.trim())return fillVars(t,s)}
+  return '';
+}
+function copyWAMsg(){
+  const s=S.shipments.find(x=>x.id===_waId);if(!s)return;
+  const msg=_waTexto(s);
+  if(!msg){toast('Elige un mensaje para copiar');return}
+  const cp=window.MensajeWA&&MensajeWA.copiar?MensajeWA.copiar(msg):navigator.clipboard.writeText(msg).then(()=>{toast('📋 Mensaje copiado: pégalo en WhatsApp');return true});
+  Promise.resolve(cp).then(r=>{
+    if(r===false){toast('⚠️ No se pudo copiar');return}
+    s.waEnviado={st:s.status,t:Date.now()};if(window._histAgregar)window._histAgregar(s,'whatsapp',s.status);save(s.id);
+    closeOverlay('waOverlay');
+  },()=>toast('⚠️ No se pudo copiar'));
+}
 async function doWASend(){
   const s=S.shipments.find(x=>x.id===_waId);if(!s)return;
   const gChk=s.chkGuia||false,tChk=s.chkTicket||false,eChk=s.chkEmbalado||false;
   const phone='51'+String(s.phone||'').replace(/\D/g,'');
-  let msg='';
-  if(_waMsgIdx===2) msg=_waSug;
-  else if(_waMsgIdx>=0){const msgs=S.msgTemplates[s.status]||['',''];const t=msgs[_waMsgIdx];if(t&&t.trim())msg=fillVars(t,s)}
+  const msg=_waTexto(s);
   if(msg){ s.waEnviado={st:s.status,t:Date.now()}; if(window._histAgregar) window._histAgregar(s,'whatsapp',s.status); save(s.id); }
   if(!gChk&&!tChk&&!eChk){window.open(msg?`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`:`https://wa.me/${phone}`,'_blank');closeOverlay('waOverlay');return}
   closeOverlay('waOverlay');

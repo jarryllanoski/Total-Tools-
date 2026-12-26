@@ -66,4 +66,29 @@ module.exports = async ({bloque, ok}) => {
     const pd = E.leerReal('panel/pedidos/pedido-docs.js');
     ok(/MENSAJE SUGERIDO/.test(pd) && /if\(msg\)\{ s\.waEnviado=\{st:s\.status,t:Date\.now\(\)\};/.test(pd), 'el 💬 de la tarjeta también ofrece el sugerido y marca enviado');
   }
+
+  bloque('WhatsApp en la PC: copiar o abrir');
+  {
+    const abiertos = []; const copiados = []; const avisos = [];
+    const nodos = [];
+    const doc = {getElementById: () => null, addEventListener: () => {}, removeEventListener: () => {},
+      createElement: () => { const n = {style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.click = f; }, remove() { this.quitado = true; }, querySelector: () => null}; nodos.push(n); return n; },
+      body: {appendChild: () => {}}};
+    const mk = (pc) => cargar({S: {msgTemplates: {}, shipments: [base({status: 'ENVIADO'})]}, matchMedia: () => ({matches: pc}), document: doc,
+      waOpen: (t, m) => abiertos.push([t, m]), toast: (m) => avisos.push(m), save: () => {}, navigator: {clipboard: {writeText: async (t) => { copiados.push(t); }}}});
+    const pc = mk(true);
+    const txt = pc.W.enviar('p1');
+    ok(pc.W.esPC() && abiertos.length === 0 && nodos.length === 1 && /📋 Copiar mensaje/.test(nodos[0].innerHTML) && /💬 Abrir WhatsApp/.test(nodos[0].innerHTML), 'en la PC: muestra el mensaje con 📋 Copiar o 💬 Abrir WhatsApp (no abre solo)');
+    ok(!/<script/i.test(nodos[0].innerHTML.replace(/&lt;script/g, '')), 'el mensaje va escapado');
+    nodos[0].click({target: {closest: () => ({getAttribute: () => 'copiar'})}});
+    await new Promise((r) => setTimeout(r, 0));
+    ok(copiados[0] === txt && abiertos.length === 0 && avisos.some((a) => /Mensaje copiado/.test(a)) && pc.w.S.shipments[0].waEnviado.st === 'ENVIADO', 'Copiar: copia el mensaje, avisa y lo marca como enviado');
+    const cel = mk(false);
+    cel.W.enviar('p1');
+    ok(abiertos.length === 1, 'en el celular abre WhatsApp directo, como antes');
+    pc.W.enviar('p1', {directo: true});
+    ok(abiertos.length === 2, 'con «directo» abre WhatsApp aunque sea PC');
+    const pd = E.leerReal('panel/pedidos/pedido-docs.js');
+    ok(/function copyWAMsg\(\)/.test(pd) && /onclick="event\.stopPropagation\(\);copyWAMsg\(\)">📋 Copiar mensaje/.test(E.leerReal('index.html')), 'la ventana de WhatsApp de la tarjeta también tiene 📋 Copiar mensaje');
+  }
 };
