@@ -2683,7 +2683,8 @@ exports.shalomPuerta = onRequest(
             res.status(200).json({ok: false, motivo: "TOPE_DIA"});
             return;
           }
-          const rv = await visionEtiqueta.leer(img.b64, {fetch: fetch});
+          const docV = dv.modo === "documento";
+          const rv = await visionEtiqueta.leer(img.b64, {fetch: fetch}, docV);
           if (!rv.ok) {
             res.status(200).json(rv);
             return;
@@ -2691,7 +2692,7 @@ exports.shalomPuerta = onRequest(
           const mv = visionEtiqueta.coincidir(rv.texto, dv.codigos);
           res.status(200).json({ok: true, codigo: mv ? mv.codigo : "",
             leido: mv ? mv.leido : "", eans: visionEtiqueta.eans(rv.texto),
-            texto: rv.texto.slice(0, 300)});
+            texto: rv.texto.slice(0, docV ? 4000 : 300)});
         } catch (e) {
           console.error("leerEtiqueta:", e && e.message);
           res.status(200).json({ok: false, motivo: "ERROR_VISION"});

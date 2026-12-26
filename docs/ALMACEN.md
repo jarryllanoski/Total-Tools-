@@ -19,7 +19,17 @@
    `leerEtiqueta`, solo administradores, tope 300/día en `panel/vision`).
    Códigos de barras aprendidos en `panel/ean` (un campo `e<ean>` por código).
    Falta/Dañado borra `compra` y vuelve al Pedido del día.
-6. **Auditoría**: `hist` del pedido (compra, recibido, alistado, falta, …),
+6. **Cotizaciones** (`panel/config/comparar.js`, módulo `comparar`): por cada
+   producto activo de un pedido EN PROCESO (no en tienda, no comprado, no
+   quitado) guarda `r.ofertas[proveedorId] = {hay, precio, cant, t, f}` y en el
+   proveedor `respuesta` y `consulta`. Lee PDF (pdf.js en el equipo), foto
+   (Vision `DOCUMENT_TEXT_DETECTION` vía `leerEtiqueta` con `modo: documento`),
+   link (solo si la CSP y el sitio lo permiten) o texto pegado; empareja solo
+   con los códigos pedidos y tolera letras parecidas. Elegir asigna
+   `proveedor` y `costo`. Decidir: `listos` → POR ALISTAR; faltantes →
+   reemplazo, otro, `espera`, `quitado` (fuera de compras y alistado) o anular
+   (`openDel`). La sección Proveedores usa `suppResumen` (lista.js).
+7. **Auditoría**: `hist` del pedido (compra, recibido, alistado, falta, …),
    `alistado` por producto (quién, cuándo, cómo), Avisos → Acciones y el
    calendario (📋 alistados, ⚠️ faltas y diferencias).
 

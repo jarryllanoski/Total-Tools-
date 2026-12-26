@@ -11,57 +11,64 @@ function updateStats(){
   $('sEnt').textContent=S.shipments.filter(x=>x.status==='FINALIZADO').length;
 }
 
+function suppResumen(S){
+  const provs=(S.suppliers||[]).filter(p=>p&&p.id&&p.tipo!=='tienda');
+  const por={};provs.forEach(p=>{por[p.id]={pedir:0,llegar:0,total:0}});
+  let listos=0,nadie=0,sinResp=0,porCotizar=0;
+  (S.shipments||[]).forEach(s=>{
+    if(!s||!Array.isArray(s.cotizItems))return;
+    const vivos=s.cotizItems.filter(r=>r&&!r.quitado&&(r.codigo||r.desc));
+    vivos.forEach(r=>{
+      if(r.compra&&r.compra.prov&&por[r.compra.prov]&&!r.compra.recibido)por[r.compra.prov].llegar++;
+      if(s.status!=='EN PROCESO'||r.enTienda||r.compra)return;
+      const of=r.ofertas||{},ks=Object.keys(of);
+      const hay=ks.some(k=>of[k]&&of[k].hay===true);
+      porCotizar++;
+      if(r.proveedor&&por[r.proveedor]){por[r.proveedor].pedir++;por[r.proveedor].total+=(parseFloat(r.costo)||0)*(parseInt(r.cant,10)||1);}
+      if(!hay&&ks.length)nadie++;else if(!ks.length)sinResp++;
+    });
+    if(s.status==='EN PROCESO'&&vivos.length&&vivos.every(r=>r.enTienda||r.compra||Object.keys(r.ofertas||{}).some(k=>r.ofertas[k]&&r.ofertas[k].hay===true)))listos++;
+  });
+  return {provs,por,listos,nadie,sinResp,porCotizar};
+}
+function _abrirComparar(tab,id){Shalom.modulo('comparar').then(()=>Comparar.abrir(tab,id),()=>toast('⚠️ Revisa tu conexión'))}
 function renderStatsAsSuppliers(){
   $('statsArea').style.display='none';
   $('suppStatsArea').style.display='block';
   if(!S.suppliers) S.suppliers=[];
   _sortSupp();
-  const suppWithItems=S.suppliers.filter(sup=>(sup.items||[]).length>0);
-  const allReady=suppWithItems.length>0&&suppWithItems.every(sup=>sup.items.every(x=>x.done));
-  const enProceso=S.shipments.filter(x=>x.status==='EN PROCESO');
+  const R=suppResumen(S);
+  const hora=t=>new Date(t).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+  const avisos=[R.sinResp?`⏳ ${R.sinResp} sin respuesta`:'',R.listos?`✅ ${R.listos} pedido${R.listos>1?'s':''} listo${R.listos>1?'s':''} para alistar`:'',R.nadie?`❌ ${R.nadie} que nadie tiene`:''].filter(Boolean);
   $('suppStatsArea').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div onclick="openSuppManage()" style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:5px" title="Administrar proveedores">🏭 Proveedores <span style="font-size:12px;color:var(--blue)">⚙️</span></div>
       <div style="display:flex;gap:7px;align-items:center">
+        <button type="button" class="tb-btn" onclick="_abrirComparar('comp')" aria-label="Comparar cotizaciones de proveedores" title="Comparar cotizaciones de proveedores">🏷</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('hoy'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Pedido del día a proveedores" title="Pedido del día a proveedores">🛒</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('compras').then(()=>Compras.abrir('cal'),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Calendario de compras y envíos" title="Calendario de compras y envíos">📅</button>
         <button type="button" class="tb-btn" onclick="Shalom.modulo('stock').then(()=>StockUI.abrir(),()=>toast('⚠️ Revisa tu conexión'))" aria-label="Buscar en el stock de proveedores" title="Buscar en el stock de proveedores">📦</button>
       </div>
     </div>
-    <div id="globalSuppResult" style="display:none;background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;margin-bottom:8px;font-size:12px;line-height:1.8"></div>
     <div class="supp-cards">
-      ${S.suppliers.map(sup=>{
-        const pending=(sup.items||[]).filter(x=>!x.done).length;
-        const total=(sup.items||[]).length;
-        return`<div class="supp-card ${pending>0?'has-pending':''}" onclick="openSupplier('${sup.id}')">
-          <div class="supp-card-name">${sup.name}</div>
-          <div class="supp-card-phone">
-            <span style="font-size:11px;color:var(--blue)">📞 ${sup.phone}</span>
-            <button onclick="event.stopPropagation();sendSuppList('${sup.id}')"
-              style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
-              💬 Enviar
-            </button>
+      ${R.provs.map(sup=>{
+        const x=R.por[sup.id],r=sup.respuesta,c=sup.consulta;
+        const est=r&&r.t&&(!c||r.t>=c.t)?`📥 Respondió ${hora(r.t)} (${r.n})`:c&&c.t?'⏳ Esperando respuesta':'Sin consultar';
+        return`<div class="supp-card ${c&&c.t&&!(r&&r.t>=c.t)?'has-pending':''}">
+          <div class="supp-card-name" onclick="openSupplier('${escH(sup.id)}')" style="cursor:pointer">${escH(sup.name||'Proveedor')}</div>
+          <div style="font-size:11px;color:var(--text2);margin:3px 0">${est}</div>
+          <div style="font-size:11px;line-height:1.6">${x.pedir?`🛒 ${x.pedir} por pedir${x.total?` · S/ ${x.total.toFixed(2)}`:''}<br>`:''}${x.llegar?`📦 ${x.llegar} por llegar`:''}${!x.pedir&&!x.llegar?'<span style="color:var(--text2)">Nada pendiente</span>':''}</div>
+          <div style="display:flex;gap:5px;margin-top:6px">
+            <button type="button" class="supp-btn" onclick="_abrirComparar('resp','${escH(sup.id)}')" aria-label="Cargar respuesta de ${escH(sup.name||'')}" title="Cargar respuesta">📥 Respuesta</button>
+            ${sup.phone?`<a class="supp-btn" href="tel:${escH(sup.phone)}" aria-label="Llamar a ${escH(sup.name||'')}" title="Llamar">📞</a>`:''}
           </div>
-          ${total>0?`<div class="supp-card-items">
-            ${(sup.items||[]).slice(0,4).map(it=>`<div class="supp-item-row">
-              <div class="supp-item-dot ${it.done?'done':''}"></div>
-              <span class="supp-item-text ${it.done?'done':''}" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.text}</span>
-            </div>`).join('')}
-            ${total>4?`<div style="font-size:10px;color:var(--text2)">+${total-4} más...</div>`:''}
-          </div>`:`<div style="font-size:11px;color:var(--text2);font-style:italic;margin-top:4px">Lista vacía</div>`}
-          ${pending>0?`<div style="margin-top:6px;font-size:10px;font-weight:700;color:var(--red)">⚠️ ${pending} pendiente${pending>1?'s':''}</div>`:
-            total>0?`<div style="margin-top:6px;font-size:10px;font-weight:700;color:var(--green)">✅ Todo listo</div>`:''}
         </div>`;
       }).join('')}
-      ${!S.suppliers.length?`<div style="font-size:12px;color:var(--text2);padding:20px;text-align:center;width:100%">Toca 🏭 Proveedores ⚙️ para agregar tu primer proveedor</div>`:''}
+      ${!R.provs.length?`<div style="font-size:12px;color:var(--text2);padding:20px;text-align:center;width:100%">Toca 🏭 Proveedores ⚙️ para agregar tu primer proveedor</div>`:''}
     </div>
-    ${allReady&&enProceso.length>0?`
-    <button onclick="moveAllToPorAlistar()" style="width:100%;margin-top:10px;padding:12px;background:var(--accion);border:none;border-radius:10px;color:var(--sobre-accion);font-weight:700;font-size:14px;font-family:'Syne',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
-      ✅ Todo en stock — Pasar ${enProceso.length} pedido${enProceso.length>1?'s':''} a POR ALISTAR
-    </button>`:`
-    <div style="margin-top:10px;padding:9px 12px;background:var(--bg2);border-radius:8px;font-size:11px;color:var(--text2);text-align:center">
-      ${S.suppliers.length===0?'Agrega proveedores para gestionar el stock':'⏳ Aún hay pendientes — completa las listas para continuar'}
-    </div>`}
+    ${R.provs.length?`<button type="button" onclick="_abrirComparar(${R.listos||R.nadie?"'dec'":"'resp'"})" style="width:100%;margin-top:10px;padding:10px 12px;background:${R.listos?'var(--accion)':'var(--bg2)'};border:${R.listos?'none':'1px solid var(--bd)'};border-radius:10px;color:${R.listos?'var(--sobre-accion)':'var(--text)'};font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;min-height:40px">
+      ${avisos.length?avisos.join(' · '):R.porCotizar?`📥 ${R.porCotizar} producto${R.porCotizar>1?'s':''} por cotizar`:'✅ Nada por cotizar'}
+    </button>`:''}
   `;
 }
 

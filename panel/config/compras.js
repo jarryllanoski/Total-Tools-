@@ -42,7 +42,7 @@
     ((S && S.shipments) || []).forEach(function(s){
       if(!s || !Array.isArray(s.cotizItems)) return;
       s.cotizItems.forEach(function(r, idx){
-        if(!r || r.enTienda || !(r.codigo || r.desc)) return;
+        if(!r || r.enTienda || r.quitado || !(r.codigo || r.desc)) return;
         var it = {codigo: _txt(r.codigo, 60), desc: _txt(r.desc, 200), cant: parseInt(r.cant, 10) || 1, cliente: _txt(s.name, 60), pedidoId: s.id, idx: idx, origen: 'pedido'};
         if(r.compra && r.compra.fecha){
           if(!r.compra.recibido && ACTIVOS_PEND[s.status]) pend.push(Object.assign(it, {fecha: r.compra.fecha, proveedorId: r.compra.prov, proveedor: nombre(r.compra.prov), costo: _num(r.costo), recibidos: Number(r.compra.recibidos) || 0}));

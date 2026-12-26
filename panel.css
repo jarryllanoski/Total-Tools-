@@ -124,16 +124,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);max
 .supp-panel-ttl{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text)}
 .supp-cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .supp-cards::-webkit-scrollbar{display:none}
-.supp-card{background:var(--bg3);border:1px solid var(--bd);border-radius:11px;min-width:175px;max-width:175px;padding:12px;flex-shrink:0;cursor:pointer;transition:border-color .15s}
+.supp-card{background:var(--bg3);border:1px solid var(--bd);border-radius:11px;min-width:175px;max-width:175px;padding:12px;flex-shrink:0;transition:border-color .15s}
+.supp-btn{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:3px 9px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--text);font:inherit;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none}
 .supp-card.has-pending{border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 .supp-card-name{font-size:13px;font-weight:700;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.supp-card-phone{font-size:11px;color:var(--blue);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
-.supp-card-items{font-size:11px;color:var(--text2);line-height:1.7}
-.supp-item-row{display:flex;align-items:center;gap:5px}
-.supp-item-dot{width:6px;height:6px;border-radius:50%;background:var(--peligro);flex-shrink:0}
-.supp-item-dot.done{background:var(--accion)}
-.supp-item-text.done{text-decoration:line-through;opacity:.5}
-.supp-add-card{min-width:50px;max-width:50px;min-height:110px;background:color-mix(in srgb,var(--blue) 8%,transparent);border:2px dashed color-mix(in srgb,var(--blue) 30%,transparent);border-radius:11px;color:var(--blue);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .cotiz-wrap{background:var(--bg3);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
 .cotiz-hdr{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--bd)}
 .cotiz-ttl{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.5px}

@@ -10,7 +10,7 @@
   function _cant(r){ return Math.max(1, parseInt(r && r.cant, 10) || 1); }
   function _hecho(r){ return r && r.alistado && !r.alistado.falta ? Math.min(_cant(r), Number(r.alistado.n) || 0) : 0; }
 
-  function items(s){ return (s && Array.isArray(s.cotizItems) ? s.cotizItems : []).filter(function(r){ return r && (r.codigo || r.desc); }); }
+  function items(s){ return (s && Array.isArray(s.cotizItems) ? s.cotizItems : []).filter(function(r){ return r && !r.quitado && (r.codigo || r.desc); }); }
 
   function pedidosPorAlistar(S){
     return ((S && S.shipments) || []).filter(function(s){ return s && s.status === 'POR ALISTAR'; });

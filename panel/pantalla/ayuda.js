@@ -60,6 +60,24 @@
       tips: ['En PC es más rápido subir archivos grandes.']
     },
 
+    comparar: {
+      titulo: 'Cotizaciones de proveedores',
+      icono: '🏷',
+      actualizado: '2026-12-26',
+      toby: 'Pide cotización a todos, carga lo que respondan y el panel te dice a quién comprar y qué pedidos ya puedes alistar.',
+      pasos: [
+        'En EN PROCESO, la sección <b>🏭 Proveedores</b> muestra por proveedor lo que falta pedir, lo que falta llegar y si ya respondió.',
+        'Toca <b>📥 Respuesta</b> en un proveedor: <b>💬 Pedir cotización</b> le manda por WhatsApp todos los códigos que necesitas.',
+        'Cuando responda, carga su <b>📄 PDF</b>, una <b>📷 foto</b> (captura o papel), el <b>🔗 link</b> o <b>📝 pega el texto</b> del chat. Revisa lo leído y guarda.',
+        '<b>🏷 Comparar</b>: cada producto con el precio de cada proveedor; ⭐ marca el más barato con stock. «Elegir lo más barato» lo asigna para el 🛒 Pedido del día.',
+        '<b>✅ Decidir</b>: los pedidos con todo confirmado pasan a POR ALISTAR (con Deshacer). Lo que nadie tiene: reemplazo, otro proveedor, esperar una fecha, quitar y avisar al cliente, o anular.'
+      ],
+      faq: [
+        {q:'El link no se lee', a:'Muchos sitios no dejan leer sus links desde otra página. Ábrelo, descarga el PDF o toma una captura y súbela.'},
+        {q:'¿La foto cuesta?', a:'Usa Google Cloud Vision y cuenta en el mismo tope de 300 lecturas por día.'}
+      ]
+    },
+
     alistar: {
       titulo: 'Alistar pedidos',
       icono: '📋',

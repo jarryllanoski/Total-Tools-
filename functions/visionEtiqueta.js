@@ -77,9 +77,10 @@ function eans(texto) {
   return out.slice(0, 5);
 }
 
-function cuerpo(b64) {
+function cuerpo(b64, documento) {
   return {requests: [{image: {content: b64},
-    features: [{type: "TEXT_DETECTION", maxResults: 1}],
+    features: [{type: documento ? "DOCUMENT_TEXT_DETECTION" : "TEXT_DETECTION",
+      maxResults: 1}],
     imageContext: {languageHints: ["en", "es"]}}]};
 }
 
@@ -99,7 +100,7 @@ function cuota(reg, hoy) {
   return {permitido: n < TOPE_DIA, siguiente: {dia: hoy, n: n + 1}, usadas: n};
 }
 
-async function leer(b64, deps) {
+async function leer(b64, deps, documento) {
   const tk = await deps.fetch(URL_TOKEN,
       {headers: {"Metadata-Flavor": "Google"}});
   if (!tk.ok) return {ok: false, motivo: "SIN_PERMISO_NUBE"};
@@ -107,7 +108,7 @@ async function leer(b64, deps) {
   const r = await deps.fetch(URL_VISION, {method: "POST",
     headers: {"Authorization": "Bearer " + tok,
       "Content-Type": "application/json"},
-    body: JSON.stringify(cuerpo(b64))});
+    body: JSON.stringify(cuerpo(b64, documento))});
   if (r.status === 403) return {ok: false, motivo: "VISION_APAGADA"};
   if (!r.ok) return {ok: false, motivo: "ERROR_VISION"};
   return {ok: true, texto: textoDe(await r.json())};

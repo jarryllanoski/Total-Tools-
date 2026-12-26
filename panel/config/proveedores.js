@@ -1,87 +1,5 @@
 let _suppId=null;
 
-function globalSuppSearch(raw){
-  if(!raw) raw=($('suppGlobalSearch').value||'');
-  if(!raw.trim()) return;
-
-  const codeRegex=/\b([A-Z]{1,6}[0-9][A-Z0-9\-]{2,})\b/g;
-  const extracted=[];
-  let m;
-  while((m=codeRegex.exec(raw))!==null){
-    const c=m[1].replace(/\s+/g,'');
-    if(!extracted.includes(c)) extracted.push(c);
-  }
-  raw.split(/[\n,]+/).forEach(line=>{
-    const t=line.trim().replace(/\s+/g,'');
-    if(t.length>3&&!extracted.includes(t)) extracted.push(t);
-  });
-
-  if(!extracted.length) return;
-
-  let marked=0;
-  const touched=new Set();
-  extracted.forEach(q=>{
-    S.suppliers.forEach(sup=>{
-      (sup.items||[]).forEach((it,i)=>{
-        const itemCode=it.text.trim().split(/\s+/)[0].toLowerCase();
-        const searchCode=q.toLowerCase();
-        if(itemCode===searchCode&&!it.done){
-          sup.items[i].done=true;
-          marked++;
-          touched.add(sup.id);
-        }
-      });
-    });
-  });
-
-  if(marked>0){
-    touched.forEach(id=>save('supp:'+id));
-    const area=$('suppStatsArea');
-    if(area) area.innerHTML='';
-    render(); 
-    toast(`✅ ${marked} ítem${marked>1?'s':''} marcado${marked>1?'s':''}`); 
-  }
-
-  const inp=$('suppGlobalSearch'); if(inp) inp.value='';
-}
-
-function renderSuppliersPanel(){
-  if(!S.suppliers) S.suppliers=[];
-  if(window.Cotizacion&&Cotizacion.ensureTienda) Cotizacion.ensureTienda();
-  return`<div class="supp-panel">
-    <div class="supp-panel-hdr">
-      <div class="supp-panel-ttl">🏭 Proveedores</div>
-      <span style="display:flex;align-items:center;gap:10px">
-        <span style="font-size:11px;color:var(--text2)">${S.suppliers.length} fuente${S.suppliers.length!==1?'s':''}</span>
-        <span onclick="event.stopPropagation();if(window.Ayuda)Ayuda.abrir('proveedores')" style="font-size:12px;color:var(--purple);cursor:pointer;font-weight:600" title="Ayuda">📖</span>
-      </span>
-    </div>
-    <div class="supp-cards">
-      ${S.suppliers.map(sup=>{
-        const pending=sup.items?sup.items.filter(x=>!x.done).length:0;
-        const total=sup.items?sup.items.length:0;
-        const esTienda=sup.tipo==='tienda';
-        return`<div class="supp-card ${pending>0?'has-pending':''}" onclick="openSupplier('${sup.id}')">
-          <div class="supp-card-name">${esTienda?'🏬 ':''}${sup.name}${esTienda?' <span style="font-size:9px;color:var(--green);font-weight:700;background:color-mix(in srgb,var(--green) 15%,transparent);border-radius:4px;padding:1px 5px;vertical-align:middle">TIENDA</span>':''}</div>
-          <div class="supp-card-phone">
-            <span>📞 ${sup.phone}</span>
-            <button onclick="event.stopPropagation();window.open('https://wa.me/51${sup.phone}','_blank')" style="background:color-mix(in srgb,var(--green) 15%,transparent);border:1px solid color-mix(in srgb,var(--green) 30%,transparent);color:var(--green);border-radius:6px;width:24px;height:24px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">💬</button>
-          </div>
-          ${total>0?`<div class="supp-card-items">
-            ${sup.items.slice(0,4).map(it=>`<div class="supp-item-row">
-              <div class="supp-item-dot ${it.done?'done':''}"></div>
-              <span class="supp-item-text ${it.done?'done':''}">${it.text}</span>
-            </div>`).join('')}
-            ${total>4?`<div style="font-size:10px;color:var(--text2);margin-top:2px">+${total-4} más...</div>`:''}
-          </div>`:`<div style="font-size:11px;color:var(--text2);font-style:italic">Sin items aún</div>`}
-          ${pending>0?`<div style="margin-top:8px;font-size:10px;font-weight:700;color:var(--red)">⚠️ ${pending} pendiente${pending>1?'s':''}</div>`:''}
-        </div>`;
-      }).join('')}
-      <div class="supp-add-card" onclick="openOverlay('suppNewOverlay')">＋</div>
-    </div>
-  </div>`;
-}
-
 function _sortSupp(){
   if(!S.suppliers) return;
   S.suppliers.forEach((s,i)=>{ if(typeof s.orden!=='number') s.orden=i; });
@@ -342,15 +260,6 @@ function delSuppItem(suppId,idx){
   const sup=S.suppliers.find(x=>x.id===suppId); if(!sup) return;
   sup.items.splice(idx,1);
   save('supp:'+sup.id); render(); renderSuppItems(sup);
-}
-
-function moveAllToPorAlistar(){
-  openPin(()=>{
-    const count=S.shipments.filter(x=>x.status==='EN PROCESO').length;
-    S.shipments.forEach(x=>{ if(x.status==='EN PROCESO'){ x.status='POR ALISTAR'; save(x.id); } });
-    render();
-    toast(`🔵 ${count} pedido${count>1?'s':''} → POR ALISTAR`);
-  });
 }
 
 function sendSuppList(suppId){

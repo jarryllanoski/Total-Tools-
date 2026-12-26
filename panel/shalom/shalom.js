@@ -20,8 +20,8 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 5, 'compras': 5, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 1, 'alistar': 1};
-  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos'};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 5, 'compras': 6, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 1, 'alistar': 2, 'comparar': 1};
+  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;
@@ -153,9 +153,11 @@
       return _pedir({op: 'liberarLote', datos: {pedidoId: id, pin: String(pin || '')}});
     },
 
-    leerEtiqueta: function (imagen, codigos) {
+    leerEtiqueta: function (imagen, codigos, modo) {
       if (!imagen) return Promise.resolve({ok: false, motivo: 'SIN_DATO'});
-      return _pedir({op: 'leerEtiqueta', datos: {imagen: String(imagen), codigos: (codigos || []).slice(0, 80)}});
+      var d = {imagen: String(imagen), codigos: (codigos || []).slice(0, 80)};
+      if (modo === 'documento') d.modo = 'documento';
+      return _pedir({op: 'leerEtiqueta', datos: d});
     },
 
     opinionVisible: function (pedidoId, mostrar) {
