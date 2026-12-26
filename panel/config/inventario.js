@@ -130,6 +130,27 @@
     return {conteo: conteo, local: Object.assign({}, conteo, {n: despues}), mov: {c: item.c, a: a, antes: antes, despues: despues, ubic: conteo.ubic, u: conteo.u, t: t, dev: conteo.dev}, modo: modo === 'sumar' && prev ? 'sumar' : 'reemplazar'};
   }
 
+  function eansDe(codigo, mapa){
+    var k = clave(codigo);
+    return Object.keys(mapa || {}).filter(function(e){ return /^e\d{8,14}$/.test(e) && clave(mapa[e]) === k; }).map(function(e){ return e.slice(1); });
+  }
+
+  function planVincular(ean, codigo, mapa){
+    var e = String(ean == null ? '' : ean).replace(/\s+/g, '');
+    if(!/^\d{8,14}$/.test(e)) return {ok: false, motivo: 'Eso no es un código de barras de producto (deben ser 8 a 14 números)'};
+    if(!/^[A-Z0-9-]{3,30}$/.test(String(codigo || ''))) return {ok: false, motivo: 'Este código tiene una forma rara y no se puede vincular; corrígelo en la lista'};
+    var actual = (mapa || {})['e' + e];
+    if(!actual) return {ok: true, ean: e, tipo: 'nuevo'};
+    if(clave(actual) === clave(codigo)) return {ok: true, ean: e, tipo: 'ya'};
+    return {ok: true, ean: e, tipo: 'cambio', antes: actual};
+  }
+
+  function conBarras(items, mapa){
+    var tiene = {};
+    Object.keys(mapa || {}).forEach(function(e){ if(/^e\d{8,14}$/.test(e)) tiene[clave(mapa[e])] = 1; });
+    return (items || []).filter(function(it){ return tiene[clave(it.c)]; }).length;
+  }
+
   function resumen(items, conteos){
     var r = {total: (items || []).length, contados: 0, unidades: 0, valor: 0, ceros: 0, porUbic: {}, porPersona: {}, porProv: {}, fuera: [], sinCosto: [], diferencias: []};
     var ind = {};
@@ -203,6 +224,17 @@
     };
     N.invConteos = async (desde) => _invQuery('conteos', 't', Number(desde) || 0, 'ASCENDING', 3000);
     N.invMovs = async (limite, codigo) => (await _invQuery('movs', 't', 0, 'DESCENDING', Math.min(300, Number(limite) || 100), codigo ? ['c', String(codigo)] : null)).sort((x, y) => (y.t || 0) - (x.t || 0));
+    N.invMov = async (mov) => {
+      if(!mov || !mov.c || mov.a !== 'barras') throw new Error('dato');
+      const h = await N.autorizar(); h['Content-Type'] = 'application/json';
+      const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const m = {c: String(mov.c).slice(0, 60), a: 'barras', antes: 0, despues: 0, ubic: String(mov.ubic || '').slice(0, 40), u: String(mov.u || '').slice(0, 40), t: Number(mov.t) || Date.now(), dev: String(mov.dev || '').slice(0, 40)};
+      const w = {update: {name: N.docName(`${N.RAIZ}/inventario/movs/${id}`), fields: {}}, currentDocument: {exists: false}};
+      Object.keys(m).forEach((k) => { w.update.fields[k] = N.toFs(m[k]); });
+      const r = await global.fetch(`${N.BASE}:commit?key=${N.KEY}`, {method: 'POST', headers: h, body: JSON.stringify({writes: [w]})});
+      if(!r.ok) throw N.error(r, await r.text());
+      return id;
+    };
     N.invGuardar = async (conteo, mov, modo) => {
       if(!conteo || !conteo.c || !mov || ['contar', 'sumar', 'reemplazar', 'nuevo', 'ubicacion'].indexOf(mov.a) < 0) throw new Error('dato');
       const h = await N.autorizar(); h['Content-Type'] = 'application/json';
@@ -276,6 +308,7 @@
     }
     _v.items = cat && cat.t ? deTexto(cat.t) : [];
     _v.ind = indice(_v.items);
+    if(global._fbEanLeer) _v.eans = await global._fbEanLeer().catch(function(){ return _v.eans || {}; });
     await subirCola().catch(function(){});
     await sincronizar().catch(function(){});
     _v.cargado = true;
@@ -318,8 +351,31 @@
     pintar();
   }
 
+  async function vincular(ean){
+    var it = _v.sel;
+    cerrarCam();
+    if(!it || it.fuera){ _aviso('error', 'Primero elige el producto'); return false; }
+    var m = global._fbEanLeer ? await global._fbEanLeer().catch(function(){ return _v.eans || {}; }) : (_v.eans || {});
+    _v.eans = m || {};
+    var pl = planVincular(ean, it.c, _v.eans);
+    if(!pl.ok){ _aviso('error', '⚠️ ' + pl.motivo); _vibrar(120); return false; }
+    if(pl.tipo === 'ya'){ _aviso('ok', '✅ Ese código de barras ya era de ' + it.c); pintar(); return true; }
+    if(pl.tipo === 'cambio' && !global.confirm('Ese código de barras está vinculado a ' + pl.antes + '. ¿Cambiarlo a ' + it.c + '?')) return false;
+    try{ await global._fbEanGuardar(pl.ean, it.c); }catch(e){ _aviso('error', '⚠️ No se pudo guardar: revisa la conexión y vuelve a intentar'); return false; }
+    _v.eans['e' + pl.ean] = it.c;
+    var mv = {c: it.c, a: 'barras', antes: 0, despues: 0, ubic: pl.ean, u: _quien(), t: Date.now(), dev: _dev()};
+    if(_api().invMov) _api().invMov(mv).catch(function(){});
+    _v.hist.unshift(mv);
+    _aviso('ok', '📎 Código de barras ' + pl.ean + ' vinculado a ' + it.c + (pl.tipo === 'cambio' ? ' (antes era de ' + pl.antes + ')' : '') + '. La próxima vez solo escanéalo');
+    _vibrar(40);
+    pintar();
+    return true;
+  }
+
   async function alEscanear(ean){
+    if(_v.cam && _v.cam.modo === 'vincular') return vincular(ean);
     var m = global._fbEanLeer ? await global._fbEanLeer().catch(function(){ return {}; }) : {};
+    _v.eans = m || {};
     var cod = m && m['e' + ean];
     if(cod){
       var it = _v.ind.exacto[clave(cod)];
@@ -348,13 +404,13 @@
   async function abrirCam(modo){
     var ov = _el('invCam'); if(!ov) return;
     ov.classList.add('on');
-    var msg = _el('invCamMsg'); if(msg) msg.textContent = modo === 'etiqueta' ? 'Apunta al código escrito (ej. TPBXS101) y toca «Leer»' : 'Apunta al código de barras';
+    var msg = _el('invCamMsg'); if(msg) msg.textContent = modo === 'etiqueta' ? 'Apunta al código escrito (ej. TPBXS101) y toca «Leer»' : modo === 'vincular' ? 'Apunta al código de barras de ' + (_v.sel ? _v.sel.c : 'este producto') : 'Apunta al código de barras';
     _el('invLeer').style.display = modo === 'etiqueta' ? '' : 'none';
     try{
       var st = await global.navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
       var v = _el('invVideo'); v.srcObject = st; await v.play();
       _v.cam = {st: st, modo: modo};
-      if(modo === 'barras') _bucle();
+      if(modo === 'barras' || modo === 'vincular') _bucle();
     }catch(e){ cerrarCam(); _aviso('error', '⚠️ No se pudo abrir la cámara: revisa el permiso'); }
   }
 
@@ -365,7 +421,7 @@
     var zx = null;
     if(!det){ try{ var Z = await _cargarZxing(); zx = new Z.BrowserMultiFormatReader(); }catch(e){ if(_el('invCamMsg')) _el('invCamMsg').textContent = 'Este equipo no lee códigos de barras: usa «Leer etiqueta» o busca el código'; return; } }
     var paso = async function(){
-      if(!_v.cam || _v.cam.modo !== 'barras') return;
+      if(!_v.cam || (_v.cam.modo !== 'barras' && _v.cam.modo !== 'vincular')) return;
       try{
         if(det){ var r = await det.detect(v); if(r && r[0] && r[0].rawValue) return alEscanear(String(r[0].rawValue)); }
         else { var c = global.document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); var res = zx.decodeFromCanvas ? zx.decodeFromCanvas(c) : null; if(res && res.text) return alEscanear(String(res.text)); }
@@ -391,9 +447,10 @@
       var tok = (String(r.texto || '').toUpperCase().match(/[A-Z]{2,7}[0-9][A-Z0-9]{2,}/) || [])[0];
       return noEsta(tok || 'El código leído');
     }
-    if(r.eans && r.eans[0] && global._fbEanGuardar) global._fbEanGuardar(r.eans[0], m.it.c).catch(function(){});
     _aviso('ok', '🔤 ' + m.it.c + (m.exacto ? '' : ' (leído como ' + m.leido + ', revisa)'));
     elegir(m.it);
+    var pv = r.eans && r.eans[0] ? planVincular(r.eans[0], m.it.c, _v.eans || {}) : null;
+    if(pv && pv.ok && pv.tipo === 'nuevo' && m.exacto){ _v.cam = {modo: 'vincular'}; vincular(pv.ean); }
   }
 
   function cerrarCam(){
@@ -418,6 +475,9 @@
     if(_v.sel){
       var it = _v.sel, prev = _v.conteos[clave(it.c)];
       h += '<div class="inv-card"><div class="inv-cod">' + _esc(it.c) + (it.fuera ? ' <small>(no está en la lista)</small>' : '') + '</div><div>' + _esc(it.n) + '</div><small>' + _esc([it.p, it.costo !== '' ? 'costo ' + _soles(it.costo) : 'sin costo', it.u ? 'ubicación de lista: ' + it.u : ''].filter(Boolean).join(' · ')) + '</small>' +
+        (it.fuera ? '' : (function(){ var es = eansDe(it.c, _v.eans); return es.length ? '<div class="inv-ean">📎 Código de barras: ' + es.map(_esc).join(', ') + ' <button type="button" class="inv-mini" data-vincular aria-label="Vincular otro código de barras" title="Vincular otro código de barras">➕</button></div>' :
+          '<div class="inv-ean nudge">📎 Sin código de barras todavía. Vincúlalo una vez y la próxima vez solo escaneas.<div class="inv-acc"><button type="button" class="inv-b" data-vincular>📷 Escanear su código de barras</button></div>' +
+          '<div class="inv-acc"><input id="invEanMano" class="inv-in" inputmode="numeric" placeholder="o escribe los números de abajo del código" aria-label="Números del código de barras"><button type="button" class="inv-b" data-eanmano>Vincular</button></div></div>'; })()) +
         (prev ? '<div class="inv-ya">⚠️ Ya contado: <b>' + prev.n + '</b> por ' + _esc(prev.u || '—') + (prev.ubic ? ' · ' + _esc(prev.ubic) : '') + ' · ' + _hace(prev.t) + '</div>' : '') +
         '<div class="inv-cant"><button type="button" class="inv-b" data-mas="-1" aria-label="Menos uno" title="Menos uno">−</button><input id="invCant" class="inv-in inv-num" type="number" inputmode="numeric" min="0" value="1" aria-label="Cantidad"><button type="button" class="inv-b" data-mas="1" aria-label="Más uno" title="Más uno">+</button></div>' +
         '<div class="inv-acc">' + (prev ? '<button type="button" class="inv-b pri" data-guardar="sumar">➕ Sumar a ' + prev.n + '</button><button type="button" class="inv-b" data-guardar="reemplazar">✏️ Reemplazar</button>' : '<button type="button" class="inv-b pri" data-guardar="contar">✅ Guardar conteo</button>') +
@@ -428,9 +488,9 @@
     return h;
   }
 
-  var ACCION = {contar: 'contó', sumar: 'sumó', reemplazar: 'corrigió', nuevo: 'anotó (no estaba en la lista)', ubicacion: 'cambió ubicación'};
+  var ACCION = {contar: 'contó', sumar: 'sumó', reemplazar: 'corrigió', nuevo: 'anotó (no estaba en la lista)', ubicacion: 'cambió ubicación', barras: 'vinculó código de barras'};
   function movLinea(m){
-    return '<div class="inv-mov"><span><b>' + _esc(m.c) + '</b> · ' + _esc(m.u || '—') + ' ' + (ACCION[m.a] || m.a) + ': ' + (m.a === 'contar' || m.a === 'nuevo' ? m.despues : m.antes + ' → ' + m.despues) + (m.ubic ? ' · ' + _esc(m.ubic) : '') + '</span><small>' + _hace(m.t) + ' · ' + _esc(m.dev || '') + '</small></div>';
+    return '<div class="inv-mov"><span><b>' + _esc(m.c) + '</b> · ' + _esc(m.u || '—') + ' ' + (ACCION[m.a] || m.a) + ': ' + (m.a === 'barras' ? _esc(m.ubic) : (m.a === 'contar' || m.a === 'nuevo' ? m.despues : m.antes + ' → ' + m.despues) + (m.ubic ? ' · ' + _esc(m.ubic) : '')) + '</span><small>' + _hace(m.t) + ' · ' + _esc(m.dev || '') + '</small></div>';
   }
 
   function _barras(obj, total){
@@ -447,6 +507,7 @@
     return '<div class="inv-kpis"><div><b>' + r.pct + '%</b><small>avance</small></div><div><b>' + r.contados + '</b><small>contados</small></div><div><b>' + r.pendientes + '</b><small>pendientes</small></div><div><b>' + r.unidades + '</b><small>unidades</small></div></div>' +
       '<div class="inv-barra grande" role="progressbar" aria-valuenow="' + r.pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Avance del inventario"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' +
       '<div class="inv-valor">💰 Valor contado: <b>' + _soles(r.valor) + '</b>' + (r.ceros ? ' · ' + r.ceros + ' en 0' : '') + '</div>' +
+      (function(){ var cb = conBarras(_v.items, _v.eans); return '<div class="inv-fila"><span>📎 Con código de barras (se escanean al toque)</span><span class="inv-barra" aria-hidden="true"><i style="width:' + Math.min(100, r.total ? Math.round(cb * 100 / r.total) : 0) + '%"></i></span><b>' + cb + '/' + r.total + '</b></div>'; })() +
       '<div class="inv-sec">Por proveedor</div>' + _barras(r.porProv) +
       '<div class="inv-sec">Por ubicación</div>' + (Object.keys(r.porUbic).length ? _barras(r.porUbic, r.contados) : '<div class="inv-vacio">Aún no hay conteos.</div>') +
       '<div class="inv-sec">Por persona</div>' + (Object.keys(r.porPersona).length ? _barras(r.porPersona, r.contados) : '<div class="inv-vacio">Aún no hay conteos.</div>') +
@@ -504,7 +565,7 @@
     XLSX.writeFile(wb, 'INVENTARIO_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.xlsx');
   }
 
-  var ESTILOS = '.inv-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.inv-hoja.on{display:flex}.inv-cuerpo{width:min(640px,100vw);height:94vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 20px;border:1px solid var(--borde-fuerte);box-sizing:border-box}.inv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.inv-cab h3{margin:0;font-size:16px}.inv-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.inv-tab{min-height:38px;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.inv-tab[aria-selected="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box;margin:4px 0}.inv-lbl{display:block;font-size:12px;color:var(--text2)}.inv-acc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.inv-b{flex:1;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.inv-b.pri{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-aviso{font-size:14px;font-weight:700;padding:0;margin:6px 0;border-radius:10px}.inv-aviso.ok,.inv-aviso.error,.inv-aviso.info{padding:10px 12px}.inv-aviso.ok{background:color-mix(in srgb,var(--green) 16%,transparent)}.inv-aviso.error{background:color-mix(in srgb,var(--peligro) 18%,transparent);border:1px solid var(--peligro)}.inv-aviso.info{background:color-mix(in srgb,var(--accion) 14%,transparent)}.inv-res{border-bottom:1px solid var(--borde)}.inv-res button{width:100%;text-align:left;min-height:44px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 4px;cursor:pointer}.inv-res small{display:block;color:var(--text2);font-size:11px}.inv-card{border:1px solid var(--borde-fuerte);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:4px}.inv-card small{color:var(--text2);font-size:12px}.inv-cod{font-size:20px;font-weight:800}.inv-fuera{border-color:var(--peligro)}.inv-ya{font-size:13px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 16%,transparent)}.inv-cant{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}.inv-num{text-align:center;font-size:22px;font-weight:800}.inv-hist{border-top:1px solid var(--borde);margin-top:6px;padding-top:4px}.inv-mov{display:grid;gap:1px;padding:6px 0;border-bottom:1px solid var(--borde);font-size:13px}.inv-mov small{color:var(--text2);font-size:11px}.inv-cola{font-size:12px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 14%,transparent);margin-top:8px}.inv-vacio{font-size:13px;color:var(--text2);padding:12px 0}.inv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.inv-kpis div{border:1px solid var(--borde-fuerte);border-radius:12px;padding:8px;text-align:center}.inv-kpis b{display:block;font-size:20px}.inv-kpis small{font-size:11px;color:var(--text2)}.inv-barra{display:block;height:8px;border-radius:99px;background:var(--borde);overflow:hidden}.inv-barra i{display:block;height:100%;background:var(--accion)}.inv-barra.grande{height:12px;margin:10px 0}.inv-valor{font-size:14px;margin:6px 0}.inv-sec{font-size:12px;font-weight:700;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2)}.inv-fila{display:grid;grid-template-columns:minmax(0,1fr) 30% auto;gap:8px;align-items:center;font-size:13px;padding:4px 0}.inv-fila span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}.inv-chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--borde-fuerte)}.inv-nota{display:block;color:var(--text2);font-size:11px;margin-top:8px}.inv-subir{width:100%;box-sizing:border-box}.inv-cam{position:fixed;inset:0;z-index:9995;background:var(--negro);display:none;flex-direction:column}.inv-cam.on{display:flex}.inv-cam video{flex:1;width:100%;object-fit:cover;min-height:0}.inv-cam-pie{padding:12px;display:grid;gap:8px;background:var(--superficie);color:var(--texto)}';
+  var ESTILOS = '.inv-hoja{position:fixed;inset:0;z-index:9990;display:none;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--negro) 55%,transparent)}.inv-hoja.on{display:flex}.inv-cuerpo{width:min(640px,100vw);height:94vh;overflow:auto;background:var(--superficie);color:var(--texto);border-radius:16px 16px 0 0;padding:14px 16px 20px;border:1px solid var(--borde-fuerte);box-sizing:border-box}.inv-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.inv-cab h3{margin:0;font-size:16px}.inv-x{min-width:36px;min-height:36px;border-radius:9px;border:1px solid var(--borde);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.inv-tab{min-height:38px;border-radius:10px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.inv-tab[aria-selected="true"]{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-in{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--borde-fuerte);background:var(--fondo);color:var(--texto);font:inherit;font-size:15px;padding:8px 12px;box-sizing:border-box;margin:4px 0}.inv-lbl{display:block;font-size:12px;color:var(--text2)}.inv-acc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.inv-b{flex:1;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);font:inherit;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.inv-b.pri{background:var(--accion);color:var(--sobre-accion);border-color:transparent}.inv-aviso{font-size:14px;font-weight:700;padding:0;margin:6px 0;border-radius:10px}.inv-aviso.ok,.inv-aviso.error,.inv-aviso.info{padding:10px 12px}.inv-aviso.ok{background:color-mix(in srgb,var(--green) 16%,transparent)}.inv-aviso.error{background:color-mix(in srgb,var(--peligro) 18%,transparent);border:1px solid var(--peligro)}.inv-aviso.info{background:color-mix(in srgb,var(--accion) 14%,transparent)}.inv-res{border-bottom:1px solid var(--borde)}.inv-res button{width:100%;text-align:left;min-height:44px;background:transparent;border:none;border-bottom:1px solid var(--borde);color:var(--texto);font:inherit;padding:6px 4px;cursor:pointer}.inv-res small{display:block;color:var(--text2);font-size:11px}.inv-card{border:1px solid var(--borde-fuerte);border-radius:12px;padding:12px;margin:8px 0;display:grid;gap:4px}.inv-card small{color:var(--text2);font-size:12px}.inv-cod{font-size:20px;font-weight:800}.inv-fuera{border-color:var(--peligro)}.inv-ya{font-size:13px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 16%,transparent)}.inv-cant{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}.inv-num{text-align:center;font-size:22px;font-weight:800}.inv-hist{border-top:1px solid var(--borde);margin-top:6px;padding-top:4px}.inv-mov{display:grid;gap:1px;padding:6px 0;border-bottom:1px solid var(--borde);font-size:13px}.inv-mov small{color:var(--text2);font-size:11px}.inv-ean{font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--borde)}.inv-ean.nudge{border-style:dashed;border-color:var(--accion)}.inv-mini{min-width:28px;min-height:28px;border-radius:7px;border:1px solid var(--borde-fuerte);background:transparent;color:var(--texto);cursor:pointer;font:inherit}.inv-cola{font-size:12px;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--amber) 14%,transparent);margin-top:8px}.inv-vacio{font-size:13px;color:var(--text2);padding:12px 0}.inv-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.inv-kpis div{border:1px solid var(--borde-fuerte);border-radius:12px;padding:8px;text-align:center}.inv-kpis b{display:block;font-size:20px}.inv-kpis small{font-size:11px;color:var(--text2)}.inv-barra{display:block;height:8px;border-radius:99px;background:var(--borde);overflow:hidden}.inv-barra i{display:block;height:100%;background:var(--accion)}.inv-barra.grande{height:12px;margin:10px 0}.inv-valor{font-size:14px;margin:6px 0}.inv-sec{font-size:12px;font-weight:700;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2)}.inv-fila{display:grid;grid-template-columns:minmax(0,1fr) 30% auto;gap:8px;align-items:center;font-size:13px;padding:4px 0}.inv-fila span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inv-chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}.inv-chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--borde-fuerte)}.inv-nota{display:block;color:var(--text2);font-size:11px;margin-top:8px}.inv-subir{width:100%;box-sizing:border-box}.inv-cam{position:fixed;inset:0;z-index:9995;background:var(--negro);display:none;flex-direction:column}.inv-cam.on{display:flex}.inv-cam video{flex:1;width:100%;object-fit:cover;min-height:0}.inv-cam-pie{padding:12px;display:grid;gap:8px;background:var(--superficie);color:var(--texto)}';
 
   function _hoja(){
     var h = _el('invHoja'); if(h) return h;
@@ -529,6 +590,8 @@
       if(b.hasAttribute('data-mas')){ var c = _el('invCant'); if(c) c.value = Math.max(0, (parseInt(c.value, 10) || 0) + Number(b.getAttribute('data-mas'))); return; }
       if(b.hasAttribute('data-elegir')){ var it = _v.resultados[Number(b.getAttribute('data-elegir'))]; if(it){ if(_v.eanNuevo) aprenderEan(it); elegir(it); } return; }
       if(b.hasAttribute('data-fuera')){ var t = _txt((_el('invFueraCod') || {}).value, 60).toUpperCase(); if(!t){ _aviso('error', 'Escribe el código o una descripción'); return; } _v.fuera = undefined; elegir({c: t, n: 'Encontrado, no estaba en el inventario', p: '', costo: '', u: '', fuera: true}); return; }
+      if(b.hasAttribute('data-vincular')) return abrirCam('vincular');
+      if(b.hasAttribute('data-eanmano')){ _v.cam = {modo: 'vincular'}; return vincular((_el('invEanMano') || {}).value); }
       if(b.hasAttribute('data-excel')) return descargarExcel().catch(function(){ _toast('⚠️ No se pudo armar el Excel'); });
       if(b.hasAttribute('data-movs')) return _cargarMovs();
     });
@@ -578,5 +641,5 @@
   function cerrar(){ cerrarCam(); var h = _el('invHoja'); if(h) h.classList.remove('on'); clearInterval(_v.timer); }
 
   global.Inventario = {abrir: abrir, cerrar: cerrar, clave: clave, leerExcel: leerExcel, aTexto: aTexto, deTexto: deTexto, indice: indice, buscar: buscar, resolverTexto: resolverTexto, validar: validar, aplicar: aplicar,
-    nuevoConteo: nuevoConteo, resumen: resumen, filasExcel: filasExcel, alEscanear: alEscanear, cargar: cargar, sincronizar: sincronizar, subirCola: subirCola, _v: _v};
+    nuevoConteo: nuevoConteo, eansDe: eansDe, planVincular: planVincular, conBarras: conBarras, vincular: vincular, resumen: resumen, filasExcel: filasExcel, alEscanear: alEscanear, cargar: cargar, sincronizar: sincronizar, subirCola: subirCola, _v: _v};
 })(window);

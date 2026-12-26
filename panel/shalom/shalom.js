@@ -20,7 +20,7 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 6, 'compras': 7, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 2, 'alistar': 2, 'comparar': 1, 'seguridad': 1, 'inventario': 1};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 6, 'compras': 7, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 2, 'alistar': 2, 'comparar': 1, 'seguridad': 1, 'inventario': 2};
   var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config', 'seguridad': 'config', 'inventario': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';

@@ -78,6 +78,25 @@ module.exports = async ({bloque, ok}) => {
     ok(x[3][10] === 'PENDIENTE' && x[4][0] === 'TQ99999' && x[4][10] === 'NO ESTÁ EN LA LISTA', 'pendientes y encontrados fuera de la lista también salen');
   }
 
+  bloque('Inventario: vincular el código de barras al producto reconocido');
+  {
+    const mapa = {e6932584806669: 'TXBOX101', e7750000000001: 'TXOTRO1', x: 'basura'};
+    ok(I.eansDe('txbox101', mapa).join() === '6932584806669' && I.eansDe('TXDRI20', mapa).length === 0, 'sabe qué códigos de barras tiene cada producto');
+    ok(I.planVincular('6923 7368 0838 0', 'TXDRI20', mapa).tipo === 'nuevo' && I.planVincular('6923736808380', 'TXDRI20', mapa).ean === '6923736808380', 'nuevo: lo vincula (quita espacios)');
+    ok(I.planVincular('6932584806669', 'TXBOX101', mapa).tipo === 'ya', 'si ya era de ese producto, solo lo dice');
+    const c = I.planVincular('7750000000001', 'TXDRI20', mapa);
+    ok(c.tipo === 'cambio' && c.antes === 'TXOTRO1', '⚠️ si es de otro producto, avisa de cuál y pregunta antes de cambiarlo');
+    ok(!I.planVincular('https://qr.demo', 'TXDRI20', mapa).ok && !I.planVincular('1234', 'TXDRI20', mapa).ok, 'un QR o un número corto no es código de barras de producto');
+    ok(!I.planVincular('6923736808380', 'TXCAB1.1', mapa).ok, 'códigos con forma rara: no se vinculan (primero se corrigen)');
+    ok(I.conBarras(r.items, mapa) === 1, 'cuenta cuántos productos ya se escanean al toque');
+    const inv = E.leerReal('panel/config/inventario.js');
+    ok(/📎 Sin código de barras todavía\. Vincúlalo una vez y la próxima vez solo escaneas\./.test(inv) && /data-vincular>📷 Escanear su código de barras/.test(inv) && /id="invEanMano"/.test(inv),
+       'en la ficha: invita a vincularlo (escaneando o escribiendo los números) y muestra los que ya tiene');
+    ok(/if\(pv && pv\.ok && pv\.tipo === 'nuevo' && m\.exacto\)/.test(inv), 'si la etiqueta también trae los números del código de barras y el código se leyó exacto, lo vincula solo');
+    ok(/a: 'barras', antes: 0, despues: 0, ubic: pl\.ean/.test(inv) && /barras: 'vinculó código de barras'/.test(inv), 'queda en el historial: quién vinculó qué código de barras');
+    ok(/📎 Con código de barras \(se escanean al toque\)/.test(inv), 'el resumen muestra el avance de productos con código de barras');
+  }
+
   bloque('Inventario: nube, auditoría y entrada');
   {
     const inv = E.leerReal('panel/config/inventario.js');
