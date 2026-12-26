@@ -13,7 +13,7 @@ module.exports = async ({bloque, ok}) => {
     const ix = JSON.parse(E.leer('firestore.indexes.json'));
     ok(ix.indexes.some((i) => i.collectionGroup === 'items' && i.fields.map((f) => f.fieldPath).join() === 'status,shalomAvisos'), 'índice compuesto status + shalomAvisos');
     const fw = E.leer('.github/workflows/firebase.yml');
-    ok(/if: steps\.cambios\.outputs\.indices == 'true'\n\s*run: firebase deploy --only firestore:indexes/.test(fw), 'los índices se publican solos cuando cambian');
+    ok(/if: steps\.cambios\.outputs\.indices == 'true'\n\s*continue-on-error: true\n\s*run: firebase deploy --only firestore:indexes/.test(fw), 'los índices se publican solos cuando cambian');
   }
 
   bloque('Seguridad: lo que corre en la nube y lo que no');
