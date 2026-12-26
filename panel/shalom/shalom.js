@@ -20,8 +20,8 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 2, 'compras': 2, 'avisos-panel': 3, 'dashboard': 5};
-  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla'};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 2, 'compras': 2, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7};
+  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;

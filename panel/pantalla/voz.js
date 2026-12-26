@@ -431,7 +431,7 @@
   }
 
   window.Voz = {
-    toggle: toggle, decir: decir, interpretar: interpretar,
+    tap: onTap, toggle: toggle, decir: decir, interpretar: interpretar,
     montarBoton: montarBoton, abrirAyuda: abrirAyuda, cerrarAyuda: cerrarAyuda,
     agregarFrase: agregarFrase, borrarFrase: borrarFrase, renderFrases: renderFrases
   };

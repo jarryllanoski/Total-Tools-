@@ -29,8 +29,8 @@ const PERSIST  = E.trozo('index.html', 'let _dirtyShips = new Set();', '_recuper
 const REINTENTO = E.trozo('index.html', 'async function _fbSaveWithRetry(data, attempt){',
                                         'window._fbStatus = (status) => {');
 const MERGE = E.trozo('index.html', 'window._mergeRemote = (remote) => {',
-                                    'const _initFirebase = async (intento) => {');
-const INIT  = E.trozo('index.html', 'const _initFirebase = async (intento) => {',
+                                    'let _initEnCurso = null;');
+const INIT  = E.trozo('index.html', 'let _initEnCurso = null;',
                                     'window._trasEntrar = function(){');
 
 /* ── Un Firestore de mentira ──────────────────────────────────────────────

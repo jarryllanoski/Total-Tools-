@@ -692,7 +692,21 @@
     }
   };
 
+  async function fsGetCampos(path, campos){
+    const h=await _authHeaders();
+    const m=campos.map(c=>'mask.fieldPaths='+encodeURIComponent(c)).join('&');
+    const r=await fetch(`${BASE}/${path}?key=${KEY}&${m}`,{headers:h});
+    if(r.status===404) return null;
+    if(!r.ok) throw _errorFs(r, await r.text());
+    const doc=await r.json();
+    const o={};Object.keys(doc.fields||{}).forEach(k=>{o[k]=fromFs(doc.fields[k])});
+    return o;
+  }
+  window._fbGetCampos = fsGetCampos;
+
   window._fbListen = () => {
+    if(window._escuchando) return;
+    window._escuchando = true;
     const POLL_FAST = 5000;
     const POLL_SLOW = 15000;
     const IDLE_MS   = 120000;
@@ -703,7 +717,8 @@
 
     async function _poll(){
       try{
-        const cfg = await fsGet(cfgPath());
+        if(navigator.onLine === false){ window._fbStatus&&window._fbStatus('offline'); throw new Error('offline'); }
+        const cfg = await fsGetCampos(cfgPath(), ['ts', 'formTs']);
         if(!cfg){ _listenFails++; }
         else {
           _listenFails = 0;
@@ -741,16 +756,22 @@
     document.addEventListener('pointerdown', _bumpActivity, {passive:true});
     document.addEventListener('keydown',     _bumpActivity, {passive:true});
 
+    async function _volver(){
+      clearTimeout(_listenTimer);
+      _listenFails = 0;
+      _listenDelay = POLL_FAST;
+      window._lastActivity = Date.now();
+      await new Promise(r => setTimeout(r, 600));
+      try{ if(window._authEnsureToken) await window._authEnsureToken(); }catch(e){}
+      clearTimeout(_listenTimer);
+      _poll();
+    }
     document.addEventListener('visibilitychange', () => {
-      if(document.hidden){
-        clearTimeout(_listenTimer);
-      } else {
-        _listenFails = 0;
-        _listenDelay = POLL_FAST;
-        window._lastActivity = Date.now();
-        _poll();
-      }
+      if(document.hidden) clearTimeout(_listenTimer);
+      else _volver();
     });
+    window.addEventListener('online', _volver);
+    window.addEventListener('offline', () => { window._fbStatus&&window._fbStatus('offline'); });
 
     _poll();
   };

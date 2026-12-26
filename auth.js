@@ -272,7 +272,13 @@
     return !!(token && Date.now() < expiry);
   }
 
-  async function _refreshToken(){
+  var _renovando = null;
+  function _refreshToken(){
+    if(!_renovando) _renovando = _refreshTokenUnaVez().then(function(r){ _renovando = null; return r; }, function(){ _renovando = null; return 'sin_red'; });
+    return _renovando;
+  }
+
+  async function _refreshTokenUnaVez(){
     var token = localStorage.getItem(TOKEN_KEY);
     if(!token) return 'rechazado';
     var r;
@@ -285,6 +291,7 @@
     } catch(e){
       return 'sin_red';
     }
+    if(r.status === 429 || r.status >= 500) return 'sin_red';
     if(!r.ok) return 'rechazado';
     try {
       var d = await r.json();

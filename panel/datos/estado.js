@@ -199,13 +199,20 @@ window._fbStatus = (status) => {
   if(!el) return;
   el.setAttribute('data-ready','1');
   el.style.animation = 'none';
-  if(status === 'ok') {
-    el.style.background = 'var(--green)';
-    el.title = 'Sincronizado con Firebase ☁️';
-  } else {
-    el.style.background = 'var(--red)';
-    el.title = 'Error de sincronización ⚠️';
-  }
+  const c = window._fbColor(status, Date.now());
+  if(!c) return;
+  el.style.background = c.color;
+  el.title = c.titulo;
+};
+
+const _fbEstado = {fallas: 0, desde: 0};
+window._fbColor = (status, ahora) => {
+  if(status === 'ok'){ _fbEstado.fallas = 0; _fbEstado.desde = 0; return {color: 'var(--green)', titulo: 'Sincronizado con Firebase ☁️'}; }
+  if(status === 'offline') return {color: 'var(--text2)', titulo: 'Sin internet: tus cambios se guardan aquí y suben al volver'};
+  _fbEstado.fallas++;
+  if(!_fbEstado.desde) _fbEstado.desde = ahora;
+  if(_fbEstado.fallas >= 2 || ahora - _fbEstado.desde > 20000) return {color: 'var(--red)', titulo: 'Error de sincronización ⚠️'};
+  return null;
 };
 
 window._mergeRemote = (remote) => {
@@ -298,7 +305,15 @@ window._mergeRemote = (remote) => {
   _avisar('tt:nube-sincronizada');
 };
 
-const _initFirebase = async (intento) => {
+let _initEnCurso = null;
+const _initFirebase = (intento) => {
+  if(intento) return _initFirebaseHecho(intento);
+  if(window._nubeLista) return Promise.resolve();
+  if(!_initEnCurso) _initEnCurso = _initFirebaseHecho(0).finally(() => { _initEnCurso = null; });
+  return _initEnCurso;
+};
+window._initFirebase = _initFirebase;
+const _initFirebaseHecho = async (intento) => {
   intento = intento || 0;
   const indicator = document.getElementById('fbDot');
   if(indicator) indicator.style.display = 'block';

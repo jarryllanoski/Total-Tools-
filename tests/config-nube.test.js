@@ -25,7 +25,7 @@ function bloqueCon(marca) {
   throw new Error('no hay bloque con ' + marca);
 }
 const FIREBASE = bloqueCon('window._fbSave =');
-const MERGE = E.trozo('index.html', 'window._mergeRemote = (remote) => {', 'const _initFirebase = async (intento) => {');
+const MERGE = E.trozo('index.html', 'window._mergeRemote = (remote) => {', 'let _initEnCurso = null;');
 const FIJAS = ['NUEVO PEDIDO', 'ENVIADO', 'FINALIZADO'];
 
 /* ── Firestore de mentira ─────────────────────────────────────────────── */
