@@ -1,6 +1,5 @@
 "use strict";
 
-const pdfParse = require("pdf-parse");
 const crypto = require("crypto");
 
 const PARSER_VERSION = 5;
@@ -67,6 +66,7 @@ const descargarPdf = async (url) => {
 };
 
 const extraerTexto = async (buf) => {
+  const pdfParse = require("pdf-parse");
   const data = await pdfParse(buf);
   return (data && data.text) || "";
 };

@@ -24,6 +24,7 @@ module.exports = async ({bloque, ok}) => {
     ok(a.length === 2 && a[0].codigo === 'TXCLI2012' && a[0].cant === 1 && a[0].precio === 299, '⚠️ A4 nuevo (# CAN. UND COD.): antes salía vacío');
     ok(a[1].codigo === 'TXWLI20885' && a[1].cant === 3 && a[1].ean === '7750000000001' && a[1].precio === 99 && /Linterna demo 2500L 20V/.test(a[1].desc), 'A4: cantidad, código de barras si lo trae, y descripción');
     ok(C.montos('253.3945.610.00299.00').join() === '253.39,45.61,0,299' && C.montos('Linterna') === null, 'separa los montos pegados del PDF');
+    ok(!/^const pdfParse = require/m.test(E.leer('functions/comprobante.js')), '⚠️ pdf-parse se carga solo al leer un PDF: las pruebas de la publicación corren sin las librerías del servidor');
     ok(C.PARSER_VERSION === 5, 'versión nueva del lector: los comprobantes ya leídos se vuelven a leer');
     const idx = E.leer('functions/index.js');
     ok(/if \(p\.precio > 0\) it\.venta = p\.precio;/.test(idx), 'el precio de venta llega a la cotización');
