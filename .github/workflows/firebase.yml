@@ -84,4 +84,5 @@ jobs:
         run: firebase deploy --only storage --project total-tools-24ce8 --non-interactive
       - name: Publicar los indices de la base (Firestore)
         if: steps.cambios.outputs.indices == 'true'
+        continue-on-error: true
         run: firebase deploy --only firestore:indexes --project total-tools-24ce8 --non-interactive
