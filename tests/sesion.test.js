@@ -86,7 +86,8 @@ function montar(op) {
   E.cargar('auth.js', win, {
     document: d.doc, localStorage: ls, location: win.location,
     navigator: win.navigator, fetch: win.fetch, console: win.console,
-    setTimeout: win.setTimeout, confirm: win.confirm
+    setTimeout: win.setTimeout, confirm: win.confirm,
+    crypto: op.cripto || require('crypto').webcrypto, TextEncoder
   });
   return {win, guardado, visto, dom: d};
 }
@@ -213,7 +214,9 @@ module.exports = async ({bloque, ok}) => {
        dos; esto cubre el caso de que alguna vez vuelva a haberlas por otro
        camino. `getElementById` devuelve SOLO la primera, y dejar una segunda
        escondida detrás fue exactamente el bug. */
-    const m = montar({loginOk: true});
+    const permitido = (E.leer('auth.js').match(/var PERMITIDOS = \['([0-9a-f]{64})'/) || [])[1];
+    const cripto = {subtle: {digest: async () => Uint8Array.from(permitido.match(/../g).map((h) => parseInt(h, 16))).buffer}};
+    const m = montar({loginOk: true, cripto});
     await asentar();
     m.dom.campos.authEmail.value = 'admin@totaltools.com';
     m.dom.campos.authPass.value = 'x';
@@ -227,6 +230,16 @@ module.exports = async ({bloque, ok}) => {
     ok(m.dom.overlays().length === 0,
        '…entrar las quita TODAS: ninguna se queda escondida detrás');
     ok(m.guardado.tt_id_token === 'ID', 'y la sesión queda guardada');
+  }
+
+  bloque('Un correo que no es de los 2 del panel no entra');
+  {
+    const m = montar({loginOk: true});
+    await asentar();
+    m.dom.campos.authEmail.value = 'intruso.demo@x.com';
+    m.dom.campos.authPass.value = 'x';
+    await m.win.AuthModule.login();
+    ok(!m.guardado.tt_id_token && m.dom.overlays().length === 1, 'aunque Firebase lo deje pasar, el panel no guarda la sesión y sigue en la pantalla de entrada');
   }
 
   bloque('El botón de Google está encendido');

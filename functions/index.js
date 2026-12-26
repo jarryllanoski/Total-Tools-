@@ -31,6 +31,7 @@ const nroComp = require("./nroComprobante");
 const ticketShalom = require("./ticketShalom");
 const ticketAuto = require("./ticketAuto");
 const visionEtiqueta = require("./visionEtiqueta");
+const cuentasPermitidas = require("./cuentasPermitidas");
 const loteDocs = require("./loteDocs");
 const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
@@ -2219,6 +2220,20 @@ async function _correrBarrido(forzado) {
   }));
   return informe;
 }
+
+exports.limpiezaCuentas = onSchedule({
+  schedule: "every 30 minutes",
+  region: "us-central1",
+  timeoutSeconds: 120,
+  retryCount: 0,
+}, async () => {
+  const r = await cuentasPermitidas.limpiar(getAuth(), ADMINS, async (n) => {
+    await db.doc("panel/seguridad").set({
+      cuentasBorradas: FieldValue.increment(n), ultimaLimpieza: Date.now(),
+    }, {merge: true});
+  });
+  console.log("limpiezaCuentas:", JSON.stringify(r));
+});
 
 exports.limpiezaLapidas = onSchedule({
   schedule: "17 3 * * *",

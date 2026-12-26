@@ -159,6 +159,11 @@
         })
       });
       var d = await r.json();
+      if(d.idToken && !(await _correoPermitido(d.email))){
+        await _rechazarCuenta(d);
+        _showErr('Esa cuenta no tiene acceso a este panel');
+        return;
+      }
       if(d.idToken){
         var expiry = Date.now() + (parseInt(d.expiresIn||3600)*1000);
         _saveSession(d.refreshToken||d.idToken, expiry, d.email||'');
@@ -190,6 +195,22 @@
     if(!inicio) return false;
     return (Date.now() - inicio) > SESION_MAX_MS;
   }
+  var PERMITIDOS = ['78ec7ff982e4f9b46140790f4e9a30d9fa4e02eb6f7aa4b5ae69d544675e265c', '6a5403bd1a0b871c5892a40dd1d775ef7cb38e2a7355673a464ea2effc2b4914'];
+  async function _huella(t){
+    var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t || '').trim().toLowerCase()));
+    return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  async function _correoPermitido(email){
+    try{ return PERMITIDOS.indexOf(await _huella(email)) >= 0; }catch(e){ return false; }
+  }
+  async function _rechazarCuenta(d){
+    try{
+      if(d && d.idToken && d.isNewUser) await fetch('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + FB_API_KEY, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({idToken: d.idToken})});
+    }catch(e){}
+    try{ localStorage.removeItem('tt_id_token'); }catch(e){}
+  }
+  window._correoPermitido = _correoPermitido;
+
   function _saveIdToken(idToken){
     localStorage.setItem('tt_id_token', idToken);
   }
@@ -353,6 +374,10 @@
         });
         var d = await r.json();
 
+        if(d.idToken && !(await _correoPermitido(d.email || email))){
+          await _rechazarCuenta(d);
+          d = {error: {message: 'NO_PERMITIDO'}};
+        }
         if(d.idToken){
           var expiry = Date.now() + (parseInt(d.expiresIn||3600)*1000);
           _saveSession(d.refreshToken||d.idToken, expiry, email);
@@ -465,7 +490,10 @@
     if(a) a.remove();
   }
   function _arrancar(){
-    Promise.resolve().then(function(){ return window.AuthModule.init(); })
+    var guardado = '';
+    try{ guardado = localStorage.getItem(EMAIL_KEY) || ''; }catch(e){}
+    Promise.resolve(guardado && _haySesionGuardada() ? _correoPermitido(guardado) : true).then(function(ok){ if(!ok) _clearSession(true); })
+      .then(function(){ return window.AuthModule.init(); })
       .catch(function(){}).then(_quitarArranque);
     setTimeout(_quitarArranque, 20000);
   }
