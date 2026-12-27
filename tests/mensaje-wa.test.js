@@ -64,7 +64,10 @@ module.exports = async ({bloque, ok}) => {
     const tk = E.leerReal('panel/shalom/tracking.js');
     ok(/var lbl = env \? '✅ Enviado · ' \+ _haceCuanto\(s\.waEnviado\.t\) : '💬 WhatsApp';/.test(tk) && /_btnWA\(s\)\+/.test(tk), 'botón 💬 WhatsApp en el bloque de Shalom, que pasa a «✅ Enviado»');
     const pd = E.leerReal('panel/pedidos/pedido-docs.js');
-    ok(/MENSAJE SUGERIDO/.test(pd) && /if\(msg\)\{ s\.waEnviado=\{st:s\.status,t:Date\.now\(\)\};/.test(pd), 'el 💬 de la tarjeta también ofrece el sugerido y marca enviado');
+    ok(!/MENSAJE SUGERIDO/.test(pd) && /if\(!gChk&&!tChk&&!eChk&&!hasMsg\)\{\n    window\.waOpen\(s\.phone\);\n    return;\n  \}/.test(pd), 'el 💬 de la tarjeta abre WhatsApp directo como antes (sin mensaje guardado en Configuración)');
+    ok(/if\(msg\)\{ s\.waEnviado=\{st:s\.status,t:Date\.now\(\)\};/.test(pd), 'con mensaje A/B de Configuración: sale la ventana de antes y marca enviado');
+    const li = E.leerReal('panel/pantalla/lista.js');
+    ok(/\(!tracking&&window\.Tracking&&Tracking\.btnWA\)\?`<div class="card-wa">\$\{Tracking\.btnWA\(s\)\}<\/div>`/.test(li) && /Tracking\.btnWA = _btnWA;/.test(tk), 'los otros couriers tienen el botón «💬 WhatsApp» con texto, igual al de Shalom');
   }
 
   bloque('WhatsApp en la PC: copiar o abrir');
