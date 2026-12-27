@@ -39,6 +39,7 @@ const avisosEstado = require("./avisosEstado");
 const agenciasCerca = require("./agenciasCerca");
 const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
+const tiendaChat = require("./tiendaChat");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -321,6 +322,8 @@ exports.formApi = onRequest(
         else if (action === "client") await handleClient(req, res);
         else if (action === "reniec") await handleReniec(req, res);
         else if (action === "agencias") await handleAgencias(req, res);
+        else if (action === "tchat") await handleTiendaChat(req, res);
+        else if (action === "tleer") await handleTiendaLeer(req, res);
         else {
           res.status(400).json(
               {status: "error", error: "Acción desconocida"});
@@ -1029,6 +1032,8 @@ const RATE_LIMITS = {
   formApi_review: {windowMs: 60000, max: 5, memoria: true},
   formApi_claim: {windowMs: 60000, max: 3, memoria: true},
   formApi_evento: {windowMs: 60000, max: 20, memoria: true},
+  formApi_tchat: {windowMs: 60000, max: 8, memoria: true},
+  formApi_tleer: {windowMs: 60000, max: 40, memoria: true},
   formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
@@ -1213,6 +1218,68 @@ async function handleEvento(req, res) {
   }
   await _anotar(tipo, order, {x: titulo});
   res.status(204).send("");
+}
+
+const TCHAT_COL = "panel/tiendaChats/items";
+const _tchatMemo = new Map();
+
+async function handleTiendaChat(req, res) {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    res.status(405).json({status: "error"});
+    return;
+  }
+  const body = _cuerpoJson(req);
+  const id = body.id;
+  if (!tiendaChat.idValido(id) || !tiendaChat.texto(body.texto)) {
+    res.status(400).json({status: "error"});
+    return;
+  }
+  if (!(await checkRateLimit("formApi_tchat", req))) {
+    res.status(429).json({status: "rate_limited"});
+    return;
+  }
+  const chatRef = db.doc(TCHAT_COL + "/" + id);
+  const r = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(chatRef);
+    const x = tiendaChat.agregar(snap.exists ? snap.data() : null, "c",
+        body.texto, Date.now(), {apodo: body.apodo, producto: body.producto});
+    if (x.ok) tx.set(chatRef, x.doc, {merge: true});
+    return x;
+  });
+  if (!r.ok) {
+    res.status(r.motivo === "vacio" ? 400 : 429).json({status: r.motivo});
+    return;
+  }
+  _tchatMemo.delete(id);
+  if (r.avisar) {
+    await _anotar("chat", {id: id, name: r.doc.apodo},
+        {s: r.msg.t.slice(0, 80)});
+  }
+  res.status(200).json({status: "ok", ts: r.msg.ts});
+}
+
+async function handleTiendaLeer(req, res) {
+  res.set("Cache-Control", "no-store");
+  const id = _texto(req.query.id);
+  if (!tiendaChat.idValido(id)) {
+    res.status(400).json({status: "error"});
+    return;
+  }
+  if (!(await checkRateLimit("formApi_tleer", req))) {
+    res.status(429).json({status: "rate_limited"});
+    return;
+  }
+  const ahora = Date.now();
+  let memo = _tchatMemo.get(id);
+  if (!memo || ahora - memo.t > 4000) {
+    const snap = await db.doc(TCHAT_COL + "/" + id).get();
+    memo = {t: ahora, d: snap.exists ? snap.data() : null};
+    if (_tchatMemo.size > 500) _tchatMemo.clear();
+    _tchatMemo.set(id, memo);
+  }
+  res.status(200).json({status: "ok",
+    m: tiendaChat.desde(memo.d, req.query.desde)});
 }
 
 const AVISOS_COL = "panel/avisos/items";

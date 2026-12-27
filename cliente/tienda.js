@@ -147,6 +147,24 @@
     });
     return _cargaRec;
   }
+  var ASESOR = 'cliente/tienda-asesor.js?v=1';
+  var _cargaAs = null;
+  function cargarAsesor(){
+    if(global.Asesor) return Promise.resolve(global.Asesor);
+    if(_cargaAs) return _cargaAs;
+    _cargaAs = new Promise(function(ok, mal){
+      var s = global.document.createElement('script');
+      s.src = ASESOR; s.async = true;
+      s.onload = function(){ global.Asesor ? ok(global.Asesor) : mal(new Error('asesor')); };
+      s.onerror = function(){ _cargaAs = null; mal(new Error('asesor')); };
+      global.document.head.appendChild(s);
+    });
+    return _cargaAs;
+  }
+  function abrirAsesor(prod){
+    if(!_c) return;
+    cargarAsesor().then(function(A){ A.abrir(prod || null); }, function(){ global.open(linkWA(_c.tel, prod ? 'Hola, tengo una consulta sobre ' + prod.n + ' (' + prod.c + ')' : 'Hola, tengo una consulta'), '_blank', 'noopener'); });
+  }
   function entrarTienda(){ cargarRecorrido().then(function(R){ R.entrada(); }, function(){ toast('No se pudo abrir la tienda. Revisa tu conexión.'); }); }
   function debeEntrar(ruta){
     if(ruta.p || !_c || !_c.p.length) return false;
@@ -253,12 +271,13 @@
     if(b.hasAttribute('data-compartir')) return _compartir();
     if(b.hasAttribute('data-cant')){ _v.cant = Math.max(1, Math.min(999, _v.cant + Number(b.getAttribute('data-cant')))); var o = $('tdCant'); if(o) o.textContent = _v.cant; return; }
     if(b.hasAttribute('data-agregar') && _v.prod){ _v.carrito = agregar(_v.carrito, _v.prod.c, _v.cant); _guardarCarrito(); toast('Agregado: ' + _v.cant + ' × ' + _v.prod.c); return; }
-    if(b.hasAttribute('data-preguntar') && _v.prod){ global.open(linkWA(_c.tel, 'Hola, tengo una consulta sobre ' + _v.prod.n + ' (' + _v.prod.c + ')'), '_blank', 'noopener'); return; }
+    if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
     if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre)), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
     if(b.id === 'tdEntrarBtn') return entrarTienda();
+    if(b.id === 'tdAsesorBtn') return abrirAsesor(null);
     if(b.id === 'tdBuscarBtn'){ var bx = $('tdBusca'); bx.hidden = !bx.hidden; if(!bx.hidden) $('tdQ').focus(); return; }
   }
 
@@ -304,7 +323,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, toast: toast, urlCatalogo: urlCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, toast: toast, urlCatalogo: urlCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

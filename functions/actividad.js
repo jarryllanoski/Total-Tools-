@@ -21,6 +21,7 @@
       unaVez: true},
     sorteo: {ico: "🎉", txt: "entró al sorteo", grupo: "promos",
       unaVez: true},
+    chat: {ico: "💬", txt: "pregunta en la tienda", grupo: "tienda"},
   };
   const DOCS = {boleta: "boleta", paquete: "foto del paquete",
     guia: "guía de envío"};
@@ -92,6 +93,7 @@
   function texto(ev) {
     const d = TIPOS[ev && ev.t];
     if (!d) return "";
+    if (ev.t === "chat") return (ev.n || "Cliente") + " " + d.txt;
     const quien = (ev.n || "Cliente") + " (#" + (ev.c || "") + ")";
     if (ev.t === "doc") {
       return quien + " " + d.txt + " " + (DOCS[ev.x] || "documento");
@@ -111,7 +113,7 @@
 
   function urgente(ev) {
     if (!ev) return false;
-    if (ev.t === "reclamo") return true;
+    if (ev.t === "reclamo" || ev.t === "chat") return true;
     return ev.t === "resena" && (parseInt(ev.x, 10) || 0) <= 3;
   }
 

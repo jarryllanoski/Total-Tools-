@@ -208,7 +208,7 @@
     cosas.forEach(function(c){
       if(c.yo){ var pp = iso(_r.yo.x + 0.5, _r.yo.y + 0.5); dibujarPersonaje(cx, _r.look, pp.x, pp.y, 1, t, _r.yo.dir, !!_r.ruta.length); _etiqueta(cx, pp.x, pp.y - 64, _r.apodo || 'Tú', true); return; }
       if(c.otro){ var po = iso(c.otro.x + 0.5, c.otro.y + 0.5); dibujarPersonaje(cx, c.otro.look, po.x, po.y, 1, t, c.otro.dir || 1, !!c.otro.andando); _etiqueta(cx, po.x, po.y - 64, c.otro.apodo, false); if(c.otro.msg) _burbuja(cx, po.x, po.y - 82, c.otro.msg); return; }
-      if(c.npc){ var pn = iso(c.npc.x + 0.5, c.npc.y + 0.5); if(global.Recorrido.dibujarNpc) global.Recorrido.dibujarNpc(cx, c.npc, pn, t); return; }
+      if(c.npc){ dibujarNpc(cx, c.npc, iso(c.npc.x + 0.5, c.npc.y + 0.5), t); return; }
       dibujarObjeto(cx, c.o, t);
     });
   }
@@ -270,7 +270,55 @@
     }
   }
 
+  function moverNpc(dt){
+    var n = _r.npc;
+    if(!n || !n.ruta.length){ if(n) n.anim = false; return; }
+    n.anim = true;
+    var s = n.ruta[0], dx = s.x - n.x, dy = s.y - n.y, dist = Math.sqrt(dx * dx + dy * dy), paso = VEL * 1.1 * dt;
+    if(_reducido()){ var fin = n.ruta[n.ruta.length - 1]; n.x = fin.x; n.y = fin.y; n.ruta = []; return; }
+    if(dist <= paso){ n.x = s.x; n.y = s.y; n.ruta.shift(); } else { n.x += dx / dist * paso; n.y += dy / dist * paso; }
+    if(dx - dy > 0.01) n.dir = 1; else if(dx - dy < -0.01) n.dir = -1;
+  }
+
+  function guiar(codigo){
+    if(!_r) return false;
+    var o = dondeEsta(_r.mapa, codigo);
+    if(!o) return false;
+    var n = _r.npc, desde = {x: Math.round(n.x), y: Math.round(n.y)};
+    var a = junto(_r.mapa, o.x, o.y, desde);
+    if(!a) return false;
+    _r.mapa.celdas[a.y][a.x] = 2;
+    var b = junto(_r.mapa, o.x, o.y, _r.yo) || junto(_r.mapa, a.x, a.y, _r.yo);
+    _r.mapa.celdas[a.y][a.x] = 0;
+    var rn = camino(_r.mapa, desde, a);
+    if(rn) n.ruta = rn;
+    n.msg = '¡Sígueme!';
+    _r.foco = codigo;
+    var ok = b ? irA(b.x, b.y, function(){
+      n.msg = 'Aquí está';
+      setTimeout(function(){ global.Tienda.abrirProducto(codigo, true); }, _reducido() ? 0 : 300);
+      setTimeout(function(){ if(!_r || !_r.npc) return; _r.npc.msg = ''; var vuelta = camino(_r.mapa, {x: Math.round(_r.npc.x), y: Math.round(_r.npc.y)}, _r.npc.casa); if(vuelta) _r.npc.ruta = vuelta; pedirCuadro(); }, 4000);
+    }) : false;
+    pedirCuadro();
+    return ok || !!rn;
+  }
+
+  var _toby = null;
+  function dibujarNpc(cx, n, p, t){
+    if(!_toby){ _toby = new global.Image(); _toby.onload = pedirCuadro; _toby.src = 'narrador/toby.webp?v=1'; }
+    cx.fillStyle = color('arte-sombra'); cx.beginPath(); cx.ellipse(p.x, p.y, 14, 6, 0, 0, Math.PI * 2); cx.fill();
+    var bob = n.anim ? Math.abs(Math.sin(t * 9)) * 3 : 0;
+    if(_toby.complete && _toby.naturalWidth){
+      var h = 64, w = h * _toby.naturalWidth / _toby.naturalHeight;
+      cx.save(); cx.translate(p.x, p.y - bob); if(n.dir < 0) cx.scale(-1, 1); cx.drawImage(_toby, -w / 2, -h, w, h); cx.restore();
+    } else dibujarPersonaje(cx, {piel: 'piel2', ropa: 'teal', gorro: 'polo'}, p.x, p.y, 1, t, n.dir, n.anim);
+    _etiqueta(cx, p.x, p.y - 74, 'Toby · asesor', true);
+    if(n.msg) _burbuja(cx, p.x, p.y - 90, n.msg);
+    _r.hits.push({x: p.x - 24, y: p.y - 70, w: 48, h: 72, npc: true});
+  }
+
   function mover(dt){
+    moverNpc(dt);
     var yo = _r.yo;
     if(!_r.ruta.length) return;
     var s = _r.ruta[0], dx = s.x - yo.x, dy = s.y - yo.y, dist = Math.sqrt(dx * dx + dy * dy);
@@ -323,6 +371,7 @@
     for(var i = _r.hits.length - 1; i >= 0; i--){
       var h = _r.hits[i];
       if(p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h){
+        if(h.npc){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
         if(h.p) return irAProducto(h.p.c);
         if(h.caja){ var j = junto(_r.mapa, h.o.x, h.o.y, _r.yo); return irA(j.x, j.y, function(){ if(global.Tienda.abrirCarrito) global.Tienda.abrirCarrito(); }); }
         if(h.gondola) return irAGondola(h.gondola.cat);
@@ -355,7 +404,7 @@
     if(!cont){ cont = global.document.createElement('div'); cont.id = 'rcTienda'; cont.className = 'rc-tienda'; global.document.body.appendChild(cont); }
     cont.innerHTML = '<canvas id="rcLienzo" class="rc-lienzo" role="img" aria-label="Tienda: toca un producto para ir hasta él"></canvas>' +
       '<div class="rc-hud"><button type="button" class="rc-b" data-salir aria-label="Ver como catálogo" title="Ver como catálogo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>' +
-      '<button type="button" class="rc-b rc-largo" data-pasillos aria-expanded="false">Pasillos</button><span class="rc-esp"></span>' +
+      '<button type="button" class="rc-b rc-largo" data-pasillos aria-expanded="false">Pasillos</button><button type="button" class="rc-b rc-largo" data-asesor>Preguntar</button><span class="rc-esp"></span>' +
       '<button type="button" class="rc-b" data-zoom="1" aria-label="Acercar" title="Acercar">+</button><button type="button" class="rc-b" data-zoom="-1" aria-label="Alejar" title="Alejar">−</button>' +
       '<button type="button" class="rc-b" data-carrito aria-label="Carrito" title="Carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11.2L21 7H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg></button></div>' +
       '<div id="rcPas" class="rc-pas-c" hidden></div><div id="rcExtra"></div>';
@@ -364,6 +413,7 @@
     var mapa = armarMapa(d.cats, d.p);
     _r = {cv: $('rcLienzo'), cx: null, mapa: mapa, yo: {x: mapa.inicio.x, y: mapa.inicio.y, dir: -1}, ruta: [], cam: {x: 0, y: 0}, zoom: 1, dpr: 1, look: look, apodo: apodo, nombre: d.nombre, hits: [], foco: '', otros: [], cuadro: 0, ult: 0};
     _r.cx = _r.cv.getContext('2d');
+    _r.npc = {x: mapa.asesor.x, y: mapa.asesor.y, casa: {x: mapa.asesor.x, y: mapa.asesor.y}, dir: 1, ruta: [], anim: false};
     var p0 = iso(mapa.inicio.x + 0.5, mapa.inicio.y + 0.5);
     _ajustar();
     _r.cam = {x: p0.x * _r.zoom - global.innerWidth / 2, y: p0.y * _r.zoom - global.innerHeight * 0.55};
@@ -402,6 +452,7 @@
     var b = e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-salir')) return salir();
     if(b.hasAttribute('data-carrito')){ if(global.Tienda.abrirCarrito) global.Tienda.abrirCarrito(); return; }
+    if(b.hasAttribute('data-asesor')){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
     if(b.hasAttribute('data-zoom')) return zoom(Number(b.getAttribute('data-zoom')));
     if(b.hasAttribute('data-pasillos')){ var p = $('rcPas'); p.innerHTML = pasillosHtml(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); return; }
     if(b.hasAttribute('data-pasillo')){ $('rcPas').hidden = true; irAGondola(b.getAttribute('data-pasillo')); return; }
@@ -460,5 +511,5 @@
   function limpiarApodo(t){ return String(t || '').replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16); }
 
   global.Recorrido = {armarMapa: armarMapa, camino: camino, junto: junto, libre: libre, dondeEsta: dondeEsta, iso: iso, desdeIso: desdeIso, limpiarApodo: limpiarApodo, bajoGama: bajoGama, PERSONAJES: PERSONAJES,
-    entrada: entrada, montar: montar, salir: salir, irAProducto: irAProducto, irAGondola: irAGondola, irA: irA, dibujarPersonaje: dibujarPersonaje, estado: function(){ return _r; }, pedirCuadro: pedirCuadro};
+    entrada: entrada, montar: montar, salir: salir, irAProducto: irAProducto, irAGondola: irAGondola, guiar: guiar, irA: irA, dibujarPersonaje: dibujarPersonaje, estado: function(){ return _r; }, pedirCuadro: pedirCuadro};
 })(window);
