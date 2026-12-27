@@ -140,9 +140,13 @@ module.exports = async ({bloque, ok}) => {
         ok(/s\.src = 'panel\/pantalla\/ayuda\.js\?v=' \+ VERSION;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda la carga su puerta, con versión');
         return;
       }
+      if (n === 'toby-flota') {
+        ok(/sc\.src = 'panel\/pantalla\/toby-flota\.js\?v=\d+';/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'Toby flotante lo carga la puerta de Ayuda, con versión, después de abrir');
+        return;
+      }
       ok(new RegExp("'" + n + "': \\d+").test(sh), n + ' está en la lista de Shalom.modulo, con versión');
     });
-    ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config', 'seguridad': 'config', 'inventario': 'config'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
+    ok(/s\.src = 'panel\/' \+ \(CARPETA\[nombre\] \|\| 'shalom'\) \+ '\/' \+ nombre \+ '\.js\?v=' \+ v;/.test(sh) && /var CARPETA = \{'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config', 'seguridad': 'config', 'inventario': 'config', 'guias': 'config'\};/.test(sh) && /if \(!v\) return Promise\.reject/.test(sh),
        'Shalom.modulo solo carga nombres de su lista, del mismo sitio');
   }
 

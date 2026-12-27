@@ -60,6 +60,25 @@
       tips: ['En PC es más rápido subir archivos grandes.']
     },
 
+    guias: {
+      titulo: 'Guías, casos y plantillas · Toby',
+      icono: '📕',
+      actualizado: '2026-12-27',
+      toby: 'Tócame cuando tengas una duda: te digo los pasos y te copio el mensaje para el cliente.',
+      pasos: [
+        'En <b>Recursos</b>, toca <b>📕 Guías, casos y plantillas</b>: procesos del equipo, qué hacer en cada caso y mensajes listos.',
+        'Cada guía se ve como una ficha (pasos, opciones de colores, registro). <b>🖼️ Descargar como imagen</b> para mandarla por WhatsApp o imprimirla; o <b>📋 Copiar como texto</b>.',
+        'En las <b>plantillas</b>, elige un pedido y los datos se llenan solos ({nombre}, {link}, {orden}, {clave}…). Luego <b>📋 Copiar mensaje</b>.',
+        '<b>✏️ Editar</b> cambia cualquier guía o plantilla (lo ve todo el equipo). Las originales se pueden restaurar.',
+        '<b>Toby</b> (abajo a la derecha) responde preguntas escritas como hablas: «cliente dice que no llegó», «cómo saco el ticket». Se arrastra a otro lado y se minimiza.',
+        'Lo que Toby no sabe queda en <b>❓ Sin respuesta</b> dentro de Guías: créale una guía y la próxima vez responde.'
+      ],
+      faq: [
+        {q:'¿Toby usa inteligencia artificial?', a:'No. Busca en tus guías, plantillas y en la Ayuda: nunca inventa y funciona sin internet.'},
+        {q:'¿Cómo escribo una guía?', a:'Con líneas simples: # Título, ## Subtítulo, > Sección, 1. Paso | detalle, [verde] Opción | punto; punto, - Registro | detalle, ! Aviso. Mientras escribes ves cómo queda.'}
+      ]
+    },
+
     inventario: {
       titulo: 'Inventario',
       icono: '📋',
@@ -572,6 +591,7 @@
   };
 
   Ayuda.modulos = function(){ return Object.keys(DOCS); };
+  Ayuda.docs = function(){ return DOCS; };
 
   (window._ayudaCola || []).forEach(function(x){ Ayuda.register(x[0], x[1]); });
   window._ayudaCola = [];

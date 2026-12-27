@@ -20,3 +20,4 @@
 --t1:#f6fbfb;--t2:#ecf7f7;--t3:#d9f0f0;--t4:#c4e7e7;--t5:#addcdc;--t6:#8fcfd0;--t7:#66bdbf;--t8:#2ea4a7;--t9:#02787c;--t10:#036b6e;--t11:#02686b;--t12:#0b3536;
 --r1:#fffafa;--r2:#fff1f0;--r3:#ffe2e0;--r4:#ffcfcb;--r5:#ffbab5;--r6:#ffa19b;--r7:#ff7d75;--r8:#fa4a42;--r9:#f70303;--r10:#de0000;--r11:#c20000;--r12:#4a0b0b;
 --sombra:0 1px 2px rgba(16,24,28,.06),0 6px 18px rgba(16,24,28,.07);--peligro-fuerte:var(--r11)}}
+:root{--ficha-verde:#2e9e5b;--ficha-amarillo:#e0a100;--ficha-azul:#2f7fd1;--ficha-rojo:#e5484d;--ficha-morado:#8e6bd1;--ficha-teal:#02787c}

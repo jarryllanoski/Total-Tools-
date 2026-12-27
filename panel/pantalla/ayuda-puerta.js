@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   if(window.Ayuda) return;
-  var VERSION = 28;
+  var VERSION = 30;
   var cola = [];
   var cargando = null;
   window._ayudaCola = cola;
@@ -25,4 +25,13 @@
     cargar: cargar
   };
   window.Ayuda = puerta;
+
+  function tobyFlota(){
+    var sc = document.createElement('script');
+    sc.src = 'panel/pantalla/toby-flota.js?v=1';
+    document.head.appendChild(sc);
+  }
+  if(typeof setTimeout === 'function' && typeof document !== 'undefined' && document.addEventListener){
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(tobyFlota, 1500); }); else setTimeout(tobyFlota, 1500);
+  }
 })();

@@ -45,3 +45,14 @@
 `gcloud services enable vision.googleapis.com --project total-tools-24ce8`
 (o en la consola de Google Cloud → APIs → Cloud Vision API → Habilitar). Usa la
 cuenta de servicio de las Functions; no hay claves en el código.
+
+## Guías, plantillas y Toby (`panel/config/guias.js`, módulo `guias`)
+Contenido base en el código (`BASE`); lo editado o nuevo se guarda en
+`panel/guias.l` (JSON) y gana sobre la base (borrar una base la marca
+`borrado`). Formato de ficha: `#`, `##`, `>`, `1. t | d`, `[color] t | a; b`,
+`- t | d`, `!`, `@plantilla:id`. Colores fijos `--ficha-*` en `tema.css`.
+Imagen: SVG con `foreignObject` → canvas → PNG. Toby busca sin IA en guías,
+plantillas y `Ayuda.docs()` con sinónimos y tolerancia a tipeo; cuenta usos en
+`panel/toby.c` y guarda preguntas sin respuesta en `panel/toby.s`. El botón
+flotante (`panel/pantalla/toby-flota.js`) lo carga `ayuda-puerta.js` 1,5 s
+después de abrir.
