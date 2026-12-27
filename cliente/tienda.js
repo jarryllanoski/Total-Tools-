@@ -133,6 +133,29 @@
     _obs.observe(b);
   }
 
+  var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
+  var _cargaRec = null;
+  function cargarRecorrido(){
+    if(global.Recorrido) return Promise.resolve(global.Recorrido);
+    if(_cargaRec) return _cargaRec;
+    _cargaRec = new Promise(function(ok, mal){
+      var s = global.document.createElement('script');
+      s.src = RECORRIDO; s.async = true;
+      s.onload = function(){ global.Recorrido ? ok(global.Recorrido) : mal(new Error('recorrido')); };
+      s.onerror = function(){ _cargaRec = null; mal(new Error('recorrido')); };
+      global.document.head.appendChild(s);
+    });
+    return _cargaRec;
+  }
+  function entrarTienda(){ cargarRecorrido().then(function(R){ R.entrada(); }, function(){ toast('No se pudo abrir la tienda. Revisa tu conexión.'); }); }
+  function debeEntrar(ruta){
+    if(ruta.p || !_c || !_c.p.length) return false;
+    if(_ls('td_modo') === 'catalogo') return false;
+    var n = global.navigator || {};
+    if((n.deviceMemory && n.deviceMemory <= 2) || (n.connection && n.connection.saveData)) return false;
+    return true;
+  }
+
   function _pintarCuenta(){
     var b = $('tdCuenta'); if(!b) return;
     var n = _v.carrito.reduce(function(a, x){ return a + x.n; }, 0);
@@ -235,6 +258,7 @@
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
     if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre)), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
+    if(b.id === 'tdEntrarBtn') return entrarTienda();
     if(b.id === 'tdBuscarBtn'){ var bx = $('tdBusca'); bx.hidden = !bx.hidden; if(!bx.hidden) $('tdQ').focus(); return; }
   }
 
@@ -276,10 +300,11 @@
     pintarCats();
     pintarGrilla();
     if(r.p) abrirProducto(r.p, false);
+    else if(debeEntrar(r)) entrarTienda();
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, urlCatalogo: urlCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, toast: toast, urlCatalogo: urlCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

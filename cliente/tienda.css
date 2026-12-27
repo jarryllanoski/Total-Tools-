@@ -112,3 +112,40 @@ body.td{margin:0;background:var(--blanco);color:var(--texto);font-family:system-
 .td-solo-pc{display:none}
 @media (min-width:1000px){.td-solo-pc{display:block}}
 @media (hover:none){.td-etq{opacity:.85;transform:none}.td-img{padding:10% 10% 16%}}
+.rc-tienda{position:fixed;inset:0;z-index:28;background:var(--g1);touch-action:none}
+.rc-lienzo{display:block;width:100%;height:100%}
+.rc-hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:10px 12px;pointer-events:none}
+.rc-hud>*{pointer-events:auto}
+.rc-esp{flex:1;pointer-events:none}
+.rc-b{min-width:44px;height:44px;border-radius:99px;border:1px solid var(--g6);background:color-mix(in srgb,var(--blanco) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--texto);font:inherit;font-size:18px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.rc-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rc-largo{padding:0 16px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.rc-pas-c{position:absolute;top:62px;left:12px;z-index:2;max-height:60vh;overflow:auto;background:var(--blanco);border:1px solid var(--g5);border-radius:16px;box-shadow:var(--sombra);animation:td-sube var(--t-medio) var(--curva-entra)}
+.rc-pas{display:grid;min-width:220px}
+.rc-pas button{display:flex;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;border:none;border-bottom:1px solid var(--g3);background:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--texto);text-align:left;align-items:center}
+.rc-pas small{color:var(--texto-3);font-family:ui-monospace,Menlo,Consolas,monospace}
+.rc-puerta{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--g1);overflow:auto;perspective:1200px}
+.rc-hoja{position:fixed;top:0;bottom:0;width:50%;background:linear-gradient(90deg,var(--g4),var(--g3));transition:transform 1s var(--curva);z-index:0}
+.rc-hoja.izq{left:0;border-right:2px solid var(--g6);transform-origin:left center}
+.rc-hoja.der{right:0;border-left:2px solid var(--g6);transform-origin:right center}
+.rc-hoja::after{content:"";position:absolute;top:50%;width:8px;height:70px;margin-top:-35px;border-radius:4px;background:var(--g8)}
+.rc-hoja.izq::after{right:16px}
+.rc-hoja.der::after{left:16px}
+.rc-puerta.abre .rc-hoja.izq{transform:rotateY(80deg)}
+.rc-puerta.abre .rc-hoja.der{transform:rotateY(-80deg)}
+.rc-puerta.abre{background:transparent;pointer-events:none}
+.rc-elige{position:relative;z-index:1;width:min(560px,100%);padding:24px 16px;display:grid;gap:14px;text-align:center;transition:opacity var(--t-lento) var(--curva),transform var(--t-lento) var(--curva)}
+.rc-puerta.abre .rc-elige{opacity:0;transform:scale(1.06)}
+.rc-letrero{justify-self:center;padding:10px 22px;background:var(--t9);color:var(--sobre-accion);font-weight:900;letter-spacing:.2em;text-transform:uppercase;border-radius:6px;box-shadow:0 0 40px color-mix(in srgb,var(--t9) 40%,transparent)}
+.rc-sub{margin:0;color:var(--texto-2);font-size:14px}
+.rc-pjs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:560px){.rc-pjs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.rc-pj{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:14px;border:2px solid var(--g4);background:var(--blanco);cursor:pointer;font:inherit;color:var(--texto)}
+.rc-pj img{width:60px;height:70px}
+.rc-pj span{font-size:11px;font-weight:700}
+.rc-pj[aria-checked="true"]{border-color:var(--accion);background:var(--blanco);box-shadow:0 6px 18px color-mix(in srgb,var(--t9) 25%,transparent)}
+.rc-apodo{display:grid;gap:4px;font-size:12px;color:var(--texto-2);text-align:left}
+.rc-apodo input{min-height:44px;border-radius:12px;border:1px solid var(--g6);padding:0 12px;font:inherit;font-size:16px;background:var(--blanco);color:var(--texto)}
+.rc-solo{border:none;background:none;font:inherit;font-size:13px;color:var(--texto-2);text-decoration:underline;cursor:pointer;min-height:40px}
+body.rc-dentro{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.rc-hoja{transition:none}}
