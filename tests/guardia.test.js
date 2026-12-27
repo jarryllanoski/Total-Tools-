@@ -42,7 +42,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const idx = E.leer('functions/index.js');
     ok(/const action = _texto\(req\.query\.action\);\n      if \(await _cerradoPublico\(req, res\)\) return;\n      if \(!guardia\.cuerpoOk/.test(idx), 'formApi: primero el interruptor y el tamaño, antes de cualquier acción');
-    ok((idx.match(/if \(await _cerradoPublico\(req, res\)\) return;/g) || []).length === 3, 'también en agenciasOlva y olvaListar');
+    ok((idx.match(/if \(await _cerradoPublico\(req, res\)\) return;/g) || []).length === 4, 'también en agenciasOlva, olvaListar y la tienda en vivo');
     ok(/if \(!\(await checkRateLimit\("olvaListar", req\)\)\)/.test(idx) && /Date\.now\(\) - _olvaMemo\.t > 6 \* 3600 \* 1000/.test(idx) && /if \(!_olvaMemo\.enCurso\)/.test(idx),
        '⚠️ olvaListar: freno por IP y listado guardado 6 horas (un ataque ya no llega a Olva)');
     ok(/const max = guardia\.limite\(cfg\.max, modoSeguridad\.ultimo\(\)\.modo\);/.test(idx) && /return !cfg\.cerrado;/.test(idx), 'los límites bajan en modo ataque; el DNI frena si la base falla');

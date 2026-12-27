@@ -40,6 +40,7 @@ const agenciasCerca = require("./agenciasCerca");
 const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
 const tiendaChat = require("./tiendaChat");
+const tiendaSala = require("./tiendaSala");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -1034,6 +1035,7 @@ const RATE_LIMITS = {
   formApi_evento: {windowMs: 60000, max: 20, memoria: true},
   formApi_tchat: {windowMs: 60000, max: 8, memoria: true},
   formApi_tleer: {windowMs: 60000, max: 40, memoria: true},
+  tiendaSala: {windowMs: 60000, max: 180, memoria: true},
   formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
@@ -2520,6 +2522,38 @@ exports.catalogoFotos = onRequest({
     console.error("catalogoFotos:", e && e.message);
     res.status(200).json({ok: false, motivo: "ERROR"});
   }
+});
+
+const _salaEstado = tiendaSala.crear();
+
+exports.tiendaSala = onRequest({
+  region: "us-central1",
+  maxInstances: 1,
+  concurrency: 500,
+  memory: "256MiB",
+  timeoutSeconds: 10,
+}, async (req, res) => {
+  setCORS(req, res);
+  res.set("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ok: false});
+    return;
+  }
+  if (await _cerradoPublico(req, res)) return;
+  if ((req.rawBody ? req.rawBody.length : 0) > 2048) {
+    res.status(413).json({ok: false});
+    return;
+  }
+  if (!(await checkRateLimit("tiendaSala", req))) {
+    res.status(429).json({ok: false, motivo: "rate_limited"});
+    return;
+  }
+  const r = tiendaSala.latido(_salaEstado, _cuerpoJson(req), Date.now());
+  res.status(r.ok ? 200 : 400).json(r);
 });
 
 exports.shalomPuerta = onRequest(

@@ -12,6 +12,17 @@
     {id: 'soldador', n: 'Soldador', piel: 'piel2', ropa: 'gris', gorro: 'careta'}
   ];
 
+  function lookDe(id){ return PERSONAJES.filter(function(p){ return p.id === id; })[0] || PERSONAJES[0]; }
+
+  var SALA = 'cliente/tienda-sala.js?v=1';
+  function cargarSala(){
+    if(global.Sala){ global.Sala.iniciar(); return; }
+    var s = global.document.createElement('script');
+    s.src = SALA; s.async = true;
+    s.onload = function(){ if(global.Sala && _r) global.Sala.iniciar(); };
+    global.document.head.appendChild(s);
+  }
+
   function armarMapa(cats, productos){
     var lista = (cats || []).filter(function(c){ return (productos || []).some(function(p){ return p.k === c.id; }); });
     var filas = Math.max(1, Math.ceil(lista.length / 2));
@@ -179,7 +190,7 @@
     cx.fillRect(0, 0, w, h);
     cx.setTransform(dpr * z, 0, 0, dpr * z, -_r.cam.x * dpr, -_r.cam.y * dpr);
     dibujarEscena(cx, t);
-    var sigue = _r.ruta.length || Math.abs(objX - _r.cam.x) > 0.5 || Math.abs(objY - _r.cam.y) > 0.5 || (_r.otros && _r.otros.length) || (_r.npc && _r.npc.anim);
+    var sigue = _r.ruta.length || Math.abs(objX - _r.cam.x) > 0.5 || Math.abs(objY - _r.cam.y) > 0.5 || (_r.otros || []).some(function(o){ return o.andando || o.msg || Math.abs(o.tx - o.x) + Math.abs(o.ty - o.y) > 0.01; }) || (_r.npc && (_r.npc.anim || _r.npc.msg)) || _r.miMsg;
     if(sigue && !global.document.hidden) pedirCuadro();
   }
 
@@ -206,8 +217,8 @@
     cosas.sort(function(p, q){ return p.k - q.k; });
     _r.hits = [];
     cosas.forEach(function(c){
-      if(c.yo){ var pp = iso(_r.yo.x + 0.5, _r.yo.y + 0.5); dibujarPersonaje(cx, _r.look, pp.x, pp.y, 1, t, _r.yo.dir, !!_r.ruta.length); _etiqueta(cx, pp.x, pp.y - 64, _r.apodo || 'Tú', true); return; }
-      if(c.otro){ var po = iso(c.otro.x + 0.5, c.otro.y + 0.5); dibujarPersonaje(cx, c.otro.look, po.x, po.y, 1, t, c.otro.dir || 1, !!c.otro.andando); _etiqueta(cx, po.x, po.y - 64, c.otro.apodo, false); if(c.otro.msg) _burbuja(cx, po.x, po.y - 82, c.otro.msg); return; }
+      if(c.yo){ var pp = iso(_r.yo.x + 0.5, _r.yo.y + 0.5); dibujarPersonaje(cx, _r.look, pp.x, pp.y, 1, t, _r.yo.dir, !!_r.ruta.length); _etiqueta(cx, pp.x, pp.y - 64, _r.apodo || 'Tú', true); if(_r.miMsg) _burbuja(cx, pp.x, pp.y - 82, _r.miMsg); return; }
+      if(c.otro){ var po = iso(c.otro.x + 0.5, c.otro.y + 0.5); dibujarPersonaje(cx, lookDe(c.otro.look), po.x, po.y, 1, t, c.otro.dir || 1, !!c.otro.andando); _etiqueta(cx, po.x, po.y - 64, c.otro.apodo, false); if(c.otro.msg) _burbuja(cx, po.x, po.y - 82, c.otro.msg); return; }
       if(c.npc){ dibujarNpc(cx, c.npc, iso(c.npc.x + 0.5, c.npc.y + 0.5), t); return; }
       dibujarObjeto(cx, c.o, t);
     });
@@ -319,6 +330,7 @@
 
   function mover(dt){
     moverNpc(dt);
+    if(global.Recorrido.alCuadro) global.Recorrido.alCuadro(dt);
     var yo = _r.yo;
     if(!_r.ruta.length) return;
     var s = _r.ruta[0], dx = s.x - yo.x, dy = s.y - yo.y, dist = Math.sqrt(dx * dx + dy * dy);
@@ -431,6 +443,7 @@
     global.document.addEventListener('keydown', _tecla);
     global.document.addEventListener('visibilitychange', pedirCuadro);
     if(global.Recorrido.alMontar) global.Recorrido.alMontar(_r);
+    cargarSala();
     pedirCuadro();
   }
 
@@ -510,6 +523,6 @@
 
   function limpiarApodo(t){ return String(t || '').replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16); }
 
-  global.Recorrido = {armarMapa: armarMapa, camino: camino, junto: junto, libre: libre, dondeEsta: dondeEsta, iso: iso, desdeIso: desdeIso, limpiarApodo: limpiarApodo, bajoGama: bajoGama, PERSONAJES: PERSONAJES,
+  global.Recorrido = {armarMapa: armarMapa, lookDe: lookDe, camino: camino, junto: junto, libre: libre, dondeEsta: dondeEsta, iso: iso, desdeIso: desdeIso, limpiarApodo: limpiarApodo, bajoGama: bajoGama, PERSONAJES: PERSONAJES,
     entrada: entrada, montar: montar, salir: salir, irAProducto: irAProducto, irAGondola: irAGondola, guiar: guiar, irA: irA, dibujarPersonaje: dibujarPersonaje, estado: function(){ return _r; }, pedirCuadro: pedirCuadro};
 })(window);
