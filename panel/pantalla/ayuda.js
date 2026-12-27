@@ -75,7 +75,9 @@
       faq: [
         {q:'¿Abrir el catálogo me cuesta lecturas?', a:'No. Se publica un solo archivo y tus clientes lo leen directo, sin tocar tu base de datos.'},
         {q:'¿Se ve el costo?', a:'Nunca. Solo se publica el precio de venta (y puedes ocultarlo con «Ocultar precios»).'},
-        {q:'¿Cómo me piden?', a:'El cliente arma su carrito y te escribe por WhatsApp con la lista de códigos y cantidades, como tus pedidos de siempre.'}
+        {q:'¿Cómo me piden?', a:'El cliente arma su carrito y te escribe por WhatsApp con la lista de códigos y cantidades, como tus pedidos de siempre.'},
+        {q:'¿Qué es la tienda que se recorre?', a:'El cliente entra por una puerta, elige un personaje y camina entre góndolas (una por categoría). Toby, el asesor, lo lleva caminando al producto que pide y ve a los demás clientes que están dentro.'},
+        {q:'¿Cómo respondo a un cliente que pidió hablar con una persona?', a:'Te llega a la campana de actividad (🔔) como «pregunta en la tienda». Toca «Responder» o entra a 🛒 Catálogo → 💬 Chats. Tu respuesta le aparece en su chat.'}
       ]
     },
 

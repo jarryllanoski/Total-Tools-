@@ -481,3 +481,12 @@ duda: sin `syncV`, sin copia local o marca, más de 12 h, «cambio sin rastro»
 Lógica en `functions/sincro.js`; probado contra el emulador de Firestore
 (`tests/sincro-emulador.test.js`). Pendiente opcional: copia local en
 IndexedDB (2C) y limpiar lápidas viejas.
+
+
+## Catálogo y tienda (27/12/2026)
+- La búsqueda de fotos en safari.com.pe se probó con respuestas simuladas: el
+  entorno de desarrollo no llega a ese sitio. Si Safari cambia su web, el
+  servidor anota «no encontrado» y se puede subir la foto a mano.
+- Las conversaciones de `panel/tiendaChats` no se borran solas todavía.
+- La tienda en vivo usa una sola instancia: si se reinicia, la sala empieza de
+  cero (es a propósito, nada se guarda).

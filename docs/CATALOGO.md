@@ -23,3 +23,25 @@
 al pasar el mouse hay brillo detrás y los demás se apagan. La vista de producto
 tiene botón ⓘ (descripción), fotos y compra fija. El carrito arma un mensaje de
 WhatsApp con el formato `1°.- *CODIGO* ...... N und`.
+
+## Tienda recorrible (`cliente/tienda-recorrido.js`)
+Se carga aparte solo al entrar. Puerta, 6 personajes y apodo (letras y
+números, 16). Plano isométrico armado desde las categorías: una góndola por
+categoría (hasta 12 productos encima), mostrador de destacados y caja. Tocar un
+producto camina con A* hasta el lado y abre la vista del producto. Empieza en
+el catálogo si el usuario lo eligió, con celular modesto o ahorro de datos; con
+«reducir movimiento», llega sin animación.
+
+## Asesor (`cliente/tienda-asesor.js`)
+Toby busca en el catálogo (sinónimos y códigos), sin IA. Envíos, pagos,
+garantías y lo que no encuentra → «Hablar con una persona» o WhatsApp.
+Chat con persona: `panel/tiendaChats/items/<v_id>` (el servidor escribe los
+mensajes del cliente; el panel responde con `appendMissingElements`). Aviso en
+la campana (tipo `chat`, urgente) y bandeja en Catálogo → Chats.
+
+## Tienda en vivo (`cliente/tienda-sala.js` + `functions/tiendaSala.js`)
+Endpoint `tiendaSala` con una sola instancia: presencia y chat de sala en
+memoria (nada en Firestore), salas de 25 por tienda, vence a los 12 s, últimos
+30 mensajes. Bloquea teléfonos, correos, DNI, links y groserías; un mensaje
+cada 3 s; id secreto `p_…` y público de 8 caracteres. Respeta el interruptor
+de Seguridad y el freno por IP.

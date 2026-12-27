@@ -1,0 +1,76 @@
+'use strict';
+const N = require('./_navegador.js');
+const {auditar} = require('./_auditoria.js');
+
+const IMG = 'https://firebasestorage.googleapis.com/v0/b/total-tools-24ce8.firebasestorage.app/o/catalogo%2Fimg%2F';
+const CAT = {v: 1, slug: 'demo', nombre: 'Tienda Demo', aviso: 'Envíos a todo el Perú', tel: '900000000', ts: 1,
+  cats: [{id: 'electricas', n: 'Eléctricas'}, {id: 'medicion', n: 'Medición'}, {id: 'manuales', n: 'Manuales'}],
+  p: [{c: 'DEMO001', n: 'Taladro de prueba', k: 'electricas', p: 100, t: IMG + '1.svg?alt=media', m: IMG + '1.svg?alt=media', d: 'Ficha de prueba', de: 1},
+    {c: 'DEMO002', n: 'Amoladora de prueba', k: 'electricas', p: 90, t: IMG + '2.svg?alt=media', m: IMG + '2.svg?alt=media'},
+    {c: 'DEMO003', n: 'Wincha de prueba', k: 'medicion', p: 20, s: 0},
+    {c: 'DEMO004', n: 'Martillo de prueba', k: 'manuales'}]};
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><rect x="40" y="80" width="120" height="40" fill="gray"/></svg>';
+
+async function abrir(nav, vp, modo) {
+  const p = await nav.pagina({viewport: vp, reloj: false});
+  await p.context().addInitScript((m) => { try { localStorage.setItem('td_modo', m); } catch (e) {} }, modo || 'catalogo');
+  await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? r.fulfill({json: CAT}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
+  await p.context().route(/cloudfunctions\.net/, (r) => r.fulfill({json: {ok: true, otros: [], chat: [], gente: 1, sala: 1, yo: 'x', status: 'ok', m: []}}));
+  return p;
+}
+
+module.exports = async ({bloque, ok}) => {
+  bloque('Tienda pública en un navegador de verdad');
+  const nav = await N.abrir();
+  if (!nav) { ok(true, '(sin Playwright en este entorno: se omite)'); return; }
+  try {
+    const revisar = async (n, p) => {
+      await p.evaluate(() => document.getAnimations().forEach((x) => { try { x.finish(); } catch (e) {} }));
+      const r = await p.evaluate(auditar);
+      ok(r.length === 0 && p.errores.length === 0, n + (r.length ? ' → ' + r.slice(0, 4).map((x) => x.tipo + ' ' + x.donde).join(' | ') : '') + (p.errores.length ? ' · errores: ' + p.errores.join(' | ') : ''));
+    };
+    for (const [nom, vp] of [['celular', {width: 390, height: 844}], ['computadora', {width: 1366, height: 860}]]) {
+      const p = await abrir(nav, vp);
+      await p.goto(nav.base + 'tienda.html?c=demo');
+      await p.waitForSelector('.td-celda');
+      ok((await p.$$('.td-celda')).length === 4 && (await p.textContent('#tdAviso')) === 'Envíos a todo el Perú', nom + ': catálogo con sus productos y aviso');
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), nom + ': sin desplazamiento de lado');
+      await revisar(nom + ': catálogo accesible', p);
+      await p.click('.td-cat[data-cat="medicion"]');
+      ok((await p.$$('.td-celda')).length === 1, nom + ': filtrar por categoría');
+      await p.click('.td-cat[data-cat=""]');
+      await p.click('.td-celda[data-p="DEMO002"]');
+      await p.waitForSelector('.td-compra');
+      ok(/c=demo&p=DEMO002/.test(p.url()), nom + ': cada producto tiene su link');
+      await revisar(nom + ': vista de producto accesible', p);
+      await p.click('[data-agregar]');
+      await p.click('[data-volver]');
+      ok(await p.evaluate(() => document.getElementById('tdProducto').hidden), nom + ': «Volver» regresa al catálogo');
+      await p.click('#tdCarritoBtn');
+      await p.waitForSelector('[data-pedir]');
+      await revisar(nom + ': carrito accesible', p);
+      await p.keyboard.press('Escape');
+      await p.close();
+    }
+    const d = await abrir(nav, {width: 390, height: 844}, 'tienda');
+    await d.goto(nav.base + 'tienda.html?c=demo');
+    await d.waitForSelector('#rcPuerta .rc-pj');
+    await revisar('entrada: elegir personaje accesible', d);
+    await d.click('[data-entrar]');
+    await d.waitForSelector('#rcLienzo');
+    await d.waitForTimeout(300);
+    ok(await d.evaluate(() => !!Recorrido.estado() && Recorrido.estado().mapa.gondolas.length === 3), 'la tienda recorrible arma sus 3 góndolas');
+    await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
+    await d.waitForSelector('.td-compra', {timeout: 8000});
+    ok(await d.evaluate(() => Tienda._v.prod.c === 'DEMO003'), 'caminar hasta un producto abre su vista');
+    await d.click('[data-volver]');
+    await d.click('[data-asesor]');
+    await d.waitForSelector('#asQ');
+    await d.fill('#asQ', 'martillo');
+    await d.press('#asQ', 'Enter');
+    await d.waitForSelector('.as-prod');
+    ok(/Martillo de prueba/.test(await d.textContent('#asMsgs')), 'Toby encuentra el producto');
+    await revisar('chat del asesor accesible', d);
+    await d.close();
+  } finally { await nav.cerrar(); }
+};
