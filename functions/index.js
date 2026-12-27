@@ -38,6 +38,7 @@ const claveRecojo = require("./claveRecojo");
 const avisosEstado = require("./avisosEstado");
 const agenciasCerca = require("./agenciasCerca");
 const registroMasivo = require("./registroMasivo");
+const catalogoFotos = require("./catalogoFotos");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -2389,6 +2390,68 @@ exports.barridoAhora = onRequest({
     console.error("barridoAhora error:", e);
     res.status(200).json({ok: false, motivo: "ERROR_SHALOM",
       detalle: shalomPuerta.sanear(e && e.message)});
+  }
+});
+
+async function _adminDe(req, res) {
+  const bearer = (req.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
+  let tok = null;
+  try {
+    tok = bearer ? await getAuth().verifyIdToken(bearer[1]) : null;
+  } catch (e) {}
+  if (!tok) {
+    res.status(401).json({ok: false, motivo: "SIN_SESION"});
+    return false;
+  }
+  if (!shalomPuerta.esAdminDe(tok, ADMINS)) {
+    res.status(403).json({ok: false, motivo: "SIN_PERMISO"});
+    return false;
+  }
+  return true;
+}
+
+exports.catalogoFotos = onRequest({
+  region: "us-central1",
+  timeoutSeconds: 180,
+  memory: "256MiB",
+  maxInstances: 2,
+}, async (req, res) => {
+  setCORS(req, res);
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ok: false, motivo: "NO_PERMITIDO"});
+    return;
+  }
+  if (!(await _adminDe(req, res))) return;
+  try {
+    const cods = req.body && Array.isArray(req.body.codigos) ?
+      req.body.codigos.slice(0, 200) : [];
+    const fotosDoc = db.doc("panel/catalogoFotos");
+    const snap = await fotosDoc.get();
+    const mapa = (snap.exists && snap.data().m) || {};
+    const bucket = getStorage().bucket();
+    const r = await catalogoFotos.procesar({
+      codigos: cods,
+      mapa: mapa,
+      fetch: (u, o) => fetch(u, o),
+      pausa: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+      guardar: async (ruta, buf, tipo) => {
+        await bucket.file(ruta).save(buf, {resumable: false, metadata: {
+          contentType: tipo, cacheControl: "public, max-age=31536000"}});
+        return "https://firebasestorage.googleapis.com/v0/b/" + bucket.name +
+          "/o/" + encodeURIComponent(ruta) + "?alt=media";
+      },
+    });
+    if (r.n) await fotosDoc.set({m: r.hechos, ts: Date.now()}, {merge: true});
+    res.status(200).json({ok: true, hechos: r.hechos, n: r.n,
+      faltan: catalogoFotos.pendientes(cods, Object.assign({}, mapa, r.hechos),
+          Date.now()).length});
+  } catch (e) {
+    console.error("catalogoFotos:", e && e.message);
+    res.status(200).json({ok: false, motivo: "ERROR"});
   }
 });
 

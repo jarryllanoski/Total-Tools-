@@ -2,7 +2,7 @@
 const {execSync} = require('child_process');
 const E = require('./_entorno.js');
 
-const PAGINAS = ['index.html', 'formulario.html', 'seguimiento.html'];
+const PAGINAS = ['index.html', 'formulario.html', 'seguimiento.html', 'tienda.html'];
 
 function politica(html) {
   const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://www.google.com https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://api.qrserver.com https://img.youtube.com https://drive.google.com https://*.googleusercontent.com https://*.tile.openstreetmap.org https://www.gstatic.com https://www.google.com https://cdnjs.cloudflare.com; connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://us-central1-total-tools-24ce8.cloudfunctions.net https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://firebaseappcheck.googleapis.com https://www.google.com https://accounts.google.com https://nominatim.openstreetmap.org https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://cdnjs.cloudflare.com https://apisale.institucional.pe; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; frame-src https://accounts.google.com https://www.google.com https://recaptcha.google.com; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<link rel="icon" href="marca/icono.svg?v=1" type="image/svg+xml">
+<link rel="icon" href="marca/icono-32.png?v=1" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="marca/apple-touch-icon.png?v=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="white">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Total Tools">
+<meta property="og:title" content="Total Tools · Catálogo">
+<meta property="og:description" content="Herramientas Total: mira el catálogo, elige y pide por WhatsApp.">
+<meta property="og:url" content="https://jarryllanoski.github.io/Total-Tools-/tienda.html">
+<meta property="og:image" content="https://jarryllanoski.github.io/Total-Tools-/marca/compartir.png?v=2">
+<meta property="og:image:secure_url" content="https://jarryllanoski.github.io/Total-Tools-/marca/compartir.png?v=2">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de Total Tools">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Herramientas Total: mira el catálogo, elige y pide por WhatsApp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Total Tools · Catálogo</title>
+<link rel="stylesheet" href="panel/pantalla/tema.css?v=2">
+<link rel="stylesheet" href="cliente/tienda.css?v=1">
+<link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
+</head>
+<body class="td">
+<a class="td-saltar" href="#tdMain">Ir a los productos</a>
+<div id="tdAviso" class="td-aviso" hidden></div>
+<header class="td-cab">
+  <a class="td-marca" id="tdMarca" href="#">Total Tools</a>
+  <div class="td-cab-acc">
+    <button type="button" class="td-ico" id="tdBuscarBtn" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+    <button type="button" class="td-ico" id="tdCarritoBtn" aria-label="Carrito" title="Carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11.2L21 7H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="td-badge" id="tdCuenta" hidden>0</span></button>
+  </div>
+</header>
+<div class="td-busca" id="tdBusca" hidden><input id="tdQ" type="search" placeholder="Busca por nombre o código" aria-label="Buscar producto" autocomplete="off"></div>
+<nav class="td-cats" id="tdCats" aria-label="Categorías"></nav>
+<main id="tdMain" class="td-main"><div class="td-cargando" role="status">Cargando catálogo…</div></main>
+<div id="tdProducto" class="td-prod" hidden></div>
+<div id="tdCarrito" class="td-carrito" role="dialog" aria-modal="true" aria-label="Carrito" hidden></div>
+<div id="tdInfo" class="td-info" role="dialog" aria-modal="true" aria-label="Información del producto" hidden></div>
+<div id="tdEntrada" class="td-entrada" aria-hidden="true"></div>
+<div id="tdToast" class="td-toast" role="status" aria-live="polite"></div>
+<script defer src="cliente/tienda.js?v=1"></script>
+</body>
+</html>
