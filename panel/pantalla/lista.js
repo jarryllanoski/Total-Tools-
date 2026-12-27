@@ -630,9 +630,9 @@ function cardHTML(s){
     ${_resenaCard(s)}
     ${_reclamoCard(s)}
     ${clasico?docs+tracking+driver:tracking+driver+_detalleAbre(s,m1,m2)+addr+nota+docs}
-    ${(!tracking&&window.Tracking&&Tracking.btnWA)?`<div class="card-wa">${Tracking.btnWA(s)}</div>`:''}
     ${msgsH}
     ${clasico?'':_detalleCierra(s,m1,m2)}
+    ${(!tracking&&window.Tracking&&Tracking.btnWA)?`<div class="card-wa">${Tracking.btnWA(s)}</div>`:''}
     <div class="card-actions">
       ${/SHALOM/i.test(s.courier||'')?`<button class="btn-edit btn-foco" onclick="if(window.PedidoFoco)PedidoFoco.abrir('${s.id}','shalom')" aria-label="Shalom de este pedido" title="Shalom: registrar, guía, clave, rótulo, ticket">🚌</button>`:''}
       ${clasico?_estadoClasico(s):_estadoTotal(s)}

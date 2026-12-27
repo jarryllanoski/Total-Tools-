@@ -67,7 +67,7 @@ module.exports = async ({bloque, ok}) => {
     ok(!/MENSAJE SUGERIDO/.test(pd) && /if\(!gChk&&!tChk&&!eChk&&!hasMsg\)\{\n    window\.waOpen\(s\.phone\);\n    return;\n  \}/.test(pd), 'el 💬 de la tarjeta abre WhatsApp directo como antes (sin mensaje guardado en Configuración)');
     ok(/if\(msg\)\{ s\.waEnviado=\{st:s\.status,t:Date\.now\(\)\};/.test(pd), 'con mensaje A/B de Configuración: sale la ventana de antes y marca enviado');
     const li = E.leerReal('panel/pantalla/lista.js');
-    ok(/\(!tracking&&window\.Tracking&&Tracking\.btnWA\)\?`<div class="card-wa">\$\{Tracking\.btnWA\(s\)\}<\/div>`/.test(li) && /Tracking\.btnWA = _btnWA;/.test(tk), 'los otros couriers tienen el botón «💬 WhatsApp» con texto, igual al de Shalom');
+    ok(/\(!tracking&&window\.Tracking&&Tracking\.btnWA\)\?`<div class="card-wa">\$\{Tracking\.btnWA\(s\)\}<\/div>`:''\}\n    <div class="card-actions">/.test(li) && /\.card-wa\{display:flex;justify-content:flex-end/.test(tk) && /Tracking\.btnWA = _btnWA;/.test(tk), 'los otros couriers tienen el botón «💬 WhatsApp» con texto, igual al de Shalom');
   }
 
   bloque('WhatsApp en la PC: copiar o abrir');

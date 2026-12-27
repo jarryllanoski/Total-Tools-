@@ -329,7 +329,7 @@ function _injectCSS() {
   s.textContent = [
     '.trk-block{background:color-mix(in srgb,var(--blue) 5%,transparent);border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);border-radius:10px;padding:11px 12px;margin-top:8px}',
     '.trk-title{font-size:10px;font-weight:800;color:var(--blue);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}',
-    '.card-wa{margin-top:8px}.card-wa .trk-btn{min-height:32px}',
+    '.card-wa{display:flex;justify-content:flex-end;margin-top:8px}.card-wa .trk-btn{min-height:32px;min-width:128px}',
     '.trk-btn-wa{background:color-mix(in srgb,var(--green) 14%,transparent);border:1px solid color-mix(in srgb,var(--green) 35%,transparent);color:var(--green)}.trk-btn-wa.enviado{background:transparent}',
     '.trk-acc{display:flex;align-items:center;gap:12px;text-transform:none;letter-spacing:0}.trk-acc-btn{background:none;border:none;color:var(--text2);font-size:10px;font-weight:700;cursor:pointer;padding:0;min-height:24px;font-family:inherit}.trk-acc-btn:hover{color:var(--texto)}',
     '.trk-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}',
