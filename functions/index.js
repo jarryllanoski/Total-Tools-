@@ -1036,6 +1036,7 @@ const RATE_LIMITS = {
   formApi_tchat: {windowMs: 60000, max: 8, memoria: true},
   formApi_tleer: {windowMs: 60000, max: 40, memoria: true},
   tiendaSala: {windowMs: 60000, max: 180, memoria: true},
+  catalogoPublico: {windowMs: 60000, max: 60, memoria: true},
   formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
   formApi_token: {windowMs: 60000, max: 30, memoria: true},
   formApi_config: {windowMs: 60000, max: 60, memoria: true},
@@ -2496,6 +2497,19 @@ exports.catalogoFotos = onRequest({
   }
   if (!(await _adminDe(req, res))) return;
   try {
+    if (req.body && req.body.borrar === true) {
+      const bucket = getStorage().bucket();
+      const [archivos] = await bucket.getFiles({prefix: "catalogo/img/"});
+      const deSafari = archivos.filter((f) =>
+        catalogoFotos.FOTO_SAFARI.test(f.name));
+      for (let i = 0; i < deSafari.length; i += 50) {
+        await Promise.all(deSafari.slice(i, i + 50)
+            .map((f) => f.delete().catch(() => null)));
+      }
+      await db.doc("panel/catalogoFotos").set({m: {}, ts: Date.now()});
+      res.status(200).json({ok: true, borradas: deSafari.length});
+      return;
+    }
     const cods = req.body && Array.isArray(req.body.codigos) ?
       req.body.codigos.slice(0, 200) : [];
     const fotosDoc = db.doc("panel/catalogoFotos");
@@ -2511,7 +2525,8 @@ exports.catalogoFotos = onRequest({
         await bucket.file(ruta).save(buf, {resumable: false, metadata: {
           contentType: tipo, cacheControl: "public, max-age=31536000"}});
         return "https://firebasestorage.googleapis.com/v0/b/" + bucket.name +
-          "/o/" + encodeURIComponent(ruta) + "?alt=media";
+          "/o/" + encodeURIComponent(ruta) + "?alt=media&v=" +
+          Date.now().toString(36);
       },
     });
     if (r.n) await fotosDoc.set({m: r.hechos, ts: Date.now()}, {merge: true});
@@ -2522,6 +2537,55 @@ exports.catalogoFotos = onRequest({
     console.error("catalogoFotos:", e && e.message);
     res.status(200).json({ok: false, motivo: "ERROR"});
   }
+});
+
+const _catalogoMemo = new Map();
+
+exports.catalogoPublico = onRequest({
+  region: "us-central1",
+  maxInstances: 3,
+  memory: "256MiB",
+  timeoutSeconds: 15,
+}, async (req, res) => {
+  setCORS(req, res);
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  if (req.method !== "GET") {
+    res.status(405).json({ok: false});
+    return;
+  }
+  if (await _cerradoPublico(req, res)) return;
+  const slug = _texto(req.query.c);
+  if (!tiendaSala.salaValida(slug)) {
+    res.status(400).json({ok: false});
+    return;
+  }
+  if (!(await checkRateLimit("catalogoPublico", req))) {
+    res.status(429).json({ok: false});
+    return;
+  }
+  const ahora = Date.now();
+  let memo = _catalogoMemo.get(slug);
+  if (!memo || ahora - memo.t > 60000) {
+    try {
+      const [buf] = await getStorage().bucket()
+          .file("catalogo/" + slug + ".json").download();
+      memo = {t: ahora, cuerpo: buf.toString("utf8")};
+    } catch (e) {
+      memo = {t: ahora, cuerpo: ""};
+    }
+    if (_catalogoMemo.size > 50) _catalogoMemo.clear();
+    _catalogoMemo.set(slug, memo);
+  }
+  if (!memo.cuerpo) {
+    res.status(404).json({ok: false});
+    return;
+  }
+  res.set("Cache-Control", "public, max-age=60, s-maxage=60");
+  res.set("Content-Type", "application/json; charset=utf-8");
+  res.status(200).send(memo.cuerpo);
 });
 
 const _salaEstado = tiendaSala.crear();

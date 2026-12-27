@@ -2,7 +2,7 @@
 
 const BASE = "https://safari.com.pe";
 const MAX_POR_LLAMADA = 12;
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const REINTENTO_MS = 30 * 24 * 3600 * 1000;
 const TIEMPO_MS = 12000;
 const TIPOS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"};
@@ -31,63 +31,57 @@ function hostPermitido(u) {
     h.endsWith(".safari.com.pe") || /^i[0-3]\.wp\.com$/.test(h);
 }
 
-function _textoDe(p) {
-  const partes = [p.name, p.sku, p.short_description, p.description];
-  (p.attributes || []).forEach((a) => {
-    (a.terms || []).forEach((t) => partes.push(t.name));
-  });
-  return String(partes.join(" ")).replace(/<[^>]*>/g, " ");
-}
+const BUSCADOR = BASE + "/wp-content/plugins/ajax-search-for-woocommerce-" +
+  "premium/includes/Engines/TNTSearchMySQL/Endpoints/search.php?s=";
+const MAX_CANDIDATOS = 4;
 
 function contieneCodigo(texto, cod) {
   const k = clave(cod);
   if (k.length < 4) return false;
-  const tokens = String(texto || "").toUpperCase().split(/[^A-Z0-9.\-/]+/);
+  const tokens = String(texto || "").toUpperCase().split(/[^A-Z0-9.-]+/);
   return tokens.some((t) => clave(t) === k);
 }
 
-function elegirProducto(lista, cod) {
-  if (!Array.isArray(lista)) return null;
-  for (let i = 0; i < lista.length; i++) {
-    const p = lista[i];
-    if (!p || !Array.isArray(p.images) || !p.images.length) continue;
-    if (contieneCodigo(_textoDe(p), cod)) return p;
-  }
-  return null;
+function candidatos(json) {
+  const l = json && Array.isArray(json.suggestions) ? json.suggestions : [];
+  return l.filter((s) => s && s.type === "product" && hostPermitido(s.url) &&
+    /\/producto\/[a-z0-9-]+\/?$/i.test(new URL(s.url).pathname))
+      .slice(0, MAX_CANDIDATOS)
+      .map((s) => ({url: s.url, nombre: String(s.value || "").slice(0, 160)}));
+}
+
+function modeloDe(html) {
+  const re = new RegExp("class=\"product-model\"[^>]*>\\s*<strong>\\s*" +
+    "Modelo:?\\s*</strong>\\s*([^<]{1,80})<", "i");
+  const m = re.exec(String(html || ""));
+  return m ? m[1].replace(/&nbsp;/g, " ").trim() : "";
 }
 
 function _tamanos(srcset) {
   return String(srcset || "").split(",").map((s) => {
     const m = /^\s*(\S+)\s+(\d+)w\s*$/.exec(s);
     return m ? {u: m[1], w: Number(m[2])} : null;
-  }).filter((x) => x && hostPermitido(x.u));
+  }).filter((x) => x && hostPermitido(x.u) && !/logo|favicon/i.test(x.u));
 }
 
-function urlsImagen(p) {
-  const img = p && p.images && p.images[0];
-  if (!img) return null;
-  const opciones = _tamanos(img.srcset);
-  const chico = opciones.filter((o) => o.w >= 240 && o.w <= 520)
+function galeria(html) {
+  const h = String(html || "");
+  const i = h.indexOf("woocommerce-product-gallery__image");
+  if (i < 0) return null;
+  const ini = h.lastIndexOf("<div", i);
+  const trozo = h.slice(ini, i + 3000);
+  const set = /data-thumb-srcset="([^"]+)"/.exec(trozo);
+  const grande = /data-large_image="([^"]+)"/.exec(trozo);
+  const op = _tamanos(set ? set[1] : "");
+  const chico = op.filter((o) => o.w >= 300 && o.w <= 520)
       .sort((a, b) => a.w - b.w)[0];
-  const medio = opciones.filter((o) => o.w >= 560 && o.w <= 1100)
+  const medio = op.filter((o) => o.w >= 600 && o.w <= 1100)
       .sort((a, b) => a.w - b.w)[0];
-  const t = chico ? chico.u : img.thumbnail;
-  const m = medio ? medio.u : img.src;
-  if (!hostPermitido(t) || !hostPermitido(m)) return null;
-  return {t: t, m: m};
-}
-
-function primerProductoHtml(html) {
-  const re = new RegExp("href=\"(https://(?:www\\.)?safari\\.com\\.pe" +
-    "/producto/[a-z0-9-]+/?)\"", "i");
-  const m = re.exec(String(html || ""));
-  return m ? m[1] : "";
-}
-
-function ogImagen(html) {
-  const m = /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i
-      .exec(String(html || ""));
-  return m && hostPermitido(m[1]) ? m[1] : "";
+  const g = grande && hostPermitido(grande[1]) &&
+    !/logo|favicon/i.test(grande[1]) ? grande[1] : "";
+  const t = chico ? chico.u : (medio ? medio.u : g);
+  const m = medio ? medio.u : (g || t);
+  return t && m ? {t: t, m: m} : null;
 }
 
 async function _conTiempo(fetchFn, url, opciones, saltos) {
@@ -124,32 +118,20 @@ async function _conTiempo(fetchFn, url, opciones, saltos) {
 async function buscar(cod, fetchFn) {
   const c = codigo(cod);
   if (!c) return null;
-  const api = BASE + "/wp-json/wc/store/v1/products?per_page=6&search=" +
-    encodeURIComponent(c);
-  try {
-    const r = await _conTiempo(fetchFn, api);
-    if (r && r.ok) {
-      const p = elegirProducto(await r.json(), c);
-      const u = p ? urlsImagen(p) : null;
-      if (u) {
-        return Object.assign({nombre: String(p.name || "").slice(0, 160)}, u);
-      }
+  const r = await _conTiempo(fetchFn, BUSCADOR + encodeURIComponent(c));
+  if (!r || !r.ok) throw new Error("buscador");
+  const lista = candidatos(await r.json());
+  for (let i = 0; i < lista.length; i++) {
+    const rp = await _conTiempo(fetchFn, lista[i].url, {accept: "text/html"});
+    if (!rp || !rp.ok) continue;
+    const html = await rp.text();
+    if (!contieneCodigo(modeloDe(html), c)) continue;
+    const g = galeria(html);
+    if (g) {
+      return Object.assign({nombre: lista[i].nombre, url: lista[i].url}, g);
     }
-  } catch (e) {}
-  const r2 = await _conTiempo(fetchFn, BASE + "/?post_type=product&s=" +
-    encodeURIComponent(c), {accept: "text/html"});
-  if (!r2 || !r2.ok) return null;
-  const html2 = await r2.text();
-  const pagina = primerProductoHtml(html2);
-  let html = html2;
-  if (pagina) {
-    const r3 = await _conTiempo(fetchFn, pagina, {accept: "text/html"});
-    if (!r3 || !r3.ok) return null;
-    html = await r3.text();
   }
-  if (!contieneCodigo(html.replace(/<[^>]*>/g, " "), c)) return null;
-  const og = ogImagen(html);
-  return og ? {nombre: "", t: og, m: og} : null;
+  return null;
 }
 
 async function descargar(url, fetchFn) {
@@ -209,6 +191,9 @@ async function procesar(opts) {
   return {hechos: res, n: lista.length};
 }
 
-module.exports = {codigo, clave, hostPermitido, contieneCodigo, elegirProducto,
-  urlsImagen, primerProductoHtml, ogImagen, buscar, descargar, pendientes,
-  procesar, MAX_POR_LLAMADA, REINTENTO_MS};
+const FOTO_SAFARI =
+  /^catalogo\/img\/[A-Z0-9][A-Z0-9._-]{1,39}-[tm]\.(jpg|png|webp)$/;
+
+module.exports = {codigo, clave, hostPermitido, contieneCodigo, candidatos,
+  modeloDe, galeria, buscar, descargar, pendientes, procesar, FOTO_SAFARI,
+  MAX_POR_LLAMADA, REINTENTO_MS};

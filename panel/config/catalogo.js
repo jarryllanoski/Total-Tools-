@@ -329,9 +329,26 @@
     }).map(function(it){ return it.c; });
   }
 
-  async function traerFotos(){
+  async function borrarFotos(){
+    if(_v.trayendo) return;
+    if(!global.confirm('¿Borrar TODAS las fotos traídas de Safari?\n\nLas fotos que subiste tú con 📷 se conservan. Luego puedes volver a traerlas.')) return;
+    try{
+      _toast('⏳ Borrando fotos…');
+      var h = await _N().autorizar(); h['Content-Type'] = 'application/json';
+      var r = await global.fetch(FN_FOTOS, {method: 'POST', headers: h, body: JSON.stringify({borrar: true})});
+      var j = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !j.ok) throw new Error(j.motivo || ('error ' + r.status));
+      _v.fotos = {};
+      _v.progreso = '';
+      _toast('🗑️ ' + (j.borradas || 0) + ' fotos borradas. Vuelve a publicar para que la tienda se actualice.');
+      pintar();
+    }catch(e){ _toast('⚠️ No se pudo borrar: ' + ((e && e.message) || 'sin conexión')); }
+  }
+
+  async function traerFotos(limite){
     if(_v.trayendo) return;
     var faltan = _pendientesFoto();
+    if(limite) faltan = faltan.slice(0, limite);
     if(!faltan.length){ _toast('Todas las fotos posibles ya están'); return; }
     _v.trayendo = true; _v.parar = false;
     var total = faltan.length, hechas = 0, encontradas = 0;
@@ -486,7 +503,7 @@
     var sin = _v.items.filter(function(it){ return !fotoDe(it, _v.fotos); });
     return '<div class="ct-card-i"><b>' + con + ' de ' + _v.items.length + ' productos con foto</b><span class="ct-barra"><i style="width:' + pct + '%"></i></span><small>' + faltan + ' por buscar en safari.com.pe</small></div>' +
       (_v.trayendo ? '<div class="ct-aviso info" role="status" aria-live="polite">⏳ ' + _esc(_v.progreso || 'Buscando…') + '</div><button type="button" class="ct-b" data-parar>Detener</button>' :
-        '<button type="button" class="ct-b pri" data-traer' + (faltan ? '' : ' disabled') + '>🖼️ Traer fotos de Safari</button>') +
+        '<button type="button" class="ct-b pri" data-traer' + (faltan ? '' : ' disabled') + '>🖼️ Traer fotos de Safari</button><div class="ct-acc"><button type="button" class="ct-b" data-traer20' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-borrarfotos>🗑️ Borrar fotos de Safari</button></div>') +
       '<div class="ct-nota">Cada foto se busca <b>una sola vez</b> por código y queda guardada en tu Firebase. Si un código no aparece, se vuelve a intentar en 30 días. Puedes cambiar cualquier foto por la tuya. Usa fotos que tengas permiso de usar.</div>' +
       (sin.length ? '<div class="ct-sec">Sin foto (' + sin.length + ')</div><div class="ct-grilla">' + sin.slice(0, 60).map(function(it){ var i = _v.items.indexOf(it); return '<button type="button" class="ct-card" data-editar="' + i + '" aria-label="Poner foto a ' + _esc(it.c) + '">' + _foto(it, 'ct-img') + '<span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span></button>'; }).join('') + '</div>' : '');
   }
@@ -535,6 +552,8 @@
       if(b.hasAttribute('data-alt')){ var it = _v.items[_v.sel]; if(it){ var k = b.getAttribute('data-alt'); it[k] = it[k] ? 0 : 1; _marcar(); pintarEditor(); } return; }
       if(b.hasAttribute('data-sinmanual')){ var x = _v.items[_v.sel]; if(x){ x.ft = ''; x.fm = ''; _marcar(); pintarEditor(); } return; }
       if(b.hasAttribute('data-traer')) return traerFotos();
+      if(b.hasAttribute('data-traer20')) return traerFotos(20);
+      if(b.hasAttribute('data-borrarfotos')) return borrarFotos();
       if(b.hasAttribute('data-parar')){ _v.parar = true; return; }
       if(b.hasAttribute('data-publicar')) return publicar();
       if(b.hasAttribute('data-copiar')) return _copiar(b.getAttribute('data-copiar'));
@@ -590,5 +609,5 @@
   function cerrar(){ clearInterval(_tChats); var h = _el('ctHoja'); if(h) h.classList.remove('on'); if(_v.sucio) guardar().catch(function(){}); }
 
   global.Catalogo = {abrir: abrir, abrirChat: abrirChat, chatsLista: chatsLista, chatResponder: chatResponder, cerrar: cerrar, leerExcel: leerExcel, categoria: categoria, idCat: idCat, fusionar: fusionar, aTexto: aTexto, deTexto: deTexto, publicable: publicable, filtrar: filtrar,
-    slugValido: slugValido, telefono: telefono, precio: precio, stock: stock, fotoDe: fotoDe, linkTienda: linkTienda, propiasDe: propiasDe, CATS: CATS, cargar: cargar, guardar: guardar, publicar: publicar, traerFotos: traerFotos, _v: _v};
+    slugValido: slugValido, telefono: telefono, precio: precio, stock: stock, fotoDe: fotoDe, linkTienda: linkTienda, propiasDe: propiasDe, CATS: CATS, cargar: cargar, guardar: guardar, publicar: publicar, traerFotos: traerFotos, borrarFotos: borrarFotos, _v: _v};
 })(window);

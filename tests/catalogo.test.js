@@ -90,47 +90,47 @@ module.exports = async ({bloque, ok}) => {
     ok(!F.hostPermitido('http://safari.com.pe/a.jpg') && !F.hostPermitido('https://safari.com.pe.malo.com/a.jpg') && !F.hostPermitido('https://169.254.169.254/') && !F.hostPermitido('https://user:p@safari.com.pe/') && !F.hostPermitido('https://safari.com.pe:8080/'), '⚠️ nada fuera de Safari ni trucos de dirección (el servidor no se puede usar para pedir otras cosas)');
     ok(!F.hostPermitido('https://malosafari.com.pe/a.jpg') && F.hostPermitido('https://cdn.safari.com.pe/a.jpg'), 'un dominio que solo termina parecido no pasa');
     ok(F.codigo('thtj214042') === 'THTJ214042' && F.codigo('a') === '' && F.codigo('A B') === '' && F.codigo('../x') === '', 'códigos limpios');
-    ok(F.contieneCodigo('Modelo: THTJ214042 SKU 24331', 'THTJ214042') && !F.contieneCodigo('Modelo: THTJ2140421', 'THTJ214042'), 'el código tiene que estar completo, no a medias');
-    const prod = {name: 'Set de alicates', sku: '24331', short_description: '<p>Modelo: THTJ214042</p>', images: [{src: 'https://safari.com.pe/u/a.jpg', thumbnail: 'https://safari.com.pe/u/a-150.jpg', srcset: 'https://safari.com.pe/u/a-300.jpg 300w, https://safari.com.pe/u/a-768.jpg 768w, https://malo.com/x.jpg 400w'}]};
-    ok(F.elegirProducto([{name: 'Otro', images: [{}]}, prod], 'THTJ214042') === prod && !F.elegirProducto([prod], 'TID11001'), 'elige el producto que de verdad tiene ese código');
-    const u = F.urlsImagen(prod);
-    ok(u.t === 'https://safari.com.pe/u/a-300.jpg' && u.m === 'https://safari.com.pe/u/a-768.jpg', 'foto chica de ~300 px y mediana de ~768 px: ' + JSON.stringify(u));
+    ok(F.contieneCodigo('THTJ214042', 'THTJ214042') && !F.contieneCodigo('TABLI203235-SP-4', 'TABLI20323') && !F.contieneCodigo('THTJ2140421', 'THTJ214042'), 'el modelo tiene que ser exactamente tu código (TABLI203235 no es TABLI20323)');
+    const sugerencias = (l) => ({suggestions: l.map((u, k) => ({post_id: String(k), value: 'Producto ' + k, url: u, type: 'product'})), total: l.length});
+    ok(F.candidatos(sugerencias(['https://safari.com.pe/producto/a/', 'https://malo.com/producto/b/', 'https://safari.com.pe/categoria/c/'])).length === 1 && F.candidatos({suggestions: [{type: 'no-results'}]}).length === 0, 'del buscador de Safari solo toma páginas de producto de Safari');
+    const pagina = (modelo, galeria) => '<h1 class="product_title entry-title">SET DEMO</h1><div class="product-sku-model"><p class="product-model"><strong>Modelo:</strong> ' + modelo + '</p></div>' + (galeria === false ? '' : '<div data-thumb="https://safari.com.pe/wp-content/uploads/x/1-100x100.png" data-thumb-srcset="https://safari.com.pe/wp-content/uploads/x/1-100x100.png 100w, https://safari.com.pe/wp-content/uploads/x/1-768x768.png 768w, https://safari.com.pe/wp-content/uploads/x/1-450x450.png 450w, https://safari.com.pe/wp-content/uploads/x/1.png 2000w" class="woocommerce-product-gallery__image"><a href="https://safari.com.pe/wp-content/uploads/x/1.png"><picture class="wp-post-image" data-large_image="https://safari.com.pe/wp-content/uploads/x/1.png">') + '<meta property="og:image" content="https://safari.com.pe/wp-content/uploads/favicon-bg-white.png">';
+    ok(F.modeloDe(pagina('THTJ214042')) === 'THTJ214042' && F.modeloDe('<p>nada</p>') === '', 'lee el «Modelo:» de la página del producto');
+    const g = F.galeria(pagina('X'));
+    ok(g.t === 'https://safari.com.pe/wp-content/uploads/x/1-450x450.png' && g.m === 'https://safari.com.pe/wp-content/uploads/x/1-768x768.png', 'toma la foto de la galería del producto (450 y 768 px), nunca el logo: ' + JSON.stringify(g));
+    ok(F.galeria('<div data-thumb-srcset="https://safari.com.pe/wp-content/uploads/logo-450x450.png 450w, https://malo.com/x-768x768.png 768w" class="woocommerce-product-gallery__image">') === null, 'descarta el logo y fotos de otros sitios');
+    ok(F.galeria('<meta property="og:image" content="https://safari.com.pe/favicon.png">') === null, 'sin galería no inventa una foto');
     const ahora = 1800000000000;
     const p = F.pendientes(['A1', 'a1', 'B2', 'C3', 'D4', ''], {B2: {t: 'x'}, C3: {x: ahora - 1000}, D4: {x: ahora - F.REINTENTO_MS - 1}}, ahora);
     ok(p.join() === 'A1,D4', 'no repite lo que ya tiene foto; lo no encontrado se reintenta recién a los 30 días');
     ok(F.pendientes(Array.from({length: 50}, (_, i) => 'X' + i), {}, ahora).length === F.MAX_POR_LLAMADA, 'por llamada, un lote corto');
 
-    const pedidos = [];
-    const fetchFalso = async (url) => {
-      pedidos.push(url);
-      if (/wc\/store/.test(url)) return resp(200, [prod]);
-      if (/-300\.jpg$/.test(url)) return resp(200, 'imagenchica', 'image/jpeg');
-      if (/-768\.jpg$/.test(url)) return resp(200, 'imagengrande', 'image/jpeg');
+    const safari = (mapa) => async (url) => {
+      if (/Endpoints\/search\.php\?s=/.test(url)) return resp(200, sugerencias(mapa.busca || []));
+      const k = Object.keys(mapa.paginas || {}).find((x) => url.indexOf(x) >= 0);
+      if (k) return resp(200, mapa.paginas[k], 'text/html');
+      if (/-450x450\.png$/.test(url)) return resp(200, 'imagenchica', 'image/png');
+      if (/-768x768\.png$/.test(url)) return resp(200, 'imagengrande', 'image/png');
       return resp(404, '');
     };
+    const pedidos = [];
+    const f1 = safari({busca: ['https://safari.com.pe/producto/repuesto/', 'https://safari.com.pe/producto/el-bueno/'], paginas: {'/producto/repuesto/': pagina('THTJ214042-SP-4'), '/producto/el-bueno/': pagina('THTJ214042')}});
     const guardados = [];
-    const r = await F.procesar({codigos: ['THTJ214042'], mapa: {}, fetch: fetchFalso, ahora, guardar: async (ruta, buf, tipo) => { guardados.push([ruta, tipo]); return 'https://firebasestorage.googleapis.com/' + ruta; }});
-    ok(r.n === 1 && r.hechos.THTJ214042.t === 'https://firebasestorage.googleapis.com/catalogo/img/THTJ214042-t.jpg' && r.hechos.THTJ214042.o === 'safari', 'encuentra, baja y guarda la foto en tu Firebase');
-    ok(guardados.map((g) => g[0]).join() === 'catalogo/img/THTJ214042-t.jpg,catalogo/img/THTJ214042-m.jpg', 'dos tamaños por producto');
-    ok(pedidos.every((x) => F.hostPermitido(x)), 'todo lo que pidió fue a Safari');
-
-    const malo = await F.procesar({codigos: ['TID11001'], mapa: {}, ahora, fetch: async (url) => /wc\/store/.test(url) ? resp(200, [prod]) : resp(200, '<html>nada</html>', 'text/html'), guardar: async () => 'x'});
-    ok(malo.hechos.TID11001.x === ahora, 'si no está, lo anota para no volver a buscarlo hoy');
-    const html = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => {
-      if (/wc\/store/.test(url)) return resp(500, '');
-      if (/post_type=product/.test(url)) return resp(302, '', 'text/html', {location: '/producto/set-alicates/'});
-      if (/producto\/set-alicates/.test(url)) return resp(200, '<meta property="og:image" content="https://safari.com.pe/u/b.jpg"><span>Modelo: THTJ214042</span>', 'text/html');
-      if (/b\.jpg$/.test(url)) return resp(200, 'img', 'image/png');
-      return resp(404, '');
-    }, guardar: async (ruta) => ruta});
-    ok(html.hechos.THTJ214042.t === 'catalogo/img/THTJ214042-t.png', 'si la API no responde, prueba la página del producto (sigue la redirección)');
-    const fuera = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => /wc\/store/.test(url) ? resp(500, '') : resp(302, '', 'text/html', {location: 'https://malo.com/x'}), guardar: async (ruta) => ruta});
+    const r = await F.procesar({codigos: ['THTJ214042'], mapa: {}, fetch: async (u, o) => { pedidos.push(u); return f1(u, o); }, ahora, guardar: async (ruta, buf, tipo) => { guardados.push([ruta, tipo]); return 'https://firebasestorage.googleapis.com/' + ruta; }});
+    ok(r.n === 1 && r.hechos.THTJ214042.t === 'https://firebasestorage.googleapis.com/catalogo/img/THTJ214042-t.png' && r.hechos.THTJ214042.o === 'safari', 'busca el código en el buscador de Safari, salta el repuesto y guarda la foto del producto correcto');
+    ok(guardados.map((x) => x[0]).join() === 'catalogo/img/THTJ214042-t.png,catalogo/img/THTJ214042-m.png', 'dos tamaños por producto');
+    ok(pedidos.every((x) => F.hostPermitido(x)) && /Endpoints\/search\.php\?s=THTJ214042$/.test(pedidos[0]), 'todo lo que pidió fue a Safari, empezando por su buscador');
+    const nada = await F.procesar({codigos: ['PBCA12001'], mapa: {}, ahora, fetch: safari({busca: []}), guardar: async () => 'x'});
+    ok(nada.hechos.PBCA12001.x === ahora && !nada.hechos.PBCA12001.t, 'si Safari no lo tiene, lo anota y no pone ninguna foto (ni el logo)');
+    const otro = await F.procesar({codigos: ['TABLI20323'], mapa: {}, ahora, fetch: safari({busca: ['https://safari.com.pe/producto/motor/'], paginas: {'/producto/motor/': pagina('TABLI203235-SP-4')}}), guardar: async () => 'x'});
+    ok(otro.hechos.TABLI20323.x && !otro.hechos.TABLI20323.t, 'si solo aparece un código parecido, no lo toma');
+    const fuera = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => /search\.php/.test(url) ? resp(302, '', 'text/html', {location: 'https://malo.com/x'}) : resp(404, ''), guardar: async (ruta) => ruta});
     ok(fuera.hechos.THTJ214042.x && !fuera.hechos.THTJ214042.t, '⚠️ una redirección fuera de Safari se corta');
     let vueltas = 0;
-    const bucle = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => { vueltas++; return /wc\/store/.test(url) ? resp(500, '') : resp(302, '', 'text/html', {location: '/vuelta' + vueltas}); }, guardar: async (ruta) => ruta});
+    const bucle = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async () => { vueltas++; return resp(302, '', 'text/html', {location: '/vuelta' + vueltas}); }, guardar: async (ruta) => ruta});
     ok(bucle.hechos.THTJ214042.x && vueltas <= 6, 'las redirecciones en bucle se cortan a las 3: ' + vueltas);
-    const noImg = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => /wc\/store/.test(url) ? resp(200, [prod]) : resp(200, '<script>', 'text/html'), guardar: async (ruta) => ruta});
+    const noImg = await F.procesar({codigos: ['THTJ214042'], mapa: {}, ahora, fetch: async (url) => /search\.php/.test(url) ? resp(200, sugerencias(['https://safari.com.pe/producto/el-bueno/'])) : /el-bueno/.test(url) ? resp(200, pagina('THTJ214042'), 'text/html') : resp(200, '<script>', 'text/html'), guardar: async (ruta) => ruta});
     ok(noImg.hechos.THTJ214042.x && noImg.hechos.THTJ214042.e === 'tipo', 'si lo que baja no es una imagen, no se guarda');
+    ok(F.FOTO_SAFARI.test('catalogo/img/THTJ214042-t.png') && !F.FOTO_SAFARI.test('catalogo/img/THTJ214042-t-kx2a.webp') && !F.FOTO_SAFARI.test('catalogo/total.json'), 'borrar fotos de Safari no toca las que subiste tú ni el catálogo');
   }
 
   bloque('El servidor: solo administradores y en lotes');
@@ -141,7 +141,11 @@ module.exports = async ({bloque, ok}) => {
     ok(i > 0 && /if \(!\(await _adminDe\(req, res\)\)\) return;/.test(tramo) && /req\.method !== "POST"/.test(tramo), 'pide sesión de administrador y solo POST');
     ok(/maxInstances: 2/.test(tramo) && /slice\(0, 200\)/.test(tramo), 'pocas instancias y listas acotadas');
     ok(/esAdminDe\(tok, ADMINS\)/.test(src.slice(src.indexOf('async function _adminDe'), src.indexOf('async function _adminDe') + 600)), 'la sesión se verifica con la lista de administradores');
-    ok(/cacheControl: "public, max-age=31536000"/.test(tramo), 'las fotos quedan en caché un año (no se vuelven a descargar)');
+    ok(/cacheControl: "public, max-age=31536000"/.test(tramo) && /"\?alt=media&v=" \+\s*Date\.now\(\)\.toString\(36\)/.test(tramo), 'las fotos quedan en caché un año, con versión para que una foto nueva reemplace a la vieja');
+    ok(/if \(req\.body && req\.body\.borrar === true\)/.test(tramo) && /catalogoFotos\.FOTO_SAFARI\.test\(f\.name\)/.test(tramo) && /set\(\{m: \{\}, ts: Date\.now\(\)\}\)/.test(tramo), 'borrar: solo administradores, solo fotos de Safari, y deja la lista en cero');
+    const k = src.indexOf('exports.catalogoPublico');
+    const pub = src.slice(k, k + 1700);
+    ok(k > 0 && /tiendaSala\.salaValida\(slug\)/.test(pub) && /checkRateLimit\("catalogoPublico", req\)/.test(pub) && /ahora - memo\.t > 60000/.test(pub) && /"catalogo\/" \+ slug \+ "\.json"/.test(pub), 'el catálogo público se entrega desde el servidor (sin problemas de permisos del navegador), con memoria de 1 minuto y freno');
   }
 
   bloque('Tienda pública: buscar, carrito y pedido');
@@ -166,7 +170,7 @@ module.exports = async ({bloque, ok}) => {
     ok(T.quitar(car, 'TID11001').length === 1, 'quitar');
     ok(T.linkWA('987654321', 'hola').indexOf('https://wa.me/51987654321?text=hola') === 0, 'WhatsApp al número de la tienda');
     ok(T.slugDe('../x') === 'total' && T.slugDe('total-tools') === 'total-tools', 'el link raro no lee otra ruta');
-    ok(T.urlCatalogo('total') === 'https://firebasestorage.googleapis.com/v0/b/total-tools-24ce8.firebasestorage.app/o/catalogo%2Ftotal.json?alt=media', 'lee el archivo publicado (sin gastar lecturas de la base)');
+    ok(T.urlPublica('total') === 'https://us-central1-total-tools-24ce8.cloudfunctions.net/catalogoPublico?c=total' && T.urlCatalogo('total') === 'https://firebasestorage.googleapis.com/v0/b/total-tools-24ce8.firebasestorage.app/o/catalogo%2Ftotal.json?alt=media', 'lee el archivo publicado desde el servidor y, si falla, directo (sin gastar lecturas de la base)');
   }
 
   bloque('Tienda pública: seguridad y diseño');

@@ -84,6 +84,15 @@
   }
 
   function linkWA(tel, texto){ var d = String(tel || '').replace(/\D/g, ''); return 'https://wa.me/' + (d ? '51' + d : '') + '?text=' + encodeURIComponent(texto); }
+  var FN_CATALOGO = 'https://us-central1-total-tools-24ce8.cloudfunctions.net/catalogoPublico?c=';
+  function urlPublica(slug){ return FN_CATALOGO + encodeURIComponent(slugDe(slug)); }
+  async function leerCatalogo(slug){
+    var urls = [urlPublica(slug), urlCatalogo(slug)];
+    for(var i = 0; i < urls.length; i++){
+      try{ var r = await global.fetch(urls[i]); if(r.ok){ var j = await r.json(); if(j && Array.isArray(j.p)) return j; } }catch(e){}
+    }
+    throw new Error('catalogo');
+  }
   function urlCatalogo(slug){ return STORAGE + encodeURIComponent('catalogo/' + slugDe(slug) + '.json') + '?alt=media'; }
 
   var _c = null, _v = {cat: '', q: '', pag: 1, carrito: [], prod: null, cant: 1, slug: 'total'};
@@ -303,10 +312,7 @@
     $('tdCarrito').addEventListener('click', function(e){ if(e.target === e.currentTarget) cerrarCarrito(); });
     global.addEventListener('popstate', function(){ var rr = _rutaActual(); cerrarInfo(); if(rr.p) abrirProducto(rr.p, false); else cerrarProducto(false); });
     try{
-      var res = await global.fetch(urlCatalogo(_v.slug), {cache: 'no-cache'});
-      if(!res.ok) throw new Error(String(res.status));
-      _c = await res.json();
-      if(!_c || !Array.isArray(_c.p)) throw new Error('formato');
+      _c = await leerCatalogo(_v.slug);
       _c.cats = Array.isArray(_c.cats) ? _c.cats : [];
     }catch(e){
       $('tdMain').innerHTML = '<div class="td-vacio">Este catálogo no está disponible por ahora. Vuelve a intentarlo en unos minutos.</div>';
@@ -323,7 +329,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, toast: toast, urlCatalogo: urlCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }
