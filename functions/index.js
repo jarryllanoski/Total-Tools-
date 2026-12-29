@@ -41,6 +41,7 @@ const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
 const tiendaChat = require("./tiendaChat");
 const tiendaSala = require("./tiendaSala");
+const tiendaRuleta = require("./tiendaRuleta");
 
 const TARIFAS_MS = 6 * 3600 * 1000;
 const _tarifas = new Map();
@@ -325,6 +326,8 @@ exports.formApi = onRequest(
         else if (action === "agencias") await handleAgencias(req, res);
         else if (action === "tchat") await handleTiendaChat(req, res);
         else if (action === "tleer") await handleTiendaLeer(req, res);
+        else if (action === "ruletacfg") await handleRuletaCfg(req, res);
+        else if (action === "ruleta") await handleRuleta(req, res);
         else {
           res.status(400).json(
               {status: "error", error: "Acción desconocida"});
@@ -1035,6 +1038,8 @@ const RATE_LIMITS = {
   formApi_evento: {windowMs: 60000, max: 20, memoria: true},
   formApi_tchat: {windowMs: 60000, max: 8, memoria: true},
   formApi_tleer: {windowMs: 60000, max: 40, memoria: true},
+  formApi_ruleta: {windowMs: 24 * 3600000, max: 4, memoria: true},
+  formApi_ruletacfg: {windowMs: 60000, max: 30, memoria: true},
   tiendaSala: {windowMs: 60000, max: 180, memoria: true},
   catalogoPublico: {windowMs: 60000, max: 60, memoria: true},
   formApi_avisos: {windowMs: 60000, max: 10, memoria: true},
@@ -1283,6 +1288,64 @@ async function handleTiendaLeer(req, res) {
   }
   res.status(200).json({status: "ok",
     m: tiendaChat.desde(memo.d, req.query.desde)});
+}
+
+let _ruletaCache = null;
+function _ruletaCfg() {
+  if (!_ruletaCache) {
+    _ruletaCache = guardia.cacheado(async () => {
+      const s = await db.doc("panel/tiendaJuegos").get();
+      return s.exists ? s.data() : null;
+    });
+  }
+  return _ruletaCache();
+}
+
+async function handleRuletaCfg(req, res) {
+  if (!(await checkRateLimit("formApi_ruletacfg", req))) {
+    res.status(429).json({status: "rate_limited"});
+    return;
+  }
+  res.set("Cache-Control", "public, max-age=60");
+  res.status(200).json(tiendaRuleta.publica(await _ruletaCfg()));
+}
+
+async function handleRuleta(req, res) {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") {
+    res.status(405).json({status: "error"});
+    return;
+  }
+  const body = _cuerpoJson(req);
+  const dev = tiendaRuleta.dispositivo(body.dev);
+  if (!dev) {
+    res.status(400).json({status: "error"});
+    return;
+  }
+  const cfg = tiendaRuleta.limpiarConfig(await _ruletaCfg());
+  if (!cfg.activa) {
+    res.status(200).json({status: "apagada"});
+    return;
+  }
+  if (!(await checkRateLimit("formApi_ruleta", req))) {
+    res.status(429).json({status: "rate_limited"});
+    return;
+  }
+  const ahora = Date.now();
+  const i = tiendaRuleta.elegir(cfg.premios,
+      () => crypto.randomBytes(4).readUInt32BE(0) / 4294967296);
+  const premio = cfg.premios[i];
+  const cod = premio.sin ? "" : tiendaRuleta.codigo(crypto.randomBytes(6));
+  const giro = db.doc("panel/tiendaJuegos/giros/" +
+    tiendaRuleta.idGiro(ahora, dev, body.extra === true));
+  try {
+    await giro.create({premio: premio.t, cod: cod, dev: dev, ts: ahora,
+      extra: body.extra === true});
+  } catch (e) {
+    res.status(200).json({status: "ya_giro"});
+    return;
+  }
+  res.status(200).json({status: "ok", i: i, premio: premio.t, cod: cod});
 }
 
 const AVISOS_COL = "panel/avisos/items";

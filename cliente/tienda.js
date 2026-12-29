@@ -80,7 +80,10 @@
     return {total: Math.round(t * 100) / 100, sinPrecio: sinPrecio, unidades: unidades};
   }
 
-  function mensajeWA(carrito, productos, nombreTienda){
+  function premioDeHoy(){
+    try{ var p = JSON.parse(_ls('td_premio') || 'null'); var hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10); return p && p.dia === hoy && p.cod ? p : null; }catch(e){ return null; }
+  }
+  function mensajeWA(carrito, productos, nombreTienda, premio){
     var lineas = (carrito || []).map(function(x, i){
       var p = porCodigo(productos, x.c);
       return (i + 1) + '°.- *' + x.c + '* ...... ' + x.n + ' und' + (p ? '\n      ' + p.n + (p.p ? ' · ' + soles(p.p) : '') : '');
@@ -88,6 +91,7 @@
     var tot = totalCarrito(carrito, productos);
     return 'Hola ' + (nombreTienda || 'Total Tools') + ', quiero pedir:\n\n' + lineas.join('\n') + '\n\n' +
       (tot.total ? 'Total referencial: *' + soles(tot.total) + '*' + (tot.sinPrecio ? ' (+' + tot.sinPrecio + ' por consultar)' : '') + '\n' : '') +
+      (premio && premio.cod ? 'Premio de la ruleta: ' + premio.t + ' (código ' + premio.cod + ')\n' : '') +
       '¿Me confirman disponibilidad y el envío?';
   }
 
@@ -152,7 +156,7 @@
 
   var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
   var PLANO = 'cliente/tienda-plano.js?v=1';
-  var TIENDA3D = 'cliente/tienda-3d.js?v=3';
+  var TIENDA3D = 'cliente/tienda-3d.js?v=4';
   var _cargaRec = null;
   function _script(src){
     return new Promise(function(ok, mal){
@@ -302,7 +306,7 @@
     if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
-    if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre)), '_blank', 'noopener'); return; }
+    if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
     if(b.id === 'tdEntrarBtn') return entrarTienda();
     if(b.id === 'tdAsesorBtn') return abrirAsesor(null);

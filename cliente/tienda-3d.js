@@ -5,6 +5,7 @@
   var GLTF_URL = 'vendor/GLTFLoader.js?v=1';
   var SALA_URL = 'cliente/tienda-sala.js?v=2';
   var GENTE_URL = 'cliente/tienda-3d-gente.js?v=1';
+  var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
 
@@ -647,6 +648,7 @@
     var hits = ray.intersectObjects(_r.tocables, true);
     for(var i = 0; i < hits.length; i++){
       var o = hits[i].object, u = o.userData || {};
+      if(typeof u.accion === 'function'){ u.accion(); return; }
       if(u.p){ irAProducto(u.p.c); return; }
       if(o === _r.delfi || (o.parent && o.parent === _r.delfi)){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
       if(u.caja){ var c = _r.mapa.caja; irA(c.x + 1, c.y + 1, function(){ if(global.Tienda.abrirCarrito) global.Tienda.abrirCarrito(); }); return; }
@@ -860,6 +862,8 @@
   function cargarSala(){
     var gente = global.Gente3d ? Promise.resolve() : cargarScript(GENTE_URL);
     gente.then(function(){ if(_r && global.Gente3d) global.Gente3d.iniciar(); }).catch(function(){});
+    var juegos = global.Juegos ? Promise.resolve() : cargarScript(JUEGOS_URL);
+    juegos.then(function(){ if(_r && global.Juegos) global.Juegos.iniciar(); }).catch(function(){});
     if(global.Sala){ global.Sala.iniciar(); return; }
     var s = global.document.createElement('script');
     s.src = SALA_URL; s.async = true;
@@ -876,6 +880,7 @@
     global.removeEventListener('resize', _r.onResize);
     if(global.Recorrido.alSalir) global.Recorrido.alSalir();
     if(global.Gente3d) global.Gente3d.detener();
+    var jr = $('jgRuleta'); if(jr) jr.hidden = true;
     global.Recorrido.alCuadro3d = null;
     try{ _r.render.dispose(); }catch(e){}
     var c = $('rcTienda'); if(c){ c.hidden = true; c.innerHTML = ''; }

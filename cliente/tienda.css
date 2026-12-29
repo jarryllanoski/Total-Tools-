@@ -239,3 +239,12 @@ body.rc-dentro{overflow:hidden}
 .rc-reac svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .rc-vercarro{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--texto-2);margin-left:auto;min-height:32px}
 .rc-chat-m i{color:var(--texto-2);font-style:normal}
+.jg-capa{position:fixed;inset:0;z-index:48;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--negro) 40%,transparent);padding:16px}
+.jg-caja{position:relative;width:min(400px,100%);background:var(--blanco);border-radius:24px;padding:22px;display:grid;gap:12px;text-align:center;box-shadow:0 30px 80px color-mix(in srgb,var(--negro) 30%,transparent);animation:td-sube var(--t-lento) var(--curva-entra)}
+.jg-caja h2{margin:0;font-size:20px;letter-spacing:.04em}
+.jg-sub{margin:0;font-size:13px;color:var(--texto-2)}
+.jg-x{position:absolute;top:10px;right:10px}
+.jg-ruleta{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto}
+.jg-rueda{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px var(--arte-casco),0 10px 30px color-mix(in srgb,var(--negro) 25%,transparent)}
+.jg-flecha{position:absolute;left:50%;top:-10px;z-index:2;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--peligro)}
+.jg-res{min-height:40px;font-size:14px;line-height:1.5}
