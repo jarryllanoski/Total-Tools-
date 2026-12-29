@@ -2480,6 +2480,22 @@ async function _adminDe(req, res) {
   return true;
 }
 
+let _corsListo = false;
+async function _corsCatalogo() {
+  if (_corsListo) return;
+  try {
+    await getStorage().bucket().setCorsConfiguration([{
+      origin: ALLOWED_ORIGINS,
+      method: ["GET", "HEAD"],
+      responseHeader: ["Content-Type"],
+      maxAgeSeconds: 3600,
+    }]);
+    _corsListo = true;
+  } catch (e) {
+    console.error("cors catalogo:", e && e.message);
+  }
+}
+
 exports.catalogoFotos = onRequest({
   region: "us-central1",
   timeoutSeconds: 180,
@@ -2497,6 +2513,11 @@ exports.catalogoFotos = onRequest({
   }
   if (!(await _adminDe(req, res))) return;
   try {
+    await _corsCatalogo();
+    if (req.body && req.body.cors === true) {
+      res.status(200).json({ok: true});
+      return;
+    }
     if (req.body && req.body.borrar === true) {
       const bucket = getStorage().bucket();
       const [archivos] = await bucket.getFiles({prefix: "catalogo/img/"});

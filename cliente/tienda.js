@@ -143,17 +143,28 @@
   }
 
   var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
+  var PLANO = 'cliente/tienda-plano.js?v=1';
+  var TIENDA3D = 'cliente/tienda-3d.js?v=1';
   var _cargaRec = null;
+  function _script(src){
+    return new Promise(function(ok, mal){
+      var s = global.document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = ok; s.onerror = function(){ mal(new Error(src)); };
+      global.document.head.appendChild(s);
+    });
+  }
+  function puede3d(){
+    var n = global.navigator || {};
+    if((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || _ls('td_3d') === 'no') return false;
+    try{ var c = global.document.createElement('canvas'); return !!(global.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }catch(e){ return false; }
+  }
   function cargarRecorrido(){
     if(global.Recorrido) return Promise.resolve(global.Recorrido);
     if(_cargaRec) return _cargaRec;
-    _cargaRec = new Promise(function(ok, mal){
-      var s = global.document.createElement('script');
-      s.src = RECORRIDO; s.async = true;
-      s.onload = function(){ global.Recorrido ? ok(global.Recorrido) : mal(new Error('recorrido')); };
-      s.onerror = function(){ _cargaRec = null; mal(new Error('recorrido')); };
-      global.document.head.appendChild(s);
-    });
+    var p = puede3d() ? _script(PLANO).then(function(){ return _script(TIENDA3D); }).then(function(){ return global.Recorrido.preparar(); }).catch(function(){ global.Recorrido = null; return _script(RECORRIDO); }) : _script(RECORRIDO);
+    _cargaRec = p.then(function(){ if(!global.Recorrido) throw new Error('recorrido'); return global.Recorrido; });
+    _cargaRec.catch(function(){ _cargaRec = null; });
     return _cargaRec;
   }
   var ASESOR = 'cliente/tienda-asesor.js?v=1';

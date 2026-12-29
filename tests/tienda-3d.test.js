@@ -1,0 +1,65 @@
+'use strict';
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const E = require('./_entorno.js');
+
+function plano() {
+  const w = {};
+  vm.runInNewContext(E.leerReal('cliente/tienda-plano.js'), {window: w, Math});
+  return w.Plano;
+}
+
+module.exports = async ({bloque, ok}) => {
+  const P = plano();
+  const cats = [{id: 'manuales', n: 'Manuales'}, {id: 'medicion', n: 'Medición'}, {id: 'vacia', n: 'Vacía'}];
+  const prods = [];
+  for (let i = 0; i < 130; i++) prods.push({c: 'THX' + (1000 + i), n: 'Manual ' + i, k: 'manuales', t: i % 3 ? 'https://firebasestorage.googleapis.com/x' : '', de: i === 77 ? 1 : 0});
+  for (let i = 0; i < 5; i++) prods.push({c: 'TMT' + (10 + i), n: 'Medir ' + i, k: 'medicion'});
+  const m = P.armarPlano(cats, prods);
+
+  bloque('Tienda 3D: el plano crece con el catálogo');
+  {
+    const man = m.gondolas.filter((g) => g.cat === 'manuales');
+    ok(man.length === 3 && man[0].parte === 1 && man[2].partes === 3, 'una categoría grande se reparte en varias góndolas (Manuales 1/3, 2/3, 3/3)');
+    ok(m.gondolas.every((g) => g.caras.reduce((a, c) => a + c.slots.length, 0) <= P.POR_GONDOLA), 'cada góndola muestra hasta ' + P.POR_GONDOLA + ' productos (dos caras, tres estantes)');
+    const enEstantes = new Set(m.gondolas.flatMap((g) => g.caras.flatMap((c) => c.slots.map((s) => s.p.c))));
+    ok(enEstantes.size === 135, 'todos los productos están en algún estante: ' + enEstantes.size);
+    ok(man[0].caras[0].slots[0].p.c === 'THX1077', 'los destacados van primero, a la vista');
+    ok(!m.gondolas.some((g) => g.cat === 'vacia'), 'categorías vacías no ocupan lugar');
+    const muchos = [];
+    for (let i = 0; i < 1000; i++) muchos.push({c: 'X' + i + 'A', n: 'x', k: 'manuales'});
+    ok(P.armarPlano(cats, muchos).gondolas.length === P.MAX_GONDOLAS_CAT, 'tope de góndolas por categoría (lo demás, en «Ver todo»)');
+    ok(m.celdas[m.muro].filter((x) => x === 9).length === m.W - m.puerta.ancho && P.libre(m, m.puerta.x + 1, m.muro), 'la fachada es pared salvo la puerta');
+    ok(m.inicio.y > m.muro && m.dentro.y < m.muro, 'se empieza afuera, en la vereda, y se entra caminando');
+  }
+
+  bloque('Tienda 3D: caminar y ubicar productos');
+  {
+    const r = P.camino(m, m.inicio, m.dentro);
+    ok(r && r.every((p) => P.libre(m, p.x, p.y)) && r.some((p) => p.y === m.muro), 'de la vereda al interior, por la puerta');
+    const d = P.dondeEsta(m, 'THX1003');
+    ok(d && P.libre(m, d.x, d.y) && Math.abs(d.y - d.g.y) === 1, 'sabe en qué góndola y cara está cada producto, y dónde pararse');
+    ok(P.camino(m, m.dentro, d) !== null, 'se puede llegar a cualquier producto');
+    const c = P.gondolaCerca(m, d.x, d.y);
+    ok(c && c.g === d.g && c.lado === d.lado, 'sabe qué estante tienes al frente');
+    ok(P.gondolaCerca(m, m.gondolas[0].x + 2, m.dentro.y) === null, 'lejos de los estantes, nada');
+    ok(P.limpiarApodo('Juan<script>') === 'Juanscript', 'apodo limpio');
+  }
+
+  bloque('Tienda 3D: carga y respaldo');
+  {
+    const t = E.leerReal('cliente/tienda.js');
+    ok(/var TIENDA3D = 'cliente\/tienda-3d\.js\?v=\d+';/.test(t) && /var PLANO = 'cliente\/tienda-plano\.js\?v=\d+';/.test(t), 'el 3D se carga aparte, solo al entrar a la tienda');
+    ok(/catch\(function\(\)\{ global\.Recorrido = null; return _script\(RECORRIDO\); \}\)/.test(t) && /n\.deviceMemory && n\.deviceMemory <= 2/.test(t), 'sin 3D (celular modesto o sin WebGL), usa la tienda 2D');
+    const t3 = E.leerReal('cliente/tienda-3d.js');
+    ok(/var THREE_URL = 'vendor\/three\.min\.js\?v=\d+';/.test(t3) && fs.existsSync(path.join(E.RAIZ, 'vendor/three.min.js')), 'el motor 3D se sirve desde tu propio sitio (no depende de otra web)');
+    ok(/vendor\/THREE-LICENSE\.txt/.test(fs.readdirSync(path.join(E.RAIZ, 'vendor')).map((f) => 'vendor/' + f).join(' ')), 'con su licencia (MIT)');
+    ok(!/#[0-9a-f]{3,6}\b/i.test(t3) && !/#[0-9a-f]{3,6}\b/i.test(E.leerReal('cliente/tienda-plano.js')), 'colores de la paleta');
+    ok(/if\(_reducido\(\)\)\{ var fin = _r\.ruta\[_r\.ruta\.length - 1\];/.test(t3), 'con «reducir movimiento», llega sin animación');
+    ok(/Math\.min\(_tactil\(\) \? 1\.5 : 2, global\.devicePixelRatio \|\| 1\)/.test(t3) && /if\(_quieto > 2 && t - _ult < 0\.1\) return;/.test(t3), 'cuida la batería: nitidez limitada y menos cuadros cuando nada se mueve');
+    ok(/function escU\(u\)\{ var s = String\(u \|\| ''\); return \/\^https:\\\/\\\/firebasestorage\\\.googleapis\\\.com\\\/\/\.test\(s\)/.test(t3), '⚠️ las fotos de los estantes solo vienen de tu Firebase');
+    const idx = E.leer('functions/index.js');
+    ok(/setCorsConfiguration\(\[\{\s*origin: ALLOWED_ORIGINS,\s*method: \["GET", "HEAD"\]/.test(idx), 'el almacén deja leer fotos solo a tus propias páginas (para los estantes 3D)');
+  }
+};

@@ -425,6 +425,7 @@
     m.ts = Date.now();
     var json = publicable(_v.items, _v.fotos, m);
     if(!json.p.length){ _toast('⚠️ No hay productos visibles para publicar'); return; }
+    try{ var hc = await _N().autorizar(); hc['Content-Type'] = 'application/json'; global.fetch(FN_FOTOS, {method: 'POST', headers: hc, body: JSON.stringify({cors: true})}).catch(function(){}); }catch(e){}
     try{
       if(_v.sucio) await guardar();
       var cuerpo = JSON.stringify(json);
