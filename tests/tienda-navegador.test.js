@@ -61,9 +61,12 @@ module.exports = async ({bloque, ok}) => {
     await d.waitForTimeout(300);
     ok(await d.evaluate(() => !!Recorrido.estado() && Recorrido.estado().mapa.gondolas.length === 3), 'la tienda recorrible arma sus 3 góndolas');
     await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
-    await d.waitForSelector('.td-compra', {timeout: 8000});
-    ok(await d.evaluate(() => Tienda._v.prod.c === 'DEMO003'), 'caminar hasta un producto abre su vista');
-    await d.click('[data-volver]');
+    await d.waitForSelector('.t3-vista', {timeout: 8000});
+    ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');
+    await revisar('vista del producto en 3D accesible', d);
+    await d.click('[data-vagregar]');
+    await d.waitForTimeout(600);
+    ok(await d.evaluate(() => Tienda.carrito().some((x) => x.c === 'DEMO003')), 'agregar desde la tienda 3D llena el carrito');
     await d.click('[data-asesor]');
     await d.waitForSelector('#asQ');
     await d.fill('#asQ', 'martillo');

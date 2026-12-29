@@ -37,7 +37,8 @@
     if(c) return c;
     c = global.document.createElement('div');
     c.id = 'asChat'; c.className = 'as-chat'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Asesor de la tienda');
-    c.innerHTML = '<div class="as-cab"><img src="narrador/toby.webp?v=1" alt="" class="as-ava"><div><b>Toby</b><small id="asEstado">Asesor · responde al instante</small></div><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
+    var es3d = !!(global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado());
+    c.innerHTML = '<div class="as-cab"><img src="' + (es3d ? 'narrador/delfi.webp?v=1' : 'narrador/toby.webp?v=1') + '" alt="" class="as-ava"><div><b>' + (es3d ? 'Delfi' : 'Toby') + '</b><small id="asEstado">Asesor · responde al instante</small></div><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
       '<div class="as-msgs" id="asMsgs" aria-live="polite"></div><div class="as-chips" id="asChips"></div>' +
       '<form class="as-form" id="asForm"><input id="asQ" maxlength="300" autocomplete="off" placeholder="Escribe qué buscas" aria-label="Escribe tu pregunta"><button type="submit" class="td-pildora" aria-label="Enviar">Enviar</button></form>';
     global.document.body.appendChild(c);
@@ -173,7 +174,7 @@
       _a.id = _ls('td_chat') || '';
       var reciente = Number(_ls('td_chat_ts') || 0);
       if(_a.id && Date.now() - reciente < 24 * 3600000){ _a.humano = true; var e = $('asEstado'); if(e) e.textContent = 'Equipo Total Tools · te respondemos aquí'; _poll(true); }
-      _burbuja('¡Hola! Soy Toby. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
+      _burbuja('¡Hola! Soy ' + (global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado() ? 'Delfi' : 'Toby') + '. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
       _chips(_sugerencias());
     }
     if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?'); _chips(['Hablar con una persona']); }

@@ -65,6 +65,14 @@
     if(i >= 0) l[i] = {c: c, n: Math.min(999, l[i].n + cant)}; else l.push({c: c, n: cant});
     return l;
   }
+  function agregarCodigo(c, n){
+    if(!_c || !porCodigo(_c.p, c)) return false;
+    _v.carrito = agregar(_v.carrito, c, n || 1);
+    _guardarCarrito();
+    toast('Agregado: ' + (n || 1) + ' × ' + c);
+    if(global.Recorrido && global.Recorrido.alCarrito) global.Recorrido.alCarrito(_v.carrito);
+    return true;
+  }
   function quitar(carrito, c){ return (carrito || []).filter(function(x){ return x.c !== c; }); }
   function totalCarrito(carrito, productos){
     var t = 0, sinPrecio = 0, unidades = 0;
@@ -144,7 +152,7 @@
 
   var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
   var PLANO = 'cliente/tienda-plano.js?v=1';
-  var TIENDA3D = 'cliente/tienda-3d.js?v=1';
+  var TIENDA3D = 'cliente/tienda-3d.js?v=2';
   var _cargaRec = null;
   function _script(src){
     return new Promise(function(ok, mal){
@@ -167,7 +175,7 @@
     _cargaRec.catch(function(){ _cargaRec = null; });
     return _cargaRec;
   }
-  var ASESOR = 'cliente/tienda-asesor.js?v=1';
+  var ASESOR = 'cliente/tienda-asesor.js?v=2';
   var _cargaAs = null;
   function cargarAsesor(){
     if(global.Asesor) return Promise.resolve(global.Asesor);
@@ -290,7 +298,7 @@
     if(b.hasAttribute('data-cerrar-info')) return cerrarInfo();
     if(b.hasAttribute('data-compartir')) return _compartir();
     if(b.hasAttribute('data-cant')){ _v.cant = Math.max(1, Math.min(999, _v.cant + Number(b.getAttribute('data-cant')))); var o = $('tdCant'); if(o) o.textContent = _v.cant; return; }
-    if(b.hasAttribute('data-agregar') && _v.prod){ _v.carrito = agregar(_v.carrito, _v.prod.c, _v.cant); _guardarCarrito(); toast('Agregado: ' + _v.cant + ' × ' + _v.prod.c); return; }
+    if(b.hasAttribute('data-agregar') && _v.prod){ agregarCodigo(_v.prod.c, _v.cant); return; }
     if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
@@ -340,7 +348,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

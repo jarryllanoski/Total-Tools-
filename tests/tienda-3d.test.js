@@ -59,6 +59,12 @@ module.exports = async ({bloque, ok}) => {
     ok(/if\(_reducido\(\)\)\{ var fin = _r\.ruta\[_r\.ruta\.length - 1\];/.test(t3), 'con «reducir movimiento», llega sin animación');
     ok(/Math\.min\(_tactil\(\) \? 1\.5 : 2, global\.devicePixelRatio \|\| 1\)/.test(t3) && /if\(_quieto > 2 && t - _ult < 0\.1\) return;/.test(t3), 'cuida la batería: nitidez limitada y menos cuadros cuando nada se mueve');
     ok(/function escU\(u\)\{ var s = String\(u \|\| ''\); return \/\^https:\\\/\\\/firebasestorage\\\.googleapis\\\.com\\\/\/\.test\(s\)/.test(t3), '⚠️ las fotos de los estantes solo vienen de tu Firebase');
+    ok(/function abrirProducto\(codigo\)\{\s*if\(global\.Recorrido\.verProducto\) return global\.Recorrido\.verProducto\(codigo\);/.test(t3), 'dentro de la tienda 3D, el producto se ve ahí mismo (sin ir a la página formal)');
+    ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
+    ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
+    ok(/_r\.guia = true; _r\.delfiMsg = '¡Sígueme!';/.test(t3), 'Delfi camina delante cuando te guía');
+    ok(/function productosDe\(cat, filtro\)/.test(t3) && /var POR_TIRA = 20;/.test(t3), 'el estante muestra todos los productos de su categoría, de a 20');
+    ok(/esc\(p\.n\)/.test(t3) && !/innerHTML = [^;]*\+ p\.n\b/.test(t3), '⚠️ los textos del catálogo se escapan en los paneles 3D');
     const idx = E.leer('functions/index.js');
     ok(/setCorsConfiguration\(\[\{\s*origin: ALLOWED_ORIGINS,\s*method: \["GET", "HEAD"\]/.test(idx), 'el almacén deja leer fotos solo a tus propias páginas (para los estantes 3D)');
   }
