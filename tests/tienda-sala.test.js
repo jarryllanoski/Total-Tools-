@@ -63,6 +63,28 @@ module.exports = async ({bloque, ok}) => {
     ok(S.latido(st, {id: id(2), sala: 'total', x: 1, y: 1, desde: 0}, t).chat.length <= S.MAX_CHAT, 'solo se guardan los últimos ' + S.MAX_CHAT + ' (en memoria, no en la base)');
   }
 
+  bloque('Tienda en vivo: carritos y reacciones');
+  {
+    const st = S.crear();
+    const t0 = 1800000000000;
+    S.latido(st, {id: id(1), sala: 'total', x: 1, y: 1, carro: 250, ver: ['TID11001', 'malo<b>', 'TAG10011', 'TMT1', 'TMT2', 5]}, t0);
+    const b = S.latido(st, {id: id(2), sala: 'total', x: 1, y: 1}, t0 + 10);
+    ok(b.otros[0].carro === 99 && b.otros[0].ver.join() === 'TID11001,TAG10011,TMT1', 'se ve la cantidad de su carrito (tope 99) y hasta 3 productos, solo códigos válidos');
+    const c = S.latido(st, {id: id(3), sala: 'total', x: 1, y: 1, carro: 'x'}, t0 + 20);
+    ok(c.otros.every((o) => Array.isArray(o.ver)) && S.latido(st, {id: id(2), sala: 'total', x: 1, y: 1}, t0 + 30).otros.find((o) => o.carro === 0 && o.ver.length === 0), 'sin carrito o sin permiso, no se ve nada');
+    ok(S.revisarMensaje(':hola:').ok && S.revisarMensaje(':bien:').ok, 'las reacciones rápidas pasan por el chat');
+    const cs = E.leerReal('cliente/tienda-sala.js');
+    ok(/ver: mostrarCarro\(\) \? car\.slice\(-3\)\.map/.test(cs) && /function mostrarCarro\(\)\{ return _ls\('td_vercarro'\) === '1'; \}/.test(cs), '⚠️ lo que llevas solo se muestra si tú lo activas (apagado de entrada)');
+    const g = E.leerReal('cliente/tienda-3d-gente.js');
+    ok(/el\.innerHTML = reac \? global\.Sala\.ICONOS\[it\.t\] : esc\(it\.t\);/.test(g), '⚠️ las burbujas de otros se escapan');
+    const w = {document: {getElementById: () => null}};
+    vm.runInNewContext(g, {window: w, Math});
+    const G = w.Gente3d;
+    ok(G.nivel(3, 0) === 'completo' && G.nivel(10, 0) === 'silueta' && G.nivel(20, 0) === 'oculto' && G.nivel(1, G.MAX_VISIBLES) === 'oculto', 'cerca se ven completos, lejos como silueta, muy lejos o demasiados, no se dibujan');
+    const orden = G.ordenarPorCercania([{id: 'a', x: 9, y: 9}, {id: 'b', x: 1, y: 1}], 0, 0);
+    ok(orden[0].o.id === 'b', 'primero los más cercanos');
+  }
+
   bloque('Tienda en vivo: el navegador y el servidor');
   {
     const C = cliente();
@@ -79,7 +101,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/maxInstances: 1,/.test(t) && /concurrency: 500/.test(t), 'una sola instancia en memoria: todos se ven sin usar la base de datos');
     ok(/if \(await _cerradoPublico\(req, res\)\) return;/.test(t) && /checkRateLimit\("tiendaSala", req\)/.test(t) && />\s*2048/.test(t), 'botón de apagar todo, freno por IP y cuerpo pequeño');
     const cs = E.leerReal('cliente/tienda-sala.js');
-    ok(/esc\(m\.a\) \+ '<\/b> ' \+ esc\(m\.t\)/.test(cs), '⚠️ los mensajes de otros se escapan');
+    ok(/esc\(m\.a\) \+ '<\/b> ' \+ \(esReaccion\(m\.t\) \? '<i>' \+ REACCIONES\[m\.t\] \+ '<\/i>' : esc\(m\.t\)\)/.test(cs), '⚠️ los mensajes de otros se escapan');
     ok(/if\(!r \|\| global\.document\.hidden\)\{ _s\.timer = setTimeout\(_latir, LENTO\); return; \}/.test(cs) && /res\.status === 429 \|\| res\.status === 503/.test(cs), 'con la pestaña oculta no envía nada; si el servidor frena, espera más');
   }
 };

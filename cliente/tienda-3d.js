@@ -4,6 +4,7 @@
   var THREE_URL = 'vendor/three.min.js?v=1';
   var GLTF_URL = 'vendor/GLTFLoader.js?v=1';
   var SALA_URL = 'cliente/tienda-sala.js?v=2';
+  var GENTE_URL = 'cliente/tienda-3d-gente.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
 
@@ -86,6 +87,7 @@
     _sombra = _sombra || new T.MeshBasicMaterial({map: sombraTex(), transparent: true, depthWrite: false});
     var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), _sombra);
     m.rotation.x = -Math.PI / 2; m.position.y = 0.01;
+    m.userData.sinOpacidad = true;
     return m;
   }
 
@@ -856,6 +858,8 @@
   }
 
   function cargarSala(){
+    var gente = global.Gente3d ? Promise.resolve() : cargarScript(GENTE_URL);
+    gente.then(function(){ if(_r && global.Gente3d) global.Gente3d.iniciar(); }).catch(function(){});
     if(global.Sala){ global.Sala.iniciar(); return; }
     var s = global.document.createElement('script');
     s.src = SALA_URL; s.async = true;
@@ -871,6 +875,8 @@
     global.document.removeEventListener('keyup', _r.onKey);
     global.removeEventListener('resize', _r.onResize);
     if(global.Recorrido.alSalir) global.Recorrido.alSalir();
+    if(global.Gente3d) global.Gente3d.detener();
+    global.Recorrido.alCuadro3d = null;
     try{ _r.render.dispose(); }catch(e){}
     var c = $('rcTienda'); if(c){ c.hidden = true; c.innerHTML = ''; }
     global.document.body.classList.remove('rc-dentro');

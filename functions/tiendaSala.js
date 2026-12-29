@@ -127,6 +127,9 @@ function latido(estado, cuerpo, ahora) {
   j.look = LOOKS.indexOf(b.look) >= 0 ? b.look : LOOKS[0];
   j.apodo = b.apodo !== undefined || !j.apodo ? apodo(b.apodo) : j.apodo;
   j.andando = !!b.andando;
+  j.carro = Math.max(0, Math.min(99, parseInt(b.carro, 10) || 0));
+  j.ver = Array.isArray(b.ver) ? b.ver.filter((c) => typeof c === "string" &&
+    /^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(c)).slice(0, 3) : [];
   j.ts = ahora;
   const sala = estado.salas.get(j.sala);
   let rechazo = "";
@@ -150,7 +153,8 @@ function latido(estado, cuerpo, ahora) {
     const o = estado.jugadores.get(id);
     if (o) {
       otros.push({id: o.pub, x: o.x, y: o.y, dir: o.dir, look: o.look,
-        apodo: o.apodo, andando: o.andando});
+        apodo: o.apodo, andando: o.andando, carro: o.carro || 0,
+        ver: o.ver || []});
     }
   });
   return {ok: true, sala: Number(j.sala.split("#")[1]) || 1, yo: j.pub,

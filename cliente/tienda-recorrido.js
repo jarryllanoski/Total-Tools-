@@ -14,7 +14,7 @@
 
   function lookDe(id){ return PERSONAJES.filter(function(p){ return p.id === id; })[0] || PERSONAJES[0]; }
 
-  var SALA = 'cliente/tienda-sala.js?v=1';
+  var SALA = 'cliente/tienda-sala.js?v=2';
   function cargarSala(){
     if(global.Sala){ global.Sala.iniciar(); return; }
     var s = global.document.createElement('script');

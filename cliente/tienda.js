@@ -152,7 +152,7 @@
 
   var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
   var PLANO = 'cliente/tienda-plano.js?v=1';
-  var TIENDA3D = 'cliente/tienda-3d.js?v=2';
+  var TIENDA3D = 'cliente/tienda-3d.js?v=3';
   var _cargaRec = null;
   function _script(src){
     return new Promise(function(ok, mal){

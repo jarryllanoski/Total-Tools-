@@ -9,6 +9,10 @@
   function _ls(k, v){ try{ if(v === undefined) return global.localStorage.getItem(k); global.localStorage.setItem(k, v); }catch(e){} return null; }
   function $(id){ return global.document.getElementById(id); }
 
+  var REACCIONES = {':hola:': 'saluda', ':bien:': 'aprueba', ':gracias:': 'agradece'};
+  function esReaccion(t){ return Object.prototype.hasOwnProperty.call(REACCIONES, t); }
+  function mostrarCarro(){ return _ls('td_vercarro') === '1'; }
+
   function miId(){
     var id = _ls('td_pid');
     if(id && /^p_[A-Za-z0-9]{12,24}$/.test(id)) return id;
@@ -24,8 +28,8 @@
     (actuales || []).forEach(function(o){ porId[o.id] = o; });
     return (llegados || []).map(function(n){
       var o = porId[n.id];
-      if(!o) return {id: n.id, x: n.x, y: n.y, tx: n.x, ty: n.y, dir: n.dir, look: n.look, apodo: n.apodo, andando: n.andando, visto: ahora};
-      o.tx = n.x; o.ty = n.y; o.dir = n.dir; o.look = n.look; o.apodo = n.apodo; o.andando = n.andando; o.visto = ahora;
+      if(!o) return {id: n.id, x: n.x, y: n.y, tx: n.x, ty: n.y, dir: n.dir, look: n.look, apodo: n.apodo, andando: n.andando, carro: n.carro || 0, ver: n.ver || [], visto: ahora};
+      o.tx = n.x; o.ty = n.y; o.dir = n.dir; o.look = n.look; o.apodo = n.apodo; o.andando = n.andando; o.carro = n.carro || 0; o.ver = n.ver || []; o.visto = ahora;
       return o;
     });
   }
@@ -42,6 +46,11 @@
     return mueve;
   }
 
+  var ICONOS = {
+    ':hola:': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 15.5a1.6 1.6 0 0 1 2.6-1.9L8 16"/></svg>',
+    ':bien:': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>',
+    ':gracias:': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'
+  };
   var _s = null;
 
   function _hud(){
@@ -64,9 +73,12 @@
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Chat de la tienda');
     p.innerHTML = '<div class="rc-chat-cab"><b>Chat de la tienda</b><small id="rcChatInfo"></small><button type="button" class="td-ico" data-cerrarchat aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
       '<div class="rc-chat-l" id="rcChatL" aria-live="polite"><div class="rc-chat-nota">Saluda a quienes están en la tienda. No compartas teléfonos ni datos personales.</div></div>' +
+      '<div class="rc-reac" role="group" aria-label="Reacciones rápidas"><button type="button" data-reac=":hola:" aria-label="Saludar" title="Saludar">' + ICONOS[':hola:'] + '</button><button type="button" data-reac=":bien:" aria-label="Aprobar" title="Aprobar">' + ICONOS[':bien:'] + '</button><button type="button" data-reac=":gracias:" aria-label="Agradecer" title="Agradecer">' + ICONOS[':gracias:'] + '</button>' +
+      '<label class="rc-vercarro"><input type="checkbox" id="rcVerCarro"' + (mostrarCarro() ? ' checked' : '') + '> Mostrar lo que llevo</label></div>' +
       '<form class="as-form" id="rcChatF"><input id="rcChatQ" maxlength="120" autocomplete="off" placeholder="Escribe un mensaje" aria-label="Mensaje para la tienda"><button type="submit" class="td-pildora">Enviar</button></form>';
     var cont = $('rcTienda'); (cont || global.document.body).appendChild(p);
-    p.addEventListener('click', function(e){ if(e.target.closest('[data-cerrarchat]')) alternarChat(); });
+    p.addEventListener('click', function(e){ if(e.target.closest('[data-cerrarchat]')) alternarChat(); var rb = e.target.closest('[data-reac]'); if(rb) enviar(rb.getAttribute('data-reac')); });
+    p.addEventListener('change', function(e){ if(e.target.id === 'rcVerCarro') _ls('td_vercarro', e.target.checked ? '1' : '0'); });
     $('rcChatF').addEventListener('submit', function(e){ e.preventDefault(); var q = $('rcChatQ'); var t = q.value.trim(); if(!t) return; q.value = ''; enviar(t); });
     return p;
   }
@@ -77,7 +89,7 @@
     var l = $('rcChatL'); if(!l) return;
     var d = global.document.createElement('div');
     d.className = 'rc-chat-m' + (propio ? ' yo' : '');
-    d.innerHTML = '<b>' + esc(m.a) + '</b> ' + esc(m.t);
+    d.innerHTML = '<b>' + esc(m.a) + '</b> ' + (esReaccion(m.t) ? '<i>' + REACCIONES[m.t] + '</i>' : esc(m.t));
     l.appendChild(d);
     while(l.children.length > 60) l.removeChild(l.children[1]);
     l.scrollTop = l.scrollHeight;
@@ -95,7 +107,9 @@
     clearTimeout(_s.timer);
     var r = global.Recorrido.estado();
     if(!r || global.document.hidden){ _s.timer = setTimeout(_latir, LENTO); return; }
-    var cuerpo = {id: _s.id, sala: global.Tienda._v.slug, x: r.yo.x, y: r.yo.y, dir: r.yo.dir, look: (r.look && r.look.id) || 'maestro', apodo: r.apodo || '', andando: !!r.ruta.length, desde: _s.desde};
+    var car = global.Tienda.carrito ? global.Tienda.carrito() : [];
+    var cuerpo = {id: _s.id, sala: global.Tienda._v.slug, x: r.yo.x, y: r.yo.y, dir: r.yo.dir, look: (r.look && r.look.id) || 'maestro', apodo: r.apodo || '', andando: !!r.ruta.length, desde: _s.desde,
+      carro: car.reduce(function(a, x){ return a + x.n; }, 0), ver: mostrarCarro() ? car.slice(-3).map(function(x){ return x.c; }) : []};
     if(_s.msg){ cuerpo.msg = _s.msg; }
     var enviado = _s.msg; _s.msg = '';
     var espera = r.ruta.length || Date.now() - _s.ultMov < 4000 ? RAPIDO : LENTO;
@@ -146,5 +160,5 @@
 
   global.document.addEventListener('visibilitychange', function(){ if(_s && !global.document.hidden) _latir(true); });
 
-  global.Sala = {iniciar: iniciar, detener: detener, mezclar: mezclar, acercar: acercar, miId: miId, enviar: enviar, MOTIVOS: MOTIVOS};
+  global.Sala = {esReaccion: esReaccion, REACCIONES: REACCIONES, ICONOS: ICONOS, mostrarCarro: mostrarCarro, iniciar: iniciar, detener: detener, mezclar: mezclar, acercar: acercar, miId: miId, enviar: enviar, MOTIVOS: MOTIVOS};
 })(window);
