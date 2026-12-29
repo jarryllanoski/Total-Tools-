@@ -60,6 +60,13 @@ module.exports = async ({bloque, ok}) => {
     await d.waitForSelector('#rcLienzo');
     await d.waitForTimeout(300);
     ok(await d.evaluate(() => !!Recorrido.estado() && Recorrido.estado().mapa.gondolas.length === 3), 'la tienda recorrible arma sus 3 góndolas');
+    ok(await d.evaluate(() => Recorrido.es3d === true && !!Recorrido.interno().delfi && !!Recorrido.interno().carro3d), 'con WebGL entra a la tienda 3D, con Delfi y tu carrito');
+    await d.evaluate(() => Recorrido.abrirTira(Recorrido.interno().mapa.gondolas[0].cat));
+    await d.waitForSelector('.t3-tira');
+    await revisar('tienda 3D: barra de botones y estante accesibles', d);
+    await d.click('[data-planta]');
+    ok(await d.evaluate(() => Recorrido.interno().planta === true && document.querySelector('[data-planta]').getAttribute('aria-pressed') === 'true'), 'vista de planta se activa y lo anuncia');
+    await d.click('[data-planta]');
     await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
     await d.waitForSelector('.t3-vista', {timeout: 8000});
     ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');

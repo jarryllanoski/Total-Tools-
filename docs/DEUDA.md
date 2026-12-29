@@ -488,5 +488,9 @@ IndexedDB (2C) y limpiar lápidas viejas.
   entorno de desarrollo no llega a ese sitio. Si Safari cambia su web, el
   servidor anota «no encontrado» y se puede subir la foto a mano.
 - Las conversaciones de `panel/tiendaChats` no se borran solas todavía.
+- Los giros de `panel/tiendaJuegos/giros` tampoco se borran solos.
+- El giro de la ruleta se cuenta por dispositivo: borrar los datos del
+  navegador da otro dispositivo (frenado por el tope por IP).
+- Delfi 3D se arma en código hasta que se suba `marca/delfi.glb`.
 - La tienda en vivo usa una sola instancia: si se reinicia, la sala empieza de
   cero (es a propósito, nada se guarda).

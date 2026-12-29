@@ -32,6 +32,48 @@ producto camina con A* hasta el lado y abre la vista del producto. Empieza en
 el catálogo si el usuario lo eligió, con celular modesto o ahorro de datos; con
 «reducir movimiento», llega sin animación.
 
+## Tienda 3D (`cliente/tienda-3d.js`)
+- Se usa cuando el navegador tiene WebGL y el equipo no es modesto; si no,
+  queda la tienda 2D (`tienda-recorrido.js`). Las dos ofrecen la misma
+  `window.Recorrido`, así el asesor y la sala funcionan igual.
+- `tienda-plano.js` arma el plano: cada categoría ocupa góndolas de 48
+  productos (hasta 4 por categoría), con fachada, puerta, mostrador de
+  destacados, caja, kiosco de la ruleta e Informes.
+- Motor `vendor/three.min.js` (three.js r128, licencia MIT), servido desde el
+  propio sitio y cargado solo al entrar.
+- Cámara en tercera persona: no atraviesa paredes y vuelve transparente la
+  góndola que tapa al personaje. Vista de planta, lento o rápido, joystick en
+  el celular y flechas/WASD/Shift en la PC. Toca el piso para caminar.
+- Fotos de los estantes: se cargan por cercanía. El almacén necesita CORS para
+  que WebGL las use: el servidor lo configura (solo las páginas propias) la
+  primera vez que se jalan fotos o se publica el catálogo.
+- Producto dentro de la tienda: sale flotando del estante con un panel de
+  vidrio; «Agregar» lo hace volar al carrito.
+- Delfi te acompaña y camina delante cuando te guía. Se arma en código; si se
+  sube un modelo `marca/delfi.glb` (glTF binario, de pie, mirando al frente),
+  se usa ese automáticamente.
+- Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
+  se mueve.
+
+## Otros clientes en 3D (`cliente/tienda-3d-gente.js`)
+- Cerca se ven completos con apodo y carrito; lejos como silueta; muy lejos o
+  más de 24, no se dibujan. No se ve la Delfi de los demás.
+- El carrito muestra la cantidad; las fotos de lo que lleva solo si esa
+  persona activa «Mostrar lo que llevo» en el chat (apagado de entrada).
+- Burbujas de mensaje sobre cada personaje y reacciones rápidas
+  (`:hola:`, `:bien:`, `:gracias:`).
+
+## Ruleta del día y Tobys (`cliente/tienda-juegos.js` + `functions/tiendaRuleta.js`)
+- Se configura en Catálogo → Juegos (`panel/tiendaJuegos`): opciones con su
+  chance y si son «Sin premio». Apagada hasta que tenga 2 opciones y un
+  premio real.
+- El servidor sortea y guarda el giro en `panel/tiendaJuegos/giros/<día>_<dispositivo>`
+  (crear falla si ya giró: uno por día), con tope de 4 por IP al día.
+- El premio lleva un código `RU-XXXXXX` que va en el pedido de WhatsApp; en el
+  panel se ve en «Últimos giros» para confirmarlo.
+- Tres Tobys escondidos por día (mismos lugares para todos ese día); quien los
+  encuentra gana un giro extra (también controlado por el servidor).
+
 ## Asesor (`cliente/tienda-asesor.js`)
 Toby busca en el catálogo (sinónimos y códigos), sin IA. Envíos, pagos,
 garantías y lo que no encuentra → «Hablar con una persona» o WhatsApp.
