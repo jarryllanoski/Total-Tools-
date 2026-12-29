@@ -30,6 +30,9 @@ module.exports = async ({bloque, ok}) => {
     ok(RU.dia(t) === '20261228', 'el día cuenta en hora de Lima');
     ok(RU.idGiro(t, 'p_AbCdEfGh1234x', false) !== RU.idGiro(t, 'p_AbCdEfGh1234x', true), 'el giro extra es aparte');
     const src = E.leer('functions/index.js');
+    const ic = src.indexOf('async function _ruletaCfg');
+    const memo = src.slice(ic, ic + 500);
+    ok(ic > 0 && !/guardia\.cacheado/.test(src.slice(src.indexOf('_ruletaMemo') - 200, ic + 500)) && /_ruletaMemo\.v = s\.exists \? s\.data\(\) : null;/.test(memo), '⚠️ la configuración de la ruleta se guarda tal cual en memoria (no se pierde la lista de premios)');
     const i = src.indexOf('async function handleRuleta');
     const h = src.slice(i, i + 1800);
     ok(/await giro\.create\(/.test(h) && /status: "ya_giro"/.test(h), '⚠️ un giro por día por dispositivo (el servidor no deja repetir)');

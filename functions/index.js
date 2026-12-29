@@ -1290,15 +1290,18 @@ async function handleTiendaLeer(req, res) {
     m: tiendaChat.desde(memo.d, req.query.desde)});
 }
 
-let _ruletaCache = null;
-function _ruletaCfg() {
-  if (!_ruletaCache) {
-    _ruletaCache = guardia.cacheado(async () => {
-      const s = await db.doc("panel/tiendaJuegos").get();
-      return s.exists ? s.data() : null;
-    });
+const _ruletaMemo = {v: null, hasta: 0};
+async function _ruletaCfg() {
+  const ahora = Date.now();
+  if (_ruletaMemo.hasta > ahora) return _ruletaMemo.v;
+  try {
+    const s = await db.doc("panel/tiendaJuegos").get();
+    _ruletaMemo.v = s.exists ? s.data() : null;
+    _ruletaMemo.hasta = ahora + 30000;
+  } catch (e) {
+    _ruletaMemo.hasta = ahora + 5000;
   }
-  return _ruletaCache();
+  return _ruletaMemo.v;
 }
 
 async function handleRuletaCfg(req, res) {
