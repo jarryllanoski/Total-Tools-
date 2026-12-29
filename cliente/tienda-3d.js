@@ -502,7 +502,7 @@
   }
 
   function mover(dt){
-    var yo = _r.yo, vel = _r.rapido ? VEL_RAPIDO : VEL, andando = false;
+    var yo = _r.yo, vel = (_r.rapido || (_r.guia && _r.ruta.length > 6)) ? VEL_RAPIDO * (_r.guia ? 1.4 : 1) : VEL, andando = false;
     var jx = _r.joy.x, jy = _r.joy.y;
     var k = _r.teclas;
     var kx = (k.d || k.ArrowRight ? 1 : 0) - (k.a || k.ArrowLeft ? 1 : 0);
