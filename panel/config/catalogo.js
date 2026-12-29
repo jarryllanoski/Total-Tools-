@@ -240,8 +240,16 @@
     var j = _v.juegos || {activa: false, premios: []};
     var premios = (j.premios || []).map(function(p){ return {t: _txt(p.t, 40), peso: Math.max(0, Math.min(100, parseInt(p.peso, 10) || 0)), sin: !!p.sin}; }).filter(function(p){ return p.t && p.peso > 0; }).slice(0, 8);
     if(j.activa && (premios.length < 2 || !premios.some(function(p){ return !p.sin; }))){ _toast('⚠️ Pon al menos 2 opciones y un premio real para activar la ruleta'); return; }
-    try{ await _N().fsPatch(_N().RAIZ + '/tiendaJuegos', {ruleta: {activa: !!j.activa, premios: premios}}); _v.juegos.premios = premios; _toast(j.activa ? '🎡 Ruleta guardada y activa' : '💾 Ruleta guardada (apagada)'); pintar(); }
-    catch(e){ _toast('⚠️ No se pudo guardar'); }
+    try{
+      await _N().fsPatch(_N().RAIZ + '/tiendaJuegos', {ruleta: {activa: !!j.activa, premios: premios}});
+      var leido = await _N().fsGet(_N().RAIZ + '/tiendaJuegos');
+      var r = leido && leido.ruleta;
+      if(!r || !!r.activa !== !!j.activa || !Array.isArray(r.premios) || r.premios.length !== premios.length){ _toast('⚠️ No quedó guardada. Vuelve a intentarlo'); return; }
+      _v.juegos.premios = premios;
+      _toast(j.activa ? '🎡 Ruleta guardada y activa (la tienda la muestra en 1 minuto)' : '💾 Ruleta guardada (apagada)');
+      pintar();
+    }
+    catch(e){ _toast('⚠️ No se pudo guardar: ' + _txt(e && e.message, 80)); }
   }
 
   function juegosHtml(){
