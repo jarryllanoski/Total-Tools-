@@ -58,16 +58,16 @@
       return {cat: pz.cat, n: pz.n, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
     });
     var fy = interiorH - 4;
-    var mostrador = {x: 2, y: fy, largo: 4, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
+    var mostrador = {x: Math.floor(W / 2) - 2, y: muro - 7, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
     var caja = {x: W - 6, y: fy, largo: 3};
-    var kiosko = {x: Math.floor(W / 2) - 1, y: fy - 1};
-    var informes = {x: 6, y: fy + 2};
-    for(var a = 0; a < mostrador.largo; a++) celdas[fy][mostrador.x + a] = 2;
+    var kiosko = {x: W - 3, y: muro - 2};
+    var informes = {x: 2, y: muro - 2};
+    for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
     for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
     celdas[kiosko.y][kiosko.x] = 4;
     return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, informes: informes, puerta: puerta,
-      inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 2}, LARGO: LARGO, ESTANTES: ESTANTES};
+      inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 4}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 
   function libre(mapa, x, y){ return x >= 0 && y >= 0 && x < mapa.W && y < mapa.H && !mapa.celdas[y][x]; }

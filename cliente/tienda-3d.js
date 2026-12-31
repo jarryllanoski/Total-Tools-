@@ -420,13 +420,13 @@
     var fondo = caja(m.W, alto, 0.2, mp); fondo.position.set(m.W / 2, alto / 2, -0.1); grupo.add(fondo);
     var izq = caja(0.2, alto, m.muro, mf); izq.position.set(-0.1, alto / 2, m.muro / 2); grupo.add(izq);
     var der = caja(0.2, alto, m.muro, mf); der.position.set(m.W + 0.1, alto / 2, m.muro / 2); grupo.add(der);
-    var fachada = mat('g12');
-    var izqF = caja(m.puerta.x, alto, 0.3, fachada); izqF.position.set(m.puerta.x / 2, alto / 2, m.muro + 0.15); grupo.add(izqF);
+    var fachada = mat('g3');
     var dx = m.puerta.x + m.puerta.ancho;
-    var derF = caja(m.W - dx, alto, 0.3, fachada); derF.position.set(dx + (m.W - dx) / 2, alto / 2, m.muro + 0.15); grupo.add(derF);
-    var dintel = caja(m.puerta.ancho, alto - 2.6, 0.3, fachada); dintel.position.set(m.puerta.x + m.puerta.ancho / 2, 2.6 + (alto - 2.6) / 2, m.muro + 0.15); grupo.add(dintel);
+    var frente = [[m.puerta.x, alto, m.puerta.x / 2, alto / 2], [m.W - dx, alto, dx + (m.W - dx) / 2, alto / 2], [m.puerta.ancho, alto - 2.6, m.puerta.x + m.puerta.ancho / 2, 2.6 + (alto - 2.6) / 2]];
+    grupo.add(fusionar(frente.map(function(f){ return [f[0], f[1], 0.12, f[2], f[3], m.muro + 0.24]; }), fachada));
+    grupo.add(fusionar(frente.map(function(f){ return [f[0], f[1], 0.18, f[2], f[3], m.muro + 0.09]; }), mp));
     var franja = caja(m.W + 0.4, 0.5, 0.34, mat('t9')); franja.position.set(m.W / 2, alto - 0.25, m.muro + 0.15); grupo.add(franja);
-    var cartel = texto(String(nombre || 'TOTAL TOOLS').toUpperCase(), {fondo: token('g12'), color: token('blanco'), fuente: 72, alto: 120, pad: 80, radio: 4});
+    var cartel = texto(String(nombre || 'TOTAL TOOLS').toUpperCase(), {fondo: token('t9'), color: token('blanco'), fuente: 72, alto: 120, pad: 80, radio: 4});
     var letrero = new T.Mesh(new T.PlaneGeometry(cartel.ancho / 120 * 1.1, 1.1), new T.MeshBasicMaterial({map: cartel.tex}));
     letrero.position.set(m.W / 2, alto + 0.75, m.muro + 0.31); grupo.add(letrero);
     var luz = caja(cartel.ancho / 120 * 1.1 + 0.3, 0.06, 0.1, new T.MeshBasicMaterial({color: col('t11')})); luz.position.set(m.W / 2, alto + 0.17, m.muro + 0.35); grupo.add(luz);
@@ -642,7 +642,7 @@
       if(px > lim[1]) k = Math.min(k, (lim[1] - c.tx) / (px - c.tx));
       if(pz < lim[2]) k = Math.min(k, (c.ty - lim[2]) / (c.ty - pz));
       if(pz > lim[3]) k = Math.min(k, (lim[3] - c.ty) / (pz - c.ty));
-      if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.6); }
+      if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.35); }
     }
     _r.camara.position.set(px, Math.min(py, _r.planta ? 99 : 3.9), pz);
     _r.camara.lookAt(c.tx, _r.planta ? 0 : 0.95, c.ty);
@@ -936,8 +936,8 @@
     var pared = paredes(mapa, d.nombre);
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
-    var most = mostrador3d(mapa.mostrador); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
     var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje};
+    var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : mostrador3d(mapa.mostrador); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var cj = caja3d(mapa.caja); escena.add(cj); cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
     var pj = personaje(look);
@@ -948,7 +948,7 @@
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
       colgados: colg.cartas, delfiCasa: casa, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
-      cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5 - 3, dd: 14, pp: 0.6}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
+      cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr, toby: inf.toby};
     _r.estado.r3 = _r;
     _r.calidad = Math.min(2, Number(_ls('td_3dq')) || 0);
@@ -963,7 +963,14 @@
     cargarDelfiFiel();
     _ult = 0; _quieto = 0;
     _r.cuadro = global.requestAnimationFrame(cuadro);
-    setTimeout(function(){ if(_r) irA(mapa.dentro.x, mapa.dentro.y); }, _reducido() ? 0 : 500);
+    var bienvenida = function(){ if(_r && global.Mundo3d && global.Mundo3d.bienvenida) global.Mundo3d.bienvenida({nombre: d.nombre, cats: d.cats, esc: esc, $: $, ir: function(c){ irAGondola(c); }}); };
+    var adentro = function(){ if(!_r) return; var s0 = $('t3Saltar'); if(s0) s0.remove(); bienvenida(); };
+    if(_reducido()){ _r.yo.x = mapa.dentro.x + 0.5; _r.yo.y = mapa.dentro.y + 0.5; adentro(); }
+    else {
+      cont.insertAdjacentHTML('beforeend', '<button type="button" class="t3-saltar" id="t3Saltar">Saltar entrada</button>');
+      $('t3Saltar').onclick = function(){ if(!_r) return; _r.ruta = []; _r.alLlegar = null; _r.yo.x = mapa.dentro.x + 0.5; _r.yo.y = mapa.dentro.y + 0.5; _r.cam.tx = _r.yo.x; _r.cam.ty = _r.yo.y; _quieto = 0; adentro(); };
+      setTimeout(function(){ if(_r) irA(mapa.dentro.x, mapa.dentro.y, adentro); }, 700);
+    }
     cargarSala();
   }
 

@@ -104,5 +104,40 @@
     var b0 = e.querySelector('[data-entrar]'); if(b0) b0.focus();
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada};
+  function isla(m, h){
+    var T = h.T, grupo = new T.Group(), cartas = [];
+    var L = m.largo, alto = 0.9;
+    grupo.add(h.fusionar([[L, alto, 0.9, L / 2, alto / 2, 0.5]], h.mat('t8')));
+    grupo.add(h.fusionar([[L + 0.12, 0.06, 1.02, L / 2, alto + 0.03, 0.5], [L + 0.04, 0.04, 0.04, L / 2, 0.02, 0.96], [L + 0.04, 0.04, 0.04, L / 2, 0.02, 0.04]], h.mat('arte-madera')));
+    grupo.add(h.fusionar([[0.06, 1.2, 0.06, L / 2, alto + 0.6, 0.5]], h.mat('g9')));
+    var cartel = h.etiqueta('DESTACADOS', {fondo: h.token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(L / 2, alto + 1.45, 0.5); grupo.add(cartel);
+    var geo = new T.PlaneGeometry(0.62, 0.62), blanco = h.tarjetaMat();
+    var lugares = [];
+    [0.5, L / 2, L - 0.5].forEach(function(x){ lugares.push({x: x, z: 0.97, r: 0}); });
+    [0.5, L / 2, L - 0.5].forEach(function(x){ lugares.push({x: x, z: 0.03, r: Math.PI}); });
+    lugares.push({x: -0.02, z: 0.5, r: -Math.PI / 2}, {x: L + 0.02, z: 0.5, r: Math.PI / 2});
+    (m.prods || []).slice(0, lugares.length).forEach(function(p, i){
+      var c = new T.Mesh(geo, blanco), l = lugares[i];
+      c.position.set(l.x, alto + 0.38, l.z); c.rotation.y = l.r;
+      c.userData = {p: p, mostrador: true, cargada: false};
+      grupo.add(c); cartas.push(c);
+    });
+    grupo.position.set(m.x, 0, m.y);
+    grupo.userData = {cartas: cartas, mats: []};
+    return grupo;
+  }
+
+  function bienvenida(h){
+    var cont = h.$('rcTienda'); if(!cont || h.$('t3Hola')) return;
+    var cats = (h.cats || []).slice(0, 4);
+    cont.insertAdjacentHTML('beforeend', '<section class="t3-hola" id="t3Hola" role="status"><b>Bienvenido a ' + h.esc(h.nombre || 'la tienda') + '</b><span>¿Qué buscas hoy?</span><div class="t3-hola-c">' +
+      cats.map(function(c){ return '<button type="button" class="t3-fil" data-hola="' + h.esc(c.id) + '">' + h.esc(c.n) + '</button>'; }).join('') +
+      '</div><button type="button" class="td-ico t3-hola-x" data-hola-x aria-label="Cerrar bienvenida" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></section>');
+    var e = h.$('t3Hola');
+    var fuera = function(){ if(e && e.parentNode) e.remove(); };
+    e.onclick = function(ev){ var b = ev.target.closest('button'); if(!b) return; if(b.hasAttribute('data-hola')) h.ir(b.getAttribute('data-hola')); fuera(); };
+    setTimeout(fuera, 9000);
+  }
+
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida};
 })(window);

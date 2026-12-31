@@ -32,6 +32,8 @@ module.exports = async ({bloque, ok}) => {
     ok(P.armarPlano(cats, muchos).gondolas.length === P.MAX_GONDOLAS_CAT, 'tope de góndolas por categoría (lo demás, en «Ver todo»)');
     ok(m.celdas[m.muro].filter((x) => x === 9).length === m.W - m.puerta.ancho && P.libre(m, m.puerta.x + 1, m.muro), 'la fachada es pared salvo la puerta');
     ok(m.inicio.y > m.muro && m.dentro.y < m.muro, 'se empieza afuera, en la vereda, y se entra caminando');
+    ok(m.mostrador.isla && m.mostrador.x === Math.floor(m.W / 2) - 2 && m.mostrador.y === m.muro - 7 && m.informes.x === 2 && m.kiosko.x === m.W - 3 && m.dentro.y === m.muro - 4, 'Destacados en una isla al centro; informes y ruleta a los costados; se llega con espacio para la cámara');
+    ok(m.celdas[m.mostrador.y][m.mostrador.x] === 2 && m.celdas[m.mostrador.y][m.mostrador.x + 3] === 2, 'la isla no se puede atravesar');
   }
 
   bloque('Tienda 3D: caminar y ubicar productos');
@@ -62,6 +64,10 @@ module.exports = async ({bloque, ok}) => {
     ok(/MAX_BAJANDO = \(_red\.saveData \|\| \/2g\|3g\/\.test\(_red\.effectiveType \|\| ''\)\) \? 3 : 6;/.test(t3) && /function sobreBlanco\(url, lado, ok, mal\)/.test(t3) && /_cola\.push\(carta\);/.test(t3), 'las fotos de los estantes bajan de a 6 (3 con conexión lenta) y, si el servicio falla, la original se pinta sobre blanco');
     ok(/grupo\.add\(fusionar\(tablas, estante\)\);/.test(t3) && /if\(focos\.length\) grupo\.add\(fusionar\(focos,/.test(t3) && /_geos\[k\] \|\| \(_geos\[k\] = new T\.BoxGeometry/.test(t3), 'estantes y luces se dibujan juntos y las piezas iguales se reutilizan');
     const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/lugares\.push\(\{x: -0\.02, z: 0\.5, r: -Math\.PI \/ 2\}, \{x: L \+ 0\.02, z: 0\.5, r: Math\.PI \/ 2\}\);/.test(mu) && /\[0\.5, L \/ 2, L - 0\.5\]\.forEach\(function\(x\)\{ lugares\.push\(\{x: x, z: 0\.03, r: Math\.PI\}\); \}\);/.test(mu), 'la isla muestra destacados por delante, por detrás y a los costados');
+    ok(/'<section class="t3-hola" id="t3Hola" role="status"><b>Bienvenido a '/.test(mu) && /<span>¿Qué buscas hoy\?<\/span>/.test(mu) && /data-hola="' \+ h\.esc\(c\.id\)/.test(mu) && /setTimeout\(fuera, 9000\);/.test(mu), 'bienvenida con categorías para ir directo; se va sola');
+    ok(/if\(_reducido\(\)\)\{ _r\.yo\.x = mapa\.dentro\.x \+ 0\.5; _r\.yo\.y = mapa\.dentro\.y \+ 0\.5; adentro\(\); \}/.test(t3) && /class="t3-saltar" id="t3Saltar">Saltar entrada<\/button>/.test(t3) && /irA\(mapa\.dentro\.x, mapa\.dentro\.y, adentro\)/.test(t3), 'se entra caminando desde la vereda; «Saltar entrada»; con movimiento reducido, adentro al instante');
+    ok(/var fachada = mat\('g3'\);/.test(t3) && /texto\(String\(nombre \|\| 'TOTAL TOOLS'\)\.toUpperCase\(\), \{fondo: token\('t9'\)/.test(t3), 'fachada clara con letrero teal (ya no el rectángulo negro)');
     ok(/var COLGAR = \['manuales', 'accesorios', 'medicion', 'seguridad'\];/.test(mu) && /function colgados\(m, productos, h\)/.test(mu) && /var colg = global\.Mundo3d \? global\.Mundo3d\.colgados\(mapa, d\.p, ayudas\)/.test(t3) && /tocables\.push\.apply\(tocables, colg\.cartas\);/.test(t3) && /k < 90/.test(mu) && /if\(!global\.Mundo3d\) await cargarScript\(MUNDO_URL\)/.test(t3), 'paredes con panel perforado y herramientas colgadas que se pueden tocar (máximo 90)');
     ok(/m\.userData = \{p: p, g: g, lado: 'e', k: -1, cargada: false\};/.test(t3) && /cabeza\.length < 2/.test(t3), 'cabeceras de góndola con sus productos destacados');
     ok(/franjas\.push\(\[L - 0\.02, 0\.05, 0\.015/.test(t3) && /function tarjetaMat\(\)\{ return new T\.MeshBasicMaterial\(\{color: col\('g4'\)\}\); \}/.test(t3), 'franja de precio en cada repisa y tarjetas grises mientras baja la foto');
