@@ -135,6 +135,43 @@
     if(global.confirm('Listo: ' + fotos + ' fotos y ' + fichas + ' fichas nuevas.\n\n¿Publicar el catálogo ahora para que tus clientes lo vean?')) await _C().publicar();
   }
 
+  function deshacible(texto, revertir){
+    var S = global.SiguientePaso;
+    if(S && S.ofrecerDeshacer) S.ofrecerDeshacer(texto, revertir); else _toast(texto);
+  }
+  async function copiar(de, a){
+    var v = _v(), antes = v.fichas[a] ? Object.assign({}, v.fichas[a]) : null, anterior = null;
+    if(antes && antes.f){ try{ anterior = (await _pedir({ver: a})).ficha || null; }catch(e){} }
+    var j = await _pedir({copiar: {de: de, a: a}});
+    v.fichas[a] = j.hecho;
+    _repintar();
+    deshacible('📄 Ficha de ' + de + ' copiada a ' + a, function(){
+      (anterior ? _pedir({guardar: {c: a, f: anterior}}) : _pedir({quitar: a})).then(function(r){ v.fichas[a] = anterior ? r.hecho : (antes || r.hecho); _repintar(); _toast('↩️ Ficha de ' + a + ' como antes'); }, function(){ _toast('⚠️ No se pudo deshacer'); });
+    });
+    return j;
+  }
+  function kitsSinFicha(items, mapa){
+    var con = {};
+    (items || []).forEach(function(it){ var e = (mapa || {})[it.c]; if(e && e.f) con[it.c] = 1; });
+    var out = [];
+    (items || []).forEach(function(it){
+      var e = (mapa || {})[it.c];
+      if(e && (e.f || e.q)) return;
+      if(!/bater|cargador/i.test(it.n || '')) return;
+      for(var k = 1; k <= 2; k++){ var base = it.c.slice(0, -k); if(base.length >= 5 && con[base]){ out.push({de: base, a: it.c}); return; } }
+    });
+    return out;
+  }
+  async function pasarAKits(){
+    var v = _v(), lista = kitsSinFicha(v.items, v.fichas);
+    if(!lista.length){ _toast('No hay versiones con batería sin ficha'); return; }
+    if(!global.confirm('Copiar la ficha de la herramienta a ' + lista.length + ' versiones con batería (por ejemplo ' + lista[0].a + ' ← ' + lista[0].de + ')?\n\nQuedan como corregidas a mano.')) return;
+    var n = 0;
+    for(var i = 0; i < lista.length; i++){ try{ await _pedir({copiar: lista[i]}).then(function(j){ v.fichas[lista[i].a] = j.hecho; n++; }); }catch(e){} }
+    _repintar();
+    _toast('📄 ' + n + ' fichas copiadas a sus versiones con batería. Publica para que se vean.');
+  }
+
   async function borrar(){
     if(_f.trayendo) return;
     if(!global.confirm('¿Borrar TODAS las fichas traídas de Safari?\n\nLas que corregiste a mano se conservan. Luego puedes volver a traerlas.')) return;
@@ -153,7 +190,7 @@
     var v = _v(), s = estado(v.fichas[it.c]);
     var rv = revisar(v.fichas[it.c]).length;
     var etq = rv ? '⚠️ Revisar' : s === 'safari' ? '📄 ' + ((v.fichas[it.c] || {}).n || 0) + ' datos' : s === 'editada' ? '✏️ Editada' : s === 'nohay' ? 'No está en Safari' : s === 'quitada' ? 'Quitada' : 'Sin buscar';
-    return '<button type="button" class="ct-card" data-fi="abrir" data-c="' + _esc(it.c) + '" aria-label="Ficha de ' + _esc(it.c) + '"><span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span><span class="fi-est' + (rv ? ' rv' : s === 'safari' || s === 'editada' ? ' ok' : '') + '">' + _esc(etq) + '</span></button>';
+    return '<button type="button" class="ct-card" data-fi="abrir" data-c="' + _esc(it.c) + '" draggable="true" aria-label="Ficha de ' + _esc(it.c) + '"><span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span><span class="fi-est' + (rv ? ' rv' : s === 'safari' || s === 'editada' ? ' ok' : '') + '">' + _esc(etq) + '</span></button>';
   }
 
   function tabHtml(){
@@ -172,6 +209,7 @@
         '<button type="button" class="ct-b pri" data-fi="completar">✨ Completar catálogo (fotos y fichas)</button><div class="ct-acc"><button type="button" class="ct-b" data-fi="traer"' + (faltan ? '' : ' disabled') + '>📄 Traer solo fichas</button><button type="button" class="ct-b" data-fi="traer20"' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-fi="borrar">🗑️ Borrar fichas de Safari</button></div>') +
       '<div class="ct-nota">Se copia <b>solo el texto</b> de la ficha técnica de safari.com.pe (especificaciones, para qué sirve, recomendaciones, observaciones, caja, marca y accesorios). No se guardan imágenes ni el PDF. Cada ficha se busca <b>una sola vez</b>; si un código no aparece, se reintenta en 30 días. Toca un producto para ver o corregir su ficha. Después, <b>publica el catálogo</b> para que la tienda la muestre.</div>' +
       '<input class="ct-in" id="ctFiQ" type="search" placeholder="Buscar por código o nombre" aria-label="Buscar ficha" value="' + _esc(_f.q || '') + '">' +
+      (kitsSinFicha(v.items, v.fichas).length ? '<div class="ct-aviso info ct-pend">📋 ' + kitsSinFicha(v.items, v.fichas).length + ' versiones con batería no tienen ficha, pero su herramienta sí<button type="button" class="ct-b" data-fi="kits">📋 Pasarles la ficha</button></div>' : '') +
       (para.length ? '<div class="ct-sec">⚠️ Para revisar (' + para.length + ')</div><div class="ct-grilla">' + para.slice(0, 60).map(_tarjeta).join('') + '</div>' : '') +
       (con.length ? '<div class="ct-sec">Con ficha (' + con.length + ')</div><div class="ct-grilla">' + con.slice(0, 60).map(_tarjeta).join('') + '</div>' : '') +
       (sin.length ? '<div class="ct-sec">Sin ficha (' + sin.length + ')</div><div class="ct-grilla">' + sin.slice(0, 60).map(_tarjeta).join('') + '</div>' : '');
@@ -307,6 +345,7 @@
   function click(b){
     var a = b.getAttribute('data-fi');
     if(a === 'completar') return completar();
+    if(a === 'kits') return pasarAKits();
     if(a === 'vista') return vista();
     if(a === 'traer') return traer();
     if(a === 'traer20') return traer(20);
@@ -327,7 +366,7 @@
     _f.tq = setTimeout(function(){ _repintar(); var el = _el('ctFiQ'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 220);
   }
 
-  global.Fichas = {revisar: revisar, completar: completar, recalcular: recalcular, MOTIVOS: MOTIVOS, estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
+  global.Fichas = {copiar: copiar, kitsSinFicha: kitsSinFicha, pasarAKits: pasarAKits, revisar: revisar, completar: completar, recalcular: recalcular, MOTIVOS: MOTIVOS, estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
     tabHtml: tabHtml, editorHtml: editorHtml, abrir: abrir, cerrar: cerrar, guardar: guardar, traer: traer, borrar: borrar, retraer: retraer, quitar: quitar, click: click, buscar: buscar,
     editando: function(){ return !!_f.edit; }, _f: _f, FN: FN, LOTE: LOTE};
 })(window);

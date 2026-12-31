@@ -2765,6 +2765,23 @@ exports.catalogoFichas = onRequest({
       res.status(200).json({ok: true, hecho: e, ficha: ficha});
       return;
     }
+    if (b.copiar && typeof b.copiar === "object") {
+      const de = catalogoFotos.codigo(b.copiar.de);
+      const a = catalogoFotos.codigo(b.copiar.a);
+      if (!de || !a || de === a) throw new Error("codigo");
+      const [buf] = await bucket.file("catalogo/fichas/" + de + ".json")
+          .download();
+      const ahora = Date.now();
+      const ficha = catalogoFichas.limpiar(JSON.parse(buf.toString("utf8")),
+          a, "manual", ahora);
+      if (catalogoFichas.vacia(ficha)) throw new Error("vacia");
+      await _fichaGuardar("catalogo/fichas/" + a + ".json", ficha);
+      const e = Object.assign({f: ahora, ed: 1, cp: de},
+          catalogoFichas.resumen(ficha));
+      await _fichasMarcar({[a]: e});
+      res.status(200).json({ok: true, hecho: e, ficha: ficha});
+      return;
+    }
     if (typeof b.quitar === "string") {
       const c = catalogoFotos.codigo(b.quitar);
       if (!c) throw new Error("codigo");
