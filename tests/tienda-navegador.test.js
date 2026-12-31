@@ -126,5 +126,27 @@ module.exports = async ({bloque, ok}) => {
     ok(/Martillo de prueba/.test(await d.textContent('#asMsgs')), 'Toby encuentra el producto');
     await revisar('chat del asesor accesible', d);
     await d.close();
+    const t = await abrir(nav, {width: 390, height: 844});
+    await t.goto(nav.base + 'tienda.html?c=demo');
+    await t.waitForSelector('.td-celda');
+    await t.click('#tdAsesorBtn');
+    await t.waitForSelector('#asChips [data-ask="Eléctricas"]');
+    await t.click('#asChips [data-ask="Eléctricas"]');
+    await t.waitForSelector('[data-vercat="electricas"]');
+    ok(/En Eléctricas tenemos 5 productos/.test(await t.textContent('#asMsgs')) && (await t.$$('#asMsgs .as-prod')).length === 4 && !(await t.$('[data-humano]')), 'Toby entiende el botón de categoría: cuántos hay y 4 de ejemplo, sin pasar a una persona');
+    await t.click('[data-vercat="electricas"]');
+    ok(await t.evaluate(() => document.getElementById('asChat').hidden && document.querySelector('.td-cat[data-cat="electricas"]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('.td-celda').length === 5), '«Ver los 5» cierra el chat y filtra el catálogo');
+    await t.click('#tdAsesorBtn');
+    await t.fill('#asQ', 'zzqq');
+    await t.press('#asQ', 'Enter');
+    await t.waitForFunction(() => /No encontré «zzqq»/.test(document.getElementById('asMsgs').textContent));
+    ok(!(await t.$('[data-humano]')) && (await t.$$('#asChips .as-chip')).length >= 2, 'a la primera falla da opciones, no pasa a una persona');
+    await t.waitForTimeout(400);
+    await t.fill('#asQ', 'wwkk');
+    await t.press('#asQ', 'Enter');
+    await t.waitForSelector('[data-humano]');
+    ok(/Tampoco lo encuentro/.test(await t.textContent('#asMsgs')), 'a la segunda falla ofrece una persona');
+    await revisar('chat con categorías accesible', t);
+    await t.close();
   } finally { await nav.cerrar(); }
 };

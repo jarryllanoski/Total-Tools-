@@ -1252,7 +1252,8 @@ async function handleTiendaChat(req, res) {
   const r = await db.runTransaction(async (tx) => {
     const snap = await tx.get(chatRef);
     const x = tiendaChat.agregar(snap.exists ? snap.data() : null, "c",
-        body.texto, Date.now(), {apodo: body.apodo, producto: body.producto});
+        body.texto, Date.now(), {apodo: body.apodo, producto: body.producto,
+          cat: body.cat, noHallado: body.nh === 1});
     if (x.ok) tx.set(chatRef, x.doc, {merge: true});
     return x;
   });

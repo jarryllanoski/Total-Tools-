@@ -279,8 +279,8 @@
     if(sel){
       var msgs = (sel.m || []).slice(-60);
       return '<button type="button" class="ct-b" data-chatvolver>‹ Todas las conversaciones</button>' +
-        '<div class="ct-chat-cab"><b>' + _esc(sel.apodo || 'Cliente') + '</b>' + (sel.prod ? '<small>Miraba: ' + _esc(sel.prod) + '</small>' : '') + '</div>' +
-        '<div class="ct-msgs" id="ctMsgs">' + msgs.map(function(m){ return '<div class="ct-msg ' + (m.q === 'a' ? 'yo' : '') + '"><span>' + _esc(m.t) + '</span><small>' + _hace(m.ts) + '</small></div>'; }).join('') + '</div>' +
+        '<div class="ct-chat-cab"><b>' + _esc(sel.apodo || 'Cliente') + '</b>' + (sel.prod || sel.cat ? '<small>Miraba: ' + _esc([sel.prod, sel.cat ? 'la categoría ' + nombreCat(sel.cat, propiasDe(_v.items)) : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>' +
+        '<div class="ct-msgs" id="ctMsgs">' + msgs.map(function(m){ return '<div class="ct-msg ' + (m.q === 'a' ? 'yo' : '') + '"><span>' + _esc(m.t) + '</span><small>' + (m.nh ? 'Toby no lo encontró · ' : '') + _hace(m.ts) + '</small></div>'; }).join('') + '</div>' +
         '<div class="ct-fils">' + RESPUESTAS.map(function(r, i){ return '<button type="button" class="ct-fil" data-rapida="' + i + '">' + _esc(r.slice(0, 34)) + '…</button>'; }).join('') + '</div>' +
         '<div class="ct-resp"><textarea class="ct-in" id="ctRespuesta" maxlength="400" placeholder="Escribe tu respuesta" aria-label="Respuesta"></textarea><button type="button" class="ct-b pri" data-responder>Enviar</button></div>' +
         (_v.meta.slug ? '<div class="ct-nota">Para mandar un producto, escribe su código y toca «Enviar link»: <input class="ct-in" id="ctCodLink" placeholder="Código" style="max-width:160px"> <button type="button" class="ct-b" data-enviarlink>🔗 Enviar link</button></div>' : '');

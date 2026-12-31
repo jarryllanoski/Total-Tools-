@@ -10,14 +10,26 @@
   function esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function escU(u){ var s = String(u || ''); return /^https:\/\/firebasestorage\.googleapis\.com\//.test(s) ? esc(s) : ''; }
 
-  function entender(q, productos){
+  function entender(q, productos, cats){
     var t = norm(q);
     if(!t) return {tipo: 'vacio'};
     var soloSaludo = SALUDOS.some(function(s){ return t === s || t.indexOf(s + ' ') === 0; }) && t.split(' ').length <= 3;
     if(soloSaludo) return {tipo: 'saludo'};
     if(HUMANO.some(function(h){ return (' ' + t + ' ').indexOf(' ' + h) >= 0; })) return {tipo: 'humano'};
-    var lista = global.Tienda ? global.Tienda.buscar(productos, q, 4) : [];
+    var T = global.Tienda, d = _datos();
+    var cat = T && T.categoriaDe ? T.categoriaDe(q, cats || (d && d.cats)) : null;
+    if(cat){
+      var todos = T.deCategoria(productos, cat.id);
+      return todos.length ? {tipo: 'categoria', cat: cat, n: todos.length, lista: T.destacadosDe(productos, cat.id, 4)} : {tipo: 'nada'};
+    }
+    var lista = T ? T.buscar(productos, q, 4) : [];
     return lista.length ? {tipo: 'productos', lista: lista} : {tipo: 'nada'};
+  }
+
+  function parecidos(q, productos){
+    var T = global.Tienda;
+    var raices = norm(q).split(' ').filter(function(w){ return w.length >= 5; }).map(function(w){ return w.slice(0, 4); });
+    return raices.length && T ? T.buscar(productos, raices.join(' '), 3) : [];
   }
 
   function nuevoId(){
@@ -27,7 +39,7 @@
     return 'v_' + s + Date.now().toString(36).slice(-4).replace(/[^A-Za-z0-9]/g, '');
   }
 
-  var _a = {abierto: false, humano: false, id: '', desde: 0, timer: 0, inicioPoll: 0, prod: null, enviando: false};
+  var _a = {abierto: false, humano: false, id: '', desde: 0, timer: 0, inicioPoll: 0, prod: null, enviando: false, fallos: 0, cat: '', noHallado: false};
   function $(id){ return global.document.getElementById(id); }
   function _ls(k, v){ try{ if(v === undefined) return global.localStorage.getItem(k); global.localStorage.setItem(k, v); }catch(e){} return null; }
   function _datos(){ return global.Tienda && global.Tienda.datos ? global.Tienda.datos() : null; }
@@ -87,16 +99,29 @@
 
   function _responder(t){
     var d = _datos();
-    var r = entender(t, d ? d.p : []);
+    var r = entender(t, d ? d.p : [], d ? d.cats : []);
     if(r.tipo === 'saludo'){ _burbuja('¡Hola! Dime qué herramienta buscas y te llevo hasta ella. Por ejemplo: «amoladora», «taladro inalámbrico» o un código.'); _chips(_sugerencias()); return; }
     if(r.tipo === 'humano'){ _ofrecerHumano('Eso te lo responde mejor una persona del equipo.', t); return; }
+    if(r.tipo === 'categoria'){
+      _a.fallos = 0; _a.cat = r.cat.id;
+      var en3d = !!(global.Recorrido && global.Recorrido.irAGondola && global.Recorrido.estado && global.Recorrido.estado());
+      _burbuja('En <b>' + esc(r.cat.n) + '</b> tenemos ' + r.n + (r.n === 1 ? ' producto' : ' productos') + '. Algunos:' + r.lista.map(_tarjeta).join('') +
+        '<div class="as-acc"><button type="button" class="as-mini pri" data-vercat="' + esc(r.cat.id) + '">' + (en3d ? 'Llévame al pasillo' : 'Ver ' + (r.n === 1 ? 'el producto' : 'los ' + r.n)) + '</button></div>');
+      _chips(_sugerencias().filter(function(x){ return x !== r.cat.n; }));
+      return;
+    }
     if(r.tipo === 'productos'){
+      _a.fallos = 0;
       _burbuja((r.lista.length === 1 ? '¡Sí, lo tenemos!' : 'Encontré esto:') + r.lista.map(_tarjeta).join(''));
       if(r.lista.length === 1 && global.Recorrido && global.Recorrido.estado && global.Recorrido.estado()){ setTimeout(function(){ guiar(r.lista[0].c); }, 600); }
       _chips(['Hablar con una persona']);
       return;
     }
-    _ofrecerHumano('No lo encuentro en el catálogo.', t);
+    _a.fallos++;
+    if(_a.fallos >= 2){ _a.noHallado = true; _ofrecerHumano('Tampoco lo encuentro.', t); return; }
+    var par = parecidos(t, d ? d.p : []);
+    _burbuja('No encontré «' + esc(t) + '».' + (par.length ? ' ¿Quizás buscas esto?' + par.map(_tarjeta).join('') : ' Prueba con otra palabra, un código o elige una categoría.'));
+    _chips(_sugerencias());
   }
 
   function _sugerencias(){
@@ -127,12 +152,22 @@
     return j;
   }
 
+  function _contexto(t){
+    var T = global.Tienda, prod = _a.prod || (T && T.producto && T.producto());
+    var cat = _a.cat || (T && T._v && T._v.cat) || '';
+    var o = {id: _a.id, texto: t, apodo: _ls('td_apodo') || '', producto: prod ? prod.c : ''};
+    if(/^[a-z0-9-]{1,30}$/.test(cat)) o.cat = cat;
+    if(_a.noHallado) o.nh = 1;
+    return o;
+  }
+
   async function enviarHumano(t){
     if(_a.enviando) return;
     _a.enviando = true;
     try{
       if(!_a.id){ _a.id = nuevoId(); _ls('td_chat', _a.id); }
-      await _api('tchat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: _a.id, texto: t, apodo: _ls('td_apodo') || '', producto: _a.prod ? _a.prod.c : ''})});
+      await _api('tchat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(_contexto(t))});
+      _a.noHallado = false;
       _ls('td_chat_ts', String(Date.now()));
       _poll(true);
     }catch(e){
@@ -171,6 +206,11 @@
   function _click(e){
     var b = e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-ascerrar')) return cerrar();
+    if(b.hasAttribute('data-vercat')){
+      var id = b.getAttribute('data-vercat'), R = global.Recorrido;
+      if(R && R.irAGondola && R.estado && R.estado()){ cerrar(); R.irAGondola(id); return; }
+      cerrar(); if(global.Tienda.verCategoria) global.Tienda.verCategoria(id); return;
+    }
     if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); return preguntar(q); }
     if(b.hasAttribute('data-humano')) return activarHumano();
     if(b.hasAttribute('data-llevar')) return guiar(b.getAttribute('data-llevar'));
@@ -197,5 +237,5 @@
 
   global.document.addEventListener('visibilitychange', function(){ if(!global.document.hidden && _a.id) _poll(true); });
 
-  global.Asesor = {abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
+  global.Asesor = {parecidos: parecidos, abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
 })(window);

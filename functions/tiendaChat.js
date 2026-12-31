@@ -27,6 +27,10 @@ function codigo(v) {
   return /^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(c) ? c : "";
 }
 
+function categoria(v) {
+  return typeof v === "string" && /^[a-z0-9-]{1,30}$/.test(v) ? v : "";
+}
+
 function lista(m) {
   return (Array.isArray(m) ? m : []).filter((x) => x &&
     (x.q === "c" || x.q === "a") && typeof x.t === "string" &&
@@ -45,15 +49,18 @@ function agregar(doc, quien, t, ahora, extra) {
     const hora = mios.filter((x) => ahora - x.ts < 3600000).length;
     if (hora >= POR_HORA) return {ok: false, motivo: "limite"};
   }
-  const msg = {q: quien, t: limpio, ts: ahora};
-  const nuevo = msgs.concat([msg]).slice(-MAX_MSGS);
   const e = extra || {};
+  const msg = {q: quien, t: limpio, ts: ahora};
+  if (quien === "c" && e.noHallado === true) msg.nh = 1;
+  const nuevo = msgs.concat([msg]).slice(-MAX_MSGS);
   const out = {m: nuevo, ts: ahora, ult: quien};
   if (quien === "c") {
     out.apodo = apodo(e.apodo || d.apodo);
     out.nuevo = (Number(d.nuevo) || 0) + 1;
     const p = codigo(e.producto);
     if (p) out.prod = p;
+    const cat = categoria(e.cat);
+    if (cat) out.cat = cat;
     if (!d.creado) out.creado = ahora;
   }
   const ultCliente = msgs.filter((x) => x.q === "c").slice(-1)[0];
@@ -68,5 +75,6 @@ function desde(doc, ts) {
       .map((x) => ({q: x.q, t: x.t, ts: x.ts}));
 }
 
-module.exports = {idValido, texto, apodo, codigo, lista, agregar, desde,
+module.exports = {idValido, texto, apodo, codigo, categoria, lista, agregar,
+  desde,
   MAX_MSGS, ESPERA_MS, POR_HORA, AVISO_MS};

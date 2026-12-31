@@ -46,7 +46,7 @@
       if(!pts && palabras.length){
         var nn = ' ' + norm(p.n) + ' ' + norm(p.d || '').slice(0, 200) + ' ' + (p.x ? norm(String(p.x).replace(/\|/g, ' ')) + ' ' + norm(String(p.x).replace(/ /g, '').replace(/\|/g, ' ')) + ' ' : '');
         var hits = 0;
-        palabras.forEach(function(w){ if(expandir(w).some(function(x){ return nn.indexOf(' ' + x) >= 0; })) hits++; });
+        palabras.forEach(function(w){ if(expandir(w).concat(w.length > 4 ? [w.replace(/e?s$/, '')] : []).some(function(x){ return nn.indexOf(' ' + x) >= 0; })) hits++; });
         if(hits) pts = 10 + Math.round(30 * hits / palabras.length) + (hits === palabras.length ? 10 : 0);
       }
       if(pts){ if(p.t) pts += 1; out.push({p: p, s: pts}); }
@@ -55,6 +55,18 @@
     return out.slice(0, max || 60).map(function(x){ return x.p; });
   }
 
+  var GENERICAS = ['herramient', 'product', 'cosa', 'articul', 'equip', 'ver', 'quier', 'busc', 'tien', 'hay', 'de', 'la', 'el', 'lo', 'la', 'para', 'con', 'y', 'mostr', 'muestr', 'categori', 'seccion', 'tod', 'un', 'una', 'mi', 'me'];
+  function raiz(w){ return w.length > 3 ? w.replace(/(es|s)$/, '').replace(/[aeo]$/, '') : w; }
+  function raices(t){ return norm(t).split(' ').filter(Boolean).map(raiz).filter(function(r){ return GENERICAS.indexOf(r) < 0; }).sort().join(' '); }
+  function categoriaDe(q, cats){
+    var r = raices(q);
+    if(!r) return null;
+    return (cats || []).filter(function(c){ var rn = raices(c.n); return rn === r || (rn.indexOf(' ') < 0 && raiz(norm(c.id)) === r); })[0] || null;
+  }
+  function destacadosDe(productos, cat, max){
+    var pts = function(p){ return (p.de ? 8 : 0) + (p.t ? 4 : 0) + (p.s !== 0 ? 2 : 0) + (p.p ? 1 : 0); };
+    return deCategoria(productos, cat).map(function(p, i){ return {p: p, s: pts(p), i: i}; }).sort(function(a, b){ return b.s - a.s || a.i - b.i; }).slice(0, max || 4).map(function(x){ return x.p; });
+  }
   function deCategoria(productos, cat){ return cat ? (productos || []).filter(function(p){ return p.k === cat; }) : (productos || []).slice(); }
   function relacionados(productos, p, max){ return (productos || []).filter(function(x){ return x.k === p.k && x.c !== p.c; }).slice(0, max || 10); }
   function porCodigo(productos, c){ var k = clave(c); return (productos || []).filter(function(p){ return clave(p.c) === k; })[0] || null; }
@@ -316,6 +328,13 @@
     if(empujar) try{ global.history.pushState({}, '', '?c=' + encodeURIComponent(_v.slug)); }catch(e){}
   }
 
+  function verCategoria(id){
+    if(!_c) return;
+    _v.cat = _c.cats.some(function(c){ return c.id === id; }) ? id : ''; _v.q = ''; _v.pag = 1;
+    var q = $('tdQ'); if(q) q.value = '';
+    if(_v.prod) cerrarProducto(true);
+    pintarCats(); pintarGrilla(); global.scrollTo({top: 0});
+  }
   function irAFicha(){
     var el = $('tdFicha'); if(!el) return;
     try{ el.scrollIntoView({behavior: _reducido() ? 'auto' : 'smooth', block: 'start'}); }catch(e){ el.scrollIntoView(); }
@@ -350,7 +369,7 @@
     var a = e.target.closest('a.td-celda');
     if(a && !e.ctrlKey && !e.metaKey && e.button === 0){ e.preventDefault(); abrirProducto(a.getAttribute('data-p'), true); return; }
     var b = e.target.closest('button'); if(!b) return;
-    if(b.hasAttribute('data-cat')){ _v.cat = b.getAttribute('data-cat'); _v.q = ''; _v.pag = 1; var q = $('tdQ'); if(q) q.value = ''; pintarCats(); pintarGrilla(); global.scrollTo({top: 0}); return; }
+    if(b.hasAttribute('data-cat')) return verCategoria(b.getAttribute('data-cat'));
     if(b.hasAttribute('data-mas')){ _v.pag++; pintarGrilla(); return; }
     if(b.hasAttribute('data-volver')){ if(global.history.state && global.history.state.p) global.history.back(); else cerrarProducto(true); return; }
     if(b.hasAttribute('data-info')) return irAFicha();
@@ -405,7 +424,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, categoriaDe: categoriaDe, destacadosDe: destacadosDe, verCategoria: verCategoria, raices: raices, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }
