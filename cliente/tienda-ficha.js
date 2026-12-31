@@ -19,16 +19,23 @@
     [/\bdb\b|ruido/, 'dB: nivel de ruido. Más bajo, más silencioso.'],
     [/km ?\/ ?h|m ?\/ ?s\b/, 'Velocidad con la que sale el aire.'],
     [/cromo.?vanadio|cr-v/, 'Cromo-vanadio: acero aleado, más duro y resistente al desgaste.'],
-    [/\bipx?\d|\bip\d\d/, 'IP: protección contra polvo y agua. Número más alto, más protegido.']
+    [/\bipx?\d|\bip\d\d/, 'IP: protección contra polvo y agua. Número más alto, más protegido.'],
+    [/\bm1[04]\b|husillo/, 'M14 / M10: medida de la rosca del eje donde se enrosca el disco. El disco debe tener la misma.'],
+    [/sin carbones|brushless|sin escobillas/, 'Sin carbones (brushless): motor que dura más, calienta menos y rinde más la batería.'],
+    [/\bhss\b|\bhcs\b|\bbim\b/, 'HSS / HCS / BIM: tipo de acero de la hoja. HSS para metal, HCS para madera, BIM para ambos.'],
+    [/tabless/, 'TABLESS: batería con celdas de nueva generación, entrega más potencia y dura más.']
   ];
   var CSS = '.tf{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:720px}.tf>*{min-width:0;animation:tf-in .24s ease-out both}.tf>*:nth-child(2){animation-delay:.03s}.tf>*:nth-child(3){animation-delay:.06s}.tf>*:nth-child(4){animation-delay:.09s}.tf>*:nth-child(n+5){animation-delay:.12s}@keyframes tf-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.tf>*{animation:none}}' +
     '.tf-t,.tf-b h3{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--texto-2);margin:0 0 6px}.tf-tabla{margin:0;border-top:1px solid var(--g4)}.tf-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--g4);font-size:14px;line-height:1.4}.tf-f[hidden]{display:none}.tf-f dt{color:var(--texto-2);margin:0}.tf-f dd{margin:0;font-weight:700;color:var(--texto);word-break:break-word}.tf-f .tf-def{grid-column:1/-1;font-weight:400;font-size:13px;color:var(--texto-2);background:var(--g1);border-radius:10px;padding:8px 10px}.tf-def[hidden]{display:none}' +
     '.tf-term{all:unset;cursor:pointer;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center}.tf-term:focus-visible,.tf-lnk:focus-visible,.tf-ver:focus-visible{outline:2px solid var(--accion);outline-offset:2px;border-radius:4px}' +
     '.tf-b p,.tf-d p{margin:0;font-size:14px;line-height:1.6;color:var(--texto)}.tf-lnk{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:24px;display:inline-flex;align-items:center}.tf-ver{margin-top:6px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--g6);background:transparent;color:var(--texto);font:inherit;font-size:14px;font-weight:700;cursor:pointer}' +
     '.tf .tf-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.tf .tf-chips li{padding:5px 12px;border-radius:99px;border:1px solid var(--g6);font-size:13px;font-weight:700;line-height:1.3}.tf-compat{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.tf-ir{flex:0 0 112px;display:grid;gap:4px;justify-items:center;text-align:center;padding:8px;border-radius:14px;border:1px solid var(--g4);background:transparent;color:var(--texto);font:inherit;cursor:pointer}.tf-ir img,.tf-ir .tf-sin{width:72px;height:72px;object-fit:contain;mix-blend-mode:multiply}.tf-ir .tf-sin{display:flex;align-items:center;justify-content:center;font-size:10px;background:var(--g1);border-radius:10px}.tf-ir small{font-size:11px;font-weight:700;word-break:break-all}.tf-irn{font-size:11px;line-height:1.3;color:var(--texto-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-    '.tf-d{border-top:1px solid var(--g4);padding:2px 0}.tf-d summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}.tf-d p{padding:0 0 12px;color:var(--texto-2)}.tf-acc{display:flex;gap:8px;flex-wrap:wrap}.tf-acc .td-pildora{flex:1 1 180px;width:auto}.tf-pie{font-size:12px;color:var(--texto-2);margin:0}.tf-chico .tf{gap:12px}.tf-chico .tf-f{font-size:13px;padding:7px 0}';
+    '.tf-d{border-top:1px solid var(--g4);padding:2px 0}.tf-d summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}.tf-d p{padding:0 0 12px;color:var(--texto-2)}.tf-acc{display:flex;gap:8px;flex-wrap:wrap}.tf-acc .td-pildora{flex:1 1 180px;width:auto}.tf-pie{font-size:12px;color:var(--texto-2);margin:0}.tf-set{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;line-height:1.45}.tf-set li{padding:8px 0;border-bottom:1px solid var(--g4)}.tf-grupo{display:grid;gap:6px;margin-bottom:12px}.tf-gt{margin:0;font-size:13px}.tf-gt span{color:var(--texto-2)}.tf-cod{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:700;display:inline-flex;align-items:center;min-height:24px}.tf-cod:focus-visible{outline:2px solid var(--accion);outline-offset:2px;border-radius:4px}.tf-chico .tf{gap:12px}.tf-chico .tf-f{font-size:13px;padding:7px 0}';
 
   var _uid = 0, _ctx = {};
+  var ERRATAS = [[/^rosa de husillo$/i, 'Rosca de husillo'], [/^rosca de usillo$/i, 'Rosca de husillo'], [/^diametro de dico$/i, 'Diámetro de disco']];
+  var PULGADAS = {115: '4.?1/2', 125: '5', 180: '7', 230: '9', 100: '4', 150: '6'};
+  var SET = /^\s*(\d+)\s*(pcs?|pzas?|pz|piezas?|und|unid(?:ades)?)\.?\s+(.+)$/i;
 
   function norm(t){ return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -62,6 +69,69 @@
     return m && m[1].length < s.length ? m[1] : s;
   }
 
+  function etiqueta(k){
+    var t = String(k || '');
+    for(var i = 0; i < ERRATAS.length; i++) if(ERRATAS[i][0].test(norm(t))) return ERRATAS[i][1];
+    return t;
+  }
+  function fila(f, re){ return ((f && f.e) || []).filter(function(x){ return re.test(norm(x[0])); })[0] || null; }
+  function voltajeDe(f, nombre){
+    var r = fila(f, /voltaje|tension/);
+    var m = /(\d{2})\s*v\b/i.exec(r ? r[1] : '') || /\b(12|16|20|42)\s?v\b/i.exec(String(nombre || ''));
+    return m ? Number(m[1]) : 0;
+  }
+  function noIncluye(f){
+    var e = (f && f.e) || [], falta = [];
+    e.forEach(function(x){
+      var k = norm(x[0]), v = norm(x[1]);
+      var no = /separad|^no\b|no inclu|sin /.test(v);
+      if(!no) return;
+      if(/bateria/.test(k) && falta.indexOf('batería') < 0) falta.push('batería');
+      if(/cargador|bateria y cargador/.test(k) && falta.indexOf('cargador') < 0) falta.push('cargador');
+      if(/disco/.test(k) && falta.indexOf('disco') < 0) falta.push('disco');
+    });
+    if(!falta.length) return '';
+    return 'No incluye ' + (falta.length === 1 ? falta[0] : falta.slice(0, -1).join(', ') + ' ni ' + falta[falta.length - 1]);
+  }
+  function contenidoSet(f){
+    return ((f && f.e) || []).map(function(x){
+      var m = SET.exec(String(x[0] || ''));
+      return m ? {n: Number(m[1]), cod: m[3].trim(), que: String(x[1] || '')} : null;
+    }).filter(Boolean);
+  }
+  function gruposCompatibles(f, productos, propio, nombre){
+    var lista = productos || [], usados = {}, grupos = [];
+    var yo = clave(propio);
+    usados[yo] = 1;
+    var tomar = function(arr, max){ var out = []; arr.forEach(function(p){ var k = clave(p.c); if(out.length < (max || 4) && !usados[k]){ usados[k] = 1; out.push(p); } }); return out; };
+    var fab = tomar(compatibles(f, lista, propio), 8);
+    if(fab.length) grupos.push({titulo: 'Según el fabricante', porque: 'Códigos que indica su ficha técnica', items: fab});
+    var kits = tomar(lista.filter(function(p){ var c = clave(p.c); return yo.length >= 5 && c !== yo && c.indexOf(yo) === 0 && c.length <= yo.length + 2 && /bateri|cargador/.test(norm(p.n)); }), 3);
+    if(kits.length) grupos.push({titulo: 'La misma herramienta con batería', porque: 'Viene lista para usar', items: kits});
+    var falta = noIncluye(f), v = voltajeDe(f, nombre);
+    var esBateria = /^bateri/.test(norm(nombre));
+    if(v && !esBateria && (/bateri|cargador/.test(falta) || fila(f, /bateria|alimentacion/))){
+      var reV = new RegExp('\\b' + v + '\\s?v\\b', 'i');
+      var bat = tomar(lista.filter(function(p){ return /^bateri/.test(norm(p.n)) && reV.test(p.n); }));
+      if(bat.length) grupos.push({titulo: 'Baterías de ' + v + ' V', porque: 'Misma línea de ' + v + ' V · se compran aparte', items: bat});
+      var car = tomar(lista.filter(function(p){ return /^cargador/.test(norm(p.n)) && reV.test(p.n); }));
+      if(car.length) grupos.push({titulo: 'Cargadores de ' + v + ' V', porque: 'Misma línea de ' + v + ' V · se compran aparte', items: car});
+    }
+    var dd = fila(f, /diametro.*disco|disco.*diametro|diametro de hoja/);
+    var mm = dd && /(\d{3})\s*mm/i.exec(dd[1]);
+    if(mm && /disco/.test(falta)){
+      var n = Number(mm[1]), pul = PULGADAS[n];
+      var reD = new RegExp('\\b' + n + '\\s?mm' + (pul ? '|\\b' + pul + '\\s?(\"|”|pulg)' : ''), 'i');
+      var dis = tomar(lista.filter(function(p){ return /disco/.test(norm(p.n)) && reD.test(p.n); }));
+      if(dis.length) grupos.push({titulo: 'Discos de ' + n + ' mm', porque: 'Misma medida · se compran aparte', items: dis});
+    }
+    return grupos;
+  }
+  function enlazarCodigos(valorEsc, mapa, yo){
+    if(!mapa) return valorEsc;
+    return valorEsc.replace(/\b[A-Z]{2,}[A-Z0-9-]{3,}\b/g, function(c){ var p = mapa[clave(c)]; return p && clave(p.c) !== yo ? '<button type="button" class="tf-cod" data-tfir="' + esc(p.c) + '" aria-label="Ver ' + esc(p.n || p.c) + '">' + c + '</button>' : c; });
+  }
+
   function compatibles(f, productos, propio){
     var cods = [];
     ((f && f.e) || []).forEach(function(x){
@@ -87,16 +157,24 @@
     var caja = [f.me, f.pe, f.em].filter(Boolean);
     var pie = [f.mod ? 'Modelo ' + f.mod : '', f.ma ? 'Marca ' + f.ma : '', 'Datos del fabricante'].filter(Boolean);
     var mas = [['Recomendaciones', f.re], ['Observaciones', f.ob]].concat((f.ex || []).map(function(x){ return [x[0], x[1]]; })).filter(function(x){ return x[0] && x[1]; });
-    var comp = compatibles(f, op.productos, cod);
+    var grupos = gruposCompatibles(f, op.productos, cod, op.nombre || f.n);
     var corto = primeraFrase(f.ap);
+    var mapa = null;
+    if(op.productos){ mapa = {}; op.productos.forEach(function(p){ mapa[clave(p.c)] = p; }); }
+    var set = contenidoSet(f);
+    if(set.length < 2) set = [];
+    e = e.filter(function(x){ return !set.length || !SET.test(String(x[0] || '')); });
     var filas = e.map(function(x, i){
-      var def = explicar(x[0], x[1]), did = id + 'd' + i;
-      return '<div class="tf-f"' + (i >= VISIBLES ? ' hidden data-tfoculta' : '') + '><dt>' + (def ? '<button type="button" class="tf-term" data-tfterm aria-expanded="false" aria-controls="' + did + '">' + esc(x[0]) + '</button>' : esc(x[0])) + '</dt><dd class="td-mono">' + esc(x[1]) + '</dd>' + (def ? '<dd class="tf-def" id="' + did + '" hidden>' + esc(def) + '</dd>' : '') + '</div>';
+      var k = etiqueta(x[0]);
+      var def = explicar(k, x[1]), did = id + 'd' + i;
+      return '<div class="tf-f"' + (i >= VISIBLES ? ' hidden data-tfoculta' : '') + '><dt>' + (def ? '<button type="button" class="tf-term" data-tfterm aria-expanded="false" aria-controls="' + did + '">' + esc(k) + '</button>' : esc(k)) + '</dt><dd class="td-mono">' + enlazarCodigos(esc(x[1]), mapa, clave(cod)) + '</dd>' + (def ? '<dd class="tf-def" id="' + did + '" hidden>' + esc(def) + '</dd>' : '') + '</div>';
     }).join('');
+    var piezas = set.reduce(function(a, x){ return a + x.n; }, 0);
     return '<div class="tf" id="' + id + '">' +
       (f.ap ? '<div class="tf-b"><h3>Para qué sirve</h3><p>' + esc(corto) + (corto !== f.ap ? ' <span hidden data-tfresto>' + esc(String(f.ap).slice(corto.length)) + '</span><button type="button" class="tf-lnk" data-tfmas aria-expanded="false">Leer más</button>' : '') + '</p></div>' : '') +
       (e.length ? '<div class="tf-b"><h3 class="tf-t">Especificaciones</h3><dl class="tf-tabla">' + filas + '</dl>' + (e.length > VISIBLES ? '<button type="button" class="tf-ver" data-tfver data-n="' + e.length + '" aria-expanded="false">Ver las ' + e.length + '</button>' : '') + '</div>' : '') +
-      (comp.length ? '<div class="tf-b"><h3>Funciona con</h3><div class="tf-compat">' + comp.map(function(p){ return '<button type="button" class="tf-ir" data-tfir="' + esc(p.c) + '" aria-label="Ver ' + esc(p.n || p.c) + '">' + (p.t ? '<img src="' + escU(p.t) + '" alt="" loading="lazy" decoding="async">' : '<span class="tf-sin td-mono">' + esc(p.c) + '</span>') + '<small class="td-mono">' + esc(p.c) + '</small>' + (p.n ? '<span class="tf-irn">' + esc(p.n) + '</span>' : '') + '</button>'; }).join('') + '</div></div>' : '') +
+      (set.length ? '<div class="tf-b"><h3>Contenido del set (' + piezas + ' piezas)</h3><ul class="tf-set">' + set.map(function(x){ return '<li><b class="td-mono">' + x.n + ' ×</b> <span class="td-mono">' + esc(x.cod) + '</span> — ' + esc(x.que) + '</li>'; }).join('') + '</ul></div>' : '') +
+      (grupos.length ? '<div class="tf-b" id="' + id + 'c"><h3>Compatible con</h3>' + grupos.map(function(g){ return '<div class="tf-grupo"><p class="tf-gt"><b>' + esc(g.titulo) + '</b> <span>' + esc(g.porque) + '</span></p><div class="tf-compat">' + g.items.map(function(p){ return '<button type="button" class="tf-ir" data-tfir="' + esc(p.c) + '" aria-label="Ver ' + esc(p.n || p.c) + '">' + (p.t ? '<img src="' + escU(p.t) + '" alt="" loading="lazy" decoding="async">' : '<span class="tf-sin td-mono">' + esc(p.c) + '</span>') + '<small class="td-mono">' + esc(p.c) + '</small>' + (p.n ? '<span class="tf-irn">' + esc(p.n) + '</span>' : '') + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>' : '') +
       ((f.ac || []).length ? '<div class="tf-b"><h3>Incluye</h3><ul class="tf-chips">' + f.ac.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
       (caja.length ? '<div class="tf-b"><h3>Para el envío</h3><p class="td-mono">Caja ' + esc(caja.join(' · ')) + '</p></div>' : '') +
       mas.map(function(x){ return '<details class="tf-d"><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('') +
@@ -170,5 +248,5 @@
 
   if(global.document && global.document.addEventListener) global.document.addEventListener('click', _click);
 
-  global.FichaVista = {html: html, claves: claves, explicar: explicar, primeraFrase: primeraFrase, compatibles: compatibles, textoCompartir: textoCompartir, responder: responder, VISIBLES: VISIBLES};
+  global.FichaVista = {noIncluye: noIncluye, gruposCompatibles: gruposCompatibles, contenidoSet: contenidoSet, etiqueta: etiqueta, voltajeDe: voltajeDe, html: html, claves: claves, explicar: explicar, primeraFrase: primeraFrase, compatibles: compatibles, textoCompartir: textoCompartir, responder: responder, VISIBLES: VISIBLES};
 })(window);

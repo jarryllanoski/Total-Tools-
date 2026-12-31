@@ -128,6 +128,8 @@
       _v.ficha = r.f;
       var caja = $('tdFichaC'), ch = $('tdChips');
       if(caja) caja.innerHTML = fichaHtml(r.f, p);
+      var ni = $('tdNoInc'), txt = r.V.noIncluye(r.f);
+      if(ni && txt){ ni.innerHTML = esc(txt) + (caja && caja.querySelector('.tf > .tf-b[id]') ? ' · <button type="button" class="td-lnk" data-vercompat>ver compatibles</button>' : ''); ni.hidden = false; }
       if(ch && ch.hidden){ var h = _lista(datosClave(r.f)); if(datosClave(r.f).length){ ch.innerHTML = h; ch.hidden = false; } }
     }, falla);
   }
@@ -306,11 +308,12 @@
     var rel = relacionados(_c.p, p, 10);
     var precio = p.p ? '<div class="td-precio td-mono">' + esc(soles(p.p)) + '</div>' : '<div class="td-precio td-mono">Precio a consultar</div>';
     var foto = p.m || p.t ? '<div class="td-foto"><span class="td-halo" aria-hidden="true"></span><img src="' + escU(p.m || p.t) + '" alt="' + esc(p.n) + '" decoding="async"></div>' : '<div class="td-foto"><span class="td-sinfoto td-mono">' + esc(p.c) + '</span></div>';
-    return '<div class="td-prod-cab"><button type="button" class="td-ico" data-volver aria-label="Volver al catálogo" title="Volver">' + SVG_ATRAS.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button>' +
+    return '<div class="td-barra-pc" id="tdBarraPc" aria-hidden="true"><button type="button" class="td-ico" data-volver-pc tabindex="-1" aria-label="Volver al catálogo" title="Volver">' + SVG_ATRAS.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button><div><b>' + esc(p.n) + '</b><small class="td-mono">' + esc(p.c) + (p.p ? ' · ' + esc(soles(p.p)) : '') + '</small></div><button type="button" class="td-pildora" data-agregar-pc tabindex="-1">Agregar</button></div>' +
+      '<div class="td-prod-cab"><button type="button" class="td-ico" data-volver aria-label="Volver al catálogo" title="Volver">' + SVG_ATRAS.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button>' +
       '<span class="td-marca">' + esc(_c.nombre) + '</span><button type="button" class="td-ico" data-compartir aria-label="Compartir producto" title="Compartir">' + SVG_COMPARTIR.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:1.8"') + '</button></div>' +
       '<div class="td-prod-g">' + (p.f ? '<button type="button" class="td-info-btn" data-info aria-label="Ir a la ficha técnica" title="Ficha técnica">' + SVG_I + '</button>' : '<span class="td-info-btn td-info-vacio" aria-hidden="true"></span>') +
       '<div class="td-galeria">' + foto + '</div>' +
-      '<section class="td-compra" aria-label="Comprar"><h1 class="td-nom">' + esc(p.n) + '</h1><div class="td-cod td-mono">' + esc(p.c) + '</div><div id="tdChips" class="td-chips"' + (p.x ? '>' + chipsHtml(p) : ' hidden>') + '</div>' + precio +
+      '<section class="td-compra" aria-label="Comprar"><h1 class="td-nom">' + esc(p.n) + '</h1><div class="td-cod td-mono">' + esc(p.c) + '</div><div id="tdChips" class="td-chips"' + (p.x ? '>' + chipsHtml(p) : ' hidden>') + '</div><p id="tdNoInc" class="td-noinc" hidden></p>' + precio +
       '<div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' + opinionesHtml() +
       '<div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-cant="-1" aria-label="Menos" title="Menos">−</button><output id="tdCant">' + _v.cant + '</output><button type="button" data-cant="1" aria-label="Más" title="Más">+</button></div>' +
       '<div class="td-barra">' + precio.replace('td-precio', 'td-precio td-solo-cel') + '<button type="button" class="td-pildora" data-agregar>Agregar</button></div>' +
@@ -333,7 +336,23 @@
     if(empujar) try{ global.history.pushState({p: p.c}, '', '?c=' + encodeURIComponent(_v.slug) + '&p=' + encodeURIComponent(p.c)); }catch(e){}
     entrada(p.c);
     _pintarFicha(p);
-    var b = caja.querySelector('[data-agregar]'); if(b) setTimeout(function(){ try{ b.focus({preventScroll: true}); }catch(e){} }, 50);
+    _barraPc(caja);
+    var b = caja.querySelector('.td-compra [data-agregar]'); if(b) setTimeout(function(){ try{ b.focus({preventScroll: true}); }catch(e){} }, 50);
+  }
+
+  var _obsBarra = null;
+  function _barraPc(caja){
+    if(_obsBarra){ _obsBarra.disconnect(); _obsBarra = null; }
+    var ag = caja.querySelector('.td-compra [data-agregar]'), barra = $('tdBarraPc');
+    if(!ag || !barra || typeof global.IntersectionObserver !== 'function') return;
+    _obsBarra = new global.IntersectionObserver(function(en){
+      var x = en[0]; if(!x) return;
+      var mostrar = !x.isIntersecting && x.boundingClientRect.top < 0;
+      barra.classList.toggle('on', mostrar);
+      barra.setAttribute('aria-hidden', String(!mostrar));
+      Array.prototype.forEach.call(barra.querySelectorAll('button'), function(bb){ bb.tabIndex = mostrar ? 0 : -1; });
+    }, {root: caja, threshold: 0});
+    _obsBarra.observe(ag);
   }
 
   function cerrarProducto(empujar){
@@ -388,11 +407,12 @@
     var b = e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-cat')) return verCategoria(b.getAttribute('data-cat'));
     if(b.hasAttribute('data-mas')){ _v.pag++; pintarGrilla(); return; }
-    if(b.hasAttribute('data-volver')){ if(global.history.state && global.history.state.p) global.history.back(); else cerrarProducto(true); return; }
+    if(b.hasAttribute('data-volver') || b.hasAttribute('data-volver-pc')){ if(global.history.state && global.history.state.p) global.history.back(); else cerrarProducto(true); return; }
     if(b.hasAttribute('data-info')) return irAFicha();
+    if(b.hasAttribute('data-vercompat')){ var cc = global.document.querySelector('#tdFichaC .tf > .tf-b[id]'); if(cc) cc.scrollIntoView({behavior: _reducido() ? 'auto' : 'smooth', block: 'start'}); return; }
     if(b.hasAttribute('data-compartir')) return _compartir();
     if(b.hasAttribute('data-cant')){ _v.cant = Math.max(1, Math.min(999, _v.cant + Number(b.getAttribute('data-cant')))); var o = $('tdCant'); if(o) o.textContent = _v.cant; return; }
-    if(b.hasAttribute('data-agregar') && _v.prod){ agregarCodigo(_v.prod.c, _v.cant); return; }
+    if((b.hasAttribute('data-agregar') || b.hasAttribute('data-agregar-pc')) && _v.prod){ agregarCodigo(_v.prod.c, _v.cant); return; }
     if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();

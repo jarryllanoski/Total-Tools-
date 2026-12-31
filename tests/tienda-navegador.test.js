@@ -62,11 +62,11 @@ module.exports = async ({bloque, ok}) => {
       ok(/caballos de fuerza/.test(await p.textContent('#tdFicha .tf-def:not([hidden])')) && (await p.getAttribute('#tdFicha [data-tfterm]', 'aria-expanded')) === 'true', nom + ': tocar «Potencia» explica qué es HP');
       await p.click('#tdFicha [data-tfmas]');
       ok(/marcar cortes en madera/.test(await p.textContent('#tdFicha .tf-b')), nom + ': «Leer más» muestra todo el texto');
-      ok((await p.$$('#tdFicha [data-tfir]')).length === 4, nom + ': «Funciona con» solo muestra lo que está en el catálogo');
+      ok((await p.$$('#tdFicha .tf-ir')).length === 4 && (await p.$$('#tdFicha .tf-cod')).length >= 1, nom + ': «Compatible con» solo muestra lo que está en el catálogo, y los códigos del texto se pueden tocar');
       ok(await p.evaluate(() => { const c = document.getElementById('tdFicha'); const caja = c.getBoundingClientRect(); return Array.from(c.querySelectorAll('.tf, .tf-f, .tf-b p')).every((e) => e.getBoundingClientRect().right <= caja.right + 1) && c.scrollWidth <= c.clientWidth; }), nom + ': con muchos compatibles y valores largos nada se sale de la pantalla (los compatibles se deslizan de lado)');
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), nom + ': la ficha abierta no desborda de lado');
       await revisar(nom + ': ficha técnica abierta accesible', p);
-      await p.click('#tdFicha [data-tfir="DEMO001"]');
+      await p.click('#tdFicha .tf-ir[data-tfir="DEMO001"]');
       await p.waitForFunction(() => /p=DEMO001/.test(location.search));
       ok(/Taladro de prueba/.test(await p.textContent('.td-nom')), nom + ': tocar un compatible abre ese producto');
       await p.click('[data-volver]');

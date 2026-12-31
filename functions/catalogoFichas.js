@@ -219,10 +219,18 @@ function fusionar(web, pdf, nombre) {
   return out;
 }
 
+const ERRATAS = {"rosa de husillo": "Rosca de husillo",
+  "rosca de usillo": "Rosca de husillo",
+  "diametro de dico": "Diámetro de disco"};
+
+function errata(k) {
+  return ERRATAS[norm(k)] || k;
+}
+
 function limpiar(f, cod, origen, ahora) {
   const s = f || {};
   const filas = (Array.isArray(s.e) ? s.e : []).filter(Array.isArray)
-      .map((x) => [txt(x[0], 60), txt(x[1], 160)])
+      .map((x) => [errata(txt(x[0], 60)), txt(x[1], 160)])
       .filter((x) => x[0] && x[1]).slice(0, MAX_FILAS);
   const ex = (Array.isArray(s.ex) ? s.ex : []).filter(Array.isArray)
       .map((x) => [txt(x[0], 40), txt(x[1], MAX_TEXTO)])
@@ -395,5 +403,5 @@ async function procesar(opts) {
 
 module.exports = {ent, txt, tablaWeb, pdfDe, lineas, armar, fusionar, limpiar,
   vacia, separarAcc, extraer, pendientes, procesar, bajarPdf, RUTA,
-  claves, revisar, resumen,
+  claves, revisar, resumen, errata,
   MAX_POR_LLAMADA, MAX_FILAS, REINTENTO_MS};
