@@ -174,7 +174,6 @@
 
   async function borrar(){
     if(_f.trayendo) return;
-    if(!global.confirm('¿Borrar TODAS las fichas traídas de Safari?\n\nLas que corregiste a mano se conservan. Luego puedes volver a traerlas.')) return;
     try{
       _toast('⏳ Borrando fichas…');
       var j = await _pedir({borrar: true});
@@ -206,7 +205,7 @@
     var sin = lista.filter(function(it){ var s = estado(v.fichas[it.c]); return s !== 'safari' && s !== 'editada'; });
     return '<div class="ct-card-i"><b>' + n.con + ' de ' + n.total + ' productos con ficha técnica</b><span class="ct-barra"><i style="width:' + pct + '%"></i></span><small>' + n.ed + ' corregidas a mano · ' + n.rv + ' para revisar · ' + n.nohay + ' no están en Safari · ' + faltan + ' por buscar</small></div>' +
       (_f.trayendo ? '<div class="ct-aviso info" role="status" aria-live="polite">⏳ ' + _esc(_f.progreso || 'Buscando…') + '</div><button type="button" class="ct-b" data-fi="parar">Detener</button>' :
-        '<button type="button" class="ct-b pri" data-fi="completar">✨ Completar catálogo (fotos y fichas)</button><div class="ct-acc"><button type="button" class="ct-b" data-fi="traer"' + (faltan ? '' : ' disabled') + '>📄 Traer solo fichas</button><button type="button" class="ct-b" data-fi="traer20"' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-fi="borrar">🗑️ Borrar fichas de Safari</button></div>') +
+        '<button type="button" class="ct-b pri" data-fi="completar">✨ Completar catálogo (fotos y fichas)</button>' + (faltan ? '<details class="ct-mas"><summary>Más opciones</summary><button type="button" class="ct-b" data-fi="traer">📄 Traer solo fichas</button></details>' : '') + _C().riesgoHtml('fichas', n.con - n.ed === 1 ? 'Borrar la ficha traída de Safari' : 'Borrar las ' + (n.con - n.ed) + ' fichas traídas de Safari', n.con - n.ed)) +
       '<div class="ct-nota">Se copia <b>solo el texto</b> de la ficha técnica de safari.com.pe (especificaciones, para qué sirve, recomendaciones, observaciones, caja, marca y accesorios). No se guardan imágenes ni el PDF. Cada ficha se busca <b>una sola vez</b>; si un código no aparece, se reintenta en 30 días. Toca un producto para ver o corregir su ficha. Después, <b>publica el catálogo</b> para que la tienda la muestre.</div>' +
       '<input class="ct-in" id="ctFiQ" type="search" placeholder="Buscar por código o nombre" aria-label="Buscar ficha" value="' + _esc(_f.q || '') + '">' +
       (kitsSinFicha(v.items, v.fichas).length ? '<div class="ct-aviso info ct-pend">📋 ' + kitsSinFicha(v.items, v.fichas).length + ' versiones con batería no tienen ficha, pero su herramienta sí<button type="button" class="ct-b" data-fi="kits">📋 Pasarles la ficha</button></div>' : '') +
@@ -348,9 +347,7 @@
     if(a === 'kits') return pasarAKits();
     if(a === 'vista') return vista();
     if(a === 'traer') return traer();
-    if(a === 'traer20') return traer(20);
-    if(a === 'borrar') return borrar();
-    if(a === 'parar'){ _f.parar = true; return; }
+    if(a === 'parar'){ if(b){ b.disabled = true; b.textContent = 'Deteniendo…'; } _f.parar = true; return; }
     if(a === 'abrir') return abrir(b.getAttribute('data-c'));
     if(a === 'cerrar') return cerrar();
     if(a === 'guardar') return guardar();
@@ -366,7 +363,7 @@
     _f.tq = setTimeout(function(){ _repintar(); var el = _el('ctFiQ'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 220);
   }
 
-  global.Fichas = {copiar: copiar, kitsSinFicha: kitsSinFicha, pasarAKits: pasarAKits, revisar: revisar, completar: completar, recalcular: recalcular, MOTIVOS: MOTIVOS, estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
+  global.Fichas = {borrar: borrar, copiar: copiar, kitsSinFicha: kitsSinFicha, pasarAKits: pasarAKits, revisar: revisar, completar: completar, recalcular: recalcular, MOTIVOS: MOTIVOS, estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
     tabHtml: tabHtml, editorHtml: editorHtml, abrir: abrir, cerrar: cerrar, guardar: guardar, traer: traer, borrar: borrar, retraer: retraer, quitar: quitar, click: click, buscar: buscar,
     editando: function(){ return !!_f.edit; }, _f: _f, FN: FN, LOTE: LOTE};
 })(window);

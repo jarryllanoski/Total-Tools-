@@ -38,10 +38,10 @@ module.exports = async ({bloque, ok}) => {
     ok(pk.dependencies.sharp, 'usa sharp para achicar las fotos');
   }
 
-  bloque('Panel: un botón para aligerar las fotos');
+  bloque('Panel: las fotos se aligeran solas con el servicio de fotos');
   {
     const src = E.leerReal('panel/config/catalogo.js');
-    ok(/data-optimizar>⚡ Optimizar fotos/.test(src) && /JSON\.stringify\(\{optimizar: true\}\)/.test(src) && /if\(!j\.n \|\| !j\.quedan\) break;/.test(src), 'botón ⚡ Optimizar fotos que sigue hasta terminar y se puede detener');
+    ok(!/data-optimizar|Optimizar fotos|function optimizarFotos/.test(src), 'ya no hay botón «Optimizar fotos»: el servicio /img entrega cada foto liviana');
     ok(/_cachear\(\['catalogo\/img\/' \+ it\.c \+ '-t-' \+ v \+ '\.webp'/.test(src), 'las fotos que subes a mano también quedan guardadas en el celular');
   }
 

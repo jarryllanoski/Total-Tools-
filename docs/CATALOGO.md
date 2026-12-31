@@ -134,6 +134,12 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Panel a prueba de errores
+- Cada pestaña tiene un solo botón principal («✨ Completar catálogo»); lo demás va en «Más opciones».
+- Borrar fotos o fichas traídas de Safari vive en «Zona de riesgo»: el botón dice cuántas se borran, hay que escribir BORRAR y esperar 10 segundos con «Cancelar» a mano. Si se cierra la hoja durante la cuenta, no borra.
+- «Publicar» y «Detener» se desactivan y muestran progreso mientras trabajan.
+- Ya no existen «Probar con los primeros 20», «Traer solo fotos» ni «Optimizar fotos»: el servicio `/img` entrega cada foto liviana.
+
 ## Caja y medios de pago (`cliente/tienda-3d-mundo.js` + `functions/tiendaPagos.js`)
 - Panel → Catálogo → Publicar → «Medios de pago en la caja»: Yape, Plin, hasta 2 bancos (cuenta y CCI de 20 dígitos), titular y contra entrega. Se publican en el catálogo como `pg`.
 - El panel, el servidor (`catalogoPublico`) y la tienda limpian igual: celular de 9 dígitos que empieza en 9, CCI de 20 dígitos, textos sin `< > " ' \``, máximo 3 bancos.

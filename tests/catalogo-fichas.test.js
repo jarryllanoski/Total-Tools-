@@ -206,7 +206,7 @@ module.exports = async ({bloque, ok}) => {
     C._v.items = items; C._v.fichas = mapa;
     const tab = Fi.tabHtml();
     ok(/2 de 5 productos con ficha técnica/.test(tab) && /1 corregidas a mano · 0 para revisar · 1 no están en Safari · 1 por buscar/.test(tab), 'la pestaña muestra cuántas hay');
-    ok(/data-fi="traer"/.test(tab) && /data-fi="traer20"/.test(tab) && /data-fi="borrar"/.test(tab) && /solo el texto/.test(tab) && /No se guardan imágenes ni el PDF/.test(tab), 'botones traer, probar 20 y borrar, y aviso de que es solo texto');
+    ok(/data-fi="traer"/.test(tab) && !/traer20|primeros 20/.test(tab) && /data-riesgo="fichas">🗑️ Borrar la ficha traída de Safari<\/button>/.test(tab) && /solo el texto/.test(tab) && /No se guardan imágenes ni el PDF/.test(tab), '«Traer solo fichas» en Más opciones, borrar en la zona de riesgo (con cuántas) y aviso de que es solo texto');
     C._v.items = [{c: 'X<1', n: '<img src=x onerror=alert(1)>'}]; C._v.fichas = {};
     ok(!/<img/.test(Fi.tabHtml()), 'escapa códigos y nombres');
     Fi._f.edit = {c: 'A1', f: {n: 'Lavadora <b>', sku: '1', mod: 'M', e: [['Potencia', '"7 HP"']], ap: '<script>', re: '', ob: '', ex: [], me: '', pe: '', em: '', ma: 'TOTAL', ac: ['Pistola']}};
