@@ -73,7 +73,27 @@
   }
 
   function mat(nombre, extra){ return new T.MeshLambertMaterial(Object.assign({color: col(nombre)}, extra || {})); }
-  function caja(w, h, d, material){ return new T.Mesh(new T.BoxGeometry(w, h, d), material); }
+  var _geos = {};
+  function geoCaja(w, h, d){ var k = w + ',' + h + ',' + d; return _geos[k] || (_geos[k] = new T.BoxGeometry(w, h, d)); }
+  function caja(w, h, d, material){ return new T.Mesh(geoCaja(w, h, d), material); }
+  function fusionar(piezas, material){
+    var pos = [], nor = [], uv = [], idx = [], base = 0;
+    piezas.forEach(function(q){
+      var g = geoCaja(q[0], q[1], q[2]);
+      var P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, I = g.index.array;
+      for(var i = 0; i < P.length; i += 3){ pos.push(P[i] + q[3], P[i + 1] + q[4], P[i + 2] + q[5]); nor.push(N[i], N[i + 1], N[i + 2]); }
+      for(var j = 0; j < U.length; j++) uv.push(U[j]);
+      for(var k = 0; k < I.length; k++) idx.push(I[k] + base);
+      base += P.length / 3;
+    });
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    return new T.Mesh(geo, material);
+  }
 
   function sombraTex(){
     var cv = global.document.createElement('canvas'); cv.width = cv.height = 64;
@@ -301,16 +321,14 @@
   function gondola3d(g, r){
     var grupo = new T.Group();
     var L = g.largo, base = mat('g10'), estante = mat('g7'), panel = mat('g8'), borde = mat('t9');
-    var mats = [base, estante, panel];
-    var cuerpo = caja(L, 0.12, 0.92, base); cuerpo.position.set(L / 2, 0.06, 0.5); grupo.add(cuerpo);
-    var fondo = caja(L, 1.85, 0.06, panel); fondo.position.set(L / 2, 0.98, 0.5); grupo.add(fondo);
-    [0.32, 0.82, 1.32].forEach(function(h){
-      var e1 = caja(L, 0.035, 0.42, estante); e1.position.set(L / 2, h, 0.76); grupo.add(e1);
-      var e2 = caja(L, 0.035, 0.42, estante); e2.position.set(L / 2, h, 0.24); grupo.add(e2);
-    });
-    [0, L].forEach(function(px){ var lado = caja(0.05, 1.9, 0.92, panel); lado.position.set(px, 0.95, 0.5); grupo.add(lado); });
-    var placa1 = caja(L - 0.1, 0.1, 0.02, borde); placa1.position.set(L / 2, 0.2, 0.975); grupo.add(placa1);
-    var placa2 = caja(L - 0.1, 0.1, 0.02, borde); placa2.position.set(L / 2, 0.2, 0.025); grupo.add(placa2);
+    var blanco = tarjetaMat();
+    var mats = [base, estante, panel, blanco];
+    grupo.add(fusionar([[L, 0.12, 0.92, L / 2, 0.06, 0.5]], base));
+    grupo.add(fusionar([[L, 1.85, 0.06, L / 2, 0.98, 0.5], [0.05, 1.9, 0.92, 0, 0.95, 0.5], [0.05, 1.9, 0.92, L, 0.95, 0.5]], panel));
+    var tablas = [];
+    [0.32, 0.82, 1.32].forEach(function(h){ tablas.push([L, 0.035, 0.42, L / 2, h, 0.76], [L, 0.035, 0.42, L / 2, h, 0.24]); });
+    grupo.add(fusionar(tablas, estante));
+    grupo.add(fusionar([[L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.975], [L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.025]], borde));
     var nombre = g.n.toUpperCase() + (g.partes > 1 ? ' ' + g.parte + '/' + g.partes : '');
     var cartel = etiqueta(nombre, {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006});
     cartel.position.set(L / 2, 2.35, 0.5);
@@ -321,7 +339,7 @@
     var geo = new T.PlaneGeometry(0.4, 0.4);
     g.caras.forEach(function(cara){
       cara.slots.forEach(function(sl){
-        var m = new T.Mesh(geo, tarjetaMat());
+        var m = new T.Mesh(geo, blanco);
         var hz = cara.lado === 's' ? 0.99 : 0.01;
         m.position.set(sl.k + 0.5, 0.36 + sl.estante * 0.5 + 0.2, hz);
         if(cara.lado === 'n') m.rotation.y = Math.PI;
@@ -420,29 +438,40 @@
     hojaI.position.set(m.puerta.x + ancho / 2, 0, m.muro + 0.2);
     hojaD.position.set(m.puerta.x + ancho * 1.5, 0, m.muro + 0.2);
     grupo.add(hojaI, hojaD);
-    var luces = new T.MeshBasicMaterial({color: col('blanco')});
+    var focos = [];
     for(var z = 2; z < m.muro - 1; z += 3){
-      for(var x = 3; x < m.W - 2; x += 6){ var l = caja(2.4, 0.04, 0.3, luces); l.position.set(x, alto - 0.05, z); grupo.add(l); }
+      for(var x = 3; x < m.W - 2; x += 6) focos.push([2.4, 0.04, 0.3, x, alto - 0.05, z]);
     }
+    if(focos.length) grupo.add(fusionar(focos, new T.MeshBasicMaterial({color: col('blanco')})));
     return {grupo: grupo, hojas: [hojaI, hojaD], anchoHoja: ancho};
   }
 
+  function ponerMapa(carta, tx){
+    var tapa = carta.material.transparent;
+    carta.material = new T.MeshBasicMaterial({map: tx, transparent: tapa, opacity: tapa ? 0.25 : 1});
+  }
+  var _cola = [], _bajando = 0, MAX_BAJANDO = 3;
+  function siguienteTextura(){
+    while(_bajando < MAX_BAJANDO && _cola.length){
+      var carta = _cola.shift();
+      if(!_r) { _cola = []; return; }
+      _bajando++;
+      (function(c){
+        var l = new T.TextureLoader();
+        l.setCrossOrigin('anonymous');
+        l.load(escU(c.userData.p.t), function(tx){ tx.anisotropy = _r && _r.calidad > 0 ? 1 : 4; ponerMapa(c, tx); _bajando--; _quieto = 0; siguienteTextura(); }, undefined, function(){
+          ponerMapa(c, texto(c.userData.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20}).tex); _bajando--; siguienteTextura();
+        });
+      })(carta);
+    }
+  }
   function cargarTextura(carta){
     var u = carta.userData;
     if(u.cargada) return;
     u.cargada = true;
-    var url = escU(u.p.t);
-    if(!url){
-      var t = texto(u.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20});
-      carta.material.map = t.tex; carta.material.needsUpdate = true;
-      return;
-    }
-    var l = new T.TextureLoader();
-    l.setCrossOrigin('anonymous');
-    l.load(url, function(tx){ tx.anisotropy = 4; carta.material.map = tx; carta.material.needsUpdate = true; }, undefined, function(){
-      var t2 = texto(u.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20});
-      carta.material.map = t2.tex; carta.material.needsUpdate = true;
-    });
+    if(!escU(u.p.t)){ ponerMapa(carta, texto(u.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20}).tex); return; }
+    _cola.push(carta);
+    siguienteTextura();
   }
 
   function texturasCercanas(){
@@ -450,7 +479,7 @@
     _r.estantes.forEach(function(gr){
       var g = gr.userData.g;
       var dx = Math.max(g.x - yo.x, 0, yo.x - (g.x + g.largo)), dz = Math.abs(g.y + 0.5 - yo.y);
-      if(Math.sqrt(dx * dx + dz * dz) < CERCA_TEX) gr.userData.cartas.forEach(cargarTextura);
+      if(Math.sqrt(dx * dx + dz * dz) < (_r.cercaTex || CERCA_TEX)) gr.userData.cartas.forEach(cargarTextura);
     });
     if(_r.mostrador) _r.mostrador.userData.cartas.forEach(cargarTextura);
   }
@@ -581,7 +610,7 @@
       if(tapa !== gr.userData.transparente){
         gr.userData.transparente = tapa;
         gr.userData.mats.forEach(function(m){ m.transparent = tapa; m.opacity = tapa ? 0.18 : 1; m.depthWrite = !tapa; m.needsUpdate = true; });
-        gr.userData.cartas.forEach(function(c){ c.material.transparent = tapa; c.material.opacity = tapa ? 0.25 : 1; });
+        gr.userData.cartas.forEach(function(c){ if(c.material.map){ c.material.transparent = tapa; c.material.opacity = tapa ? 0.25 : 1; } });
         if(gr.userData.cartel) gr.userData.cartel.visible = !tapa;
       }
     });
@@ -597,7 +626,25 @@
     }
   }
 
-  var _ult = 0, _quieto = 0;
+  var _ult = 0, _quieto = 0, _med = {n: 0, t: 0};
+  function aplicarCalidad(){
+    if(!_r) return;
+    var q = _r.calidad;
+    _r.cercaTex = q >= 2 ? 6 : q === 1 ? 8 : CERCA_TEX;
+    _r.escena.fog.near = q >= 2 ? 9 : q === 1 ? 12 : 16;
+    _r.escena.fog.far = q >= 2 ? 20 : q === 1 ? 28 : 40;
+    _r.camara.far = _r.escena.fog.far + 6;
+    _r.camara.updateProjectionMatrix();
+    ajustar();
+  }
+  function medirCalidad(dt, ocupado){
+    if(!ocupado || !_r || _r.calidad >= 2) return;
+    _med.n++; _med.t += dt;
+    if(_med.t < 2.5) return;
+    var fps = _med.n / _med.t;
+    _med = {n: 0, t: 0};
+    if(fps < 27){ _r.calidad++; _ls('td_3dq', String(_r.calidad)); aplicarCalidad(); }
+  }
   function cuadro(ts){
     if(!_r) return;
     _r.cuadro = global.requestAnimationFrame(cuadro);
@@ -607,6 +654,7 @@
     _quieto = ocupado ? 0 : _quieto + dt;
     if(_quieto > 2 && t - _ult < 0.1) return;
     _ult = t;
+    medirCalidad(dt, ocupado);
     if(!_r.viendo) mover(dt); else { _r.andando = false; }
     animarVista(dt);
     acompanantes(dt, t);
@@ -628,7 +676,7 @@
   function ajustar(){
     if(!_r) return;
     var w = global.innerWidth, h = global.innerHeight;
-    _r.render.setPixelRatio(Math.min(_tactil() ? 1.5 : 2, global.devicePixelRatio || 1));
+    _r.render.setPixelRatio(Math.min(_r.calidad > 0 ? 1 : (_tactil() ? 1.5 : 2), global.devicePixelRatio || 1));
     _r.render.setSize(w, h);
     _r.camara.aspect = w / h;
     _r.camara.fov = w < h ? 62 : 50;
@@ -844,7 +892,8 @@
       cam: {yaw: 0, pitch: 0.6, d: _tactil() ? 6 : 6.5, tx: ini.x + 0.5, ty: ini.y + 0.5 - 3, dd: 14, pp: 0.6}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr, toby: inf.toby};
     _r.estado.r3 = _r;
-    ajustar();
+    _r.calidad = Math.min(2, Number(_ls('td_3dq')) || 0);
+    aplicarCalidad();
     controles();
     cont.addEventListener('click', clickHud);
     cont.addEventListener('click', clickTira);
@@ -1065,7 +1114,7 @@
     if(global.Tienda.agregarCodigo) global.Tienda.agregarCodigo(codigo, n || 1);
   }
 
-  global.Recorrido = {
+  global.Recorrido = {fusionar: function(p, m){ return fusionar(p, m); }, calidad: function(){ return _r ? _r.calidad : 0; },
     verProducto: verProducto, cerrarVista: function(){ cerrarVista(true); },
     agregar: agregarBasico, abrirTira: function(cat){ var g = _r && _r.mapa.gondolas.filter(function(x){ return x.cat === cat; })[0]; if(g){ _r.tira = null; abrirTira(g); if(_r.tira) _r.tira.fija = true; } },
     es3d: true, soportaWebGL: soportaWebGL, preparar: preparar, entrada: entrada, montar: montar, salir: salir, irA: irA, irAProducto: irAProducto, irAGondola: irAGondola,

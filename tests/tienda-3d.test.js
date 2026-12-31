@@ -57,7 +57,10 @@ module.exports = async ({bloque, ok}) => {
     ok(/vendor\/THREE-LICENSE\.txt/.test(fs.readdirSync(path.join(E.RAIZ, 'vendor')).map((f) => 'vendor/' + f).join(' ')), 'con su licencia (MIT)');
     ok(!/#[0-9a-f]{3,6}\b/i.test(t3) && !/#[0-9a-f]{3,6}\b/i.test(E.leerReal('cliente/tienda-plano.js')), 'colores de la paleta');
     ok(/if\(_reducido\(\)\)\{ var fin = _r\.ruta\[_r\.ruta\.length - 1\];/.test(t3), 'con «reducir movimiento», llega sin animación');
-    ok(/Math\.min\(_tactil\(\) \? 1\.5 : 2, global\.devicePixelRatio \|\| 1\)/.test(t3) && /if\(_quieto > 2 && t - _ult < 0\.1\) return;/.test(t3), 'cuida la batería: nitidez limitada y menos cuadros cuando nada se mueve');
+    ok(/Math\.min\(_r\.calidad > 0 \? 1 : \(_tactil\(\) \? 1\.5 : 2\), global\.devicePixelRatio \|\| 1\)/.test(t3) && /if\(_quieto > 2 && t - _ult < 0\.1\) return;/.test(t3), 'cuida la batería: nitidez limitada y menos cuadros cuando nada se mueve');
+    ok(/if\(fps < 27\)\{ _r\.calidad\+\+; _ls\('td_3dq', String\(_r\.calidad\)\); aplicarCalidad\(\); \}/.test(t3) && /_r\.calidad = Math\.min\(2, Number\(_ls\('td_3dq'\)\) \|\| 0\);/.test(t3) && /if\(!ocupado \|\| !_r \|\| _r\.calidad >= 2\) return;/.test(t3), 'calidad automática: si el celular va lento baja nitidez y distancia, y lo recuerda para la próxima');
+    ok(/MAX_BAJANDO = 3;/.test(t3) && /_cola\.push\(carta\);/.test(t3), 'las fotos de los estantes bajan de a 3, sin trabar el recorrido');
+    ok(/grupo\.add\(fusionar\(tablas, estante\)\);/.test(t3) && /if\(focos\.length\) grupo\.add\(fusionar\(focos,/.test(t3) && /_geos\[k\] \|\| \(_geos\[k\] = new T\.BoxGeometry/.test(t3), 'estantes y luces se dibujan juntos y las piezas iguales se reutilizan');
     ok(/function escU\(u\)\{ var s = String\(u \|\| ''\); return \/\^https:\\\/\\\/firebasestorage\\\.googleapis\\\.com\\\/\/\.test\(s\)/.test(t3), '⚠️ las fotos de los estantes solo vienen de tu Firebase');
     ok(/function abrirProducto\(codigo\)\{\s*if\(global\.Recorrido\.verProducto\) return global\.Recorrido\.verProducto\(codigo\);/.test(t3), 'dentro de la tienda 3D, el producto se ve ahí mismo (sin ir a la página formal)');
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
