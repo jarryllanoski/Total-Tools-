@@ -529,6 +529,7 @@ Dos reglas que no se rompen:
 | `olvaNormalizar.js` | Traduce la agencia cruda de Olva al formato del catálogo |
 | `comprobante.js` | Lectura de comprobantes |
 | `catalogoFotos.js` | Fotos del catálogo desde safari.com.pe, una vez por código (endpoint `catalogoFotos`) |
+| `catalogoFichas.js` | Ficha técnica (solo texto) desde la página y el PDF de safari.com.pe (endpoint `catalogoFichas`) |
 | `tiendaChat.js` | Chat del cliente con una persona del equipo (`formApi?action=tchat/tleer`) |
 | `tiendaSala.js` | Tienda en vivo: presencia y chat de sala en memoria (endpoint `tiendaSala`) |
 | `tiendaRuleta.js` | Ruleta del día: limpia la configuración, sortea y arma el código (`formApi?action=ruletacfg/ruleta`) |

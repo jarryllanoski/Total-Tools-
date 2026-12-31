@@ -9,12 +9,34 @@
   `catalogo/img/<CODIGO>-t|m.<ext>`. Solo pide a safari.com.pe y su CDN,
   sigue hasta 3 redirecciones dentro de Safari y acepta solo jpg/png/webp de
   hasta 2 MB. Lo no encontrado se reintenta a los 30 días.
+- `functions/catalogoFichas.js` + endpoint `catalogoFichas` (solo
+  administradores, POST, lotes de 6): ficha técnica de cada código, **solo
+  texto**. Usa el mismo buscador de Safari y exige que el modelo coincida
+  exacto. Las especificaciones salen de la tabla «Ficha técnica» de la página
+  (símbolos bien escritos); aplicación, recomendaciones, observaciones, medida,
+  peso, empaque, marca y accesorios salen del PDF «Descargar Ficha Técnica»,
+  leído como texto con posiciones (pdf.js por `pdf-parse`, columna izquierda y
+  derecha separadas por la mitad de la hoja). Se descartan el encabezado y el
+  pie de Safari; no se guardan imágenes ni el PDF. Solo baja PDF de
+  safari.com.pe, de hasta 3 MB y con firma `%PDF-`; si el modelo del PDF no
+  coincide, se usa solo la tabla. Acciones: `codigos`, `forzar` (volver a
+  traer una), `ver`, `guardar` (lo corregido en el panel; el servidor vuelve a
+  limpiar), `quitar` y `borrar` (conserva las corregidas a mano).
+- `panel/config/fichas.js` (módulo `fichas`, se carga al abrir 📄 Fichas o
+  la ficha de un producto): traer, probar con 20, borrar y editor por producto.
 - `tienda.html` + `cliente/tienda.js` + `cliente/tienda.css`: catálogo público.
 
 ## Datos
 - `panel/catalogo`: nombre, link (`slug`), aviso, precios, fechas.
 - `panel/catalogoItems.t`: borrador en texto (`c n cat catN pr st d de oc ft fm cm`).
 - `panel/catalogoFotos.m`: fotos de Safari por código (las escribe el servidor).
+- `panel/catalogoFichas.m`: hoja de control de fichas por código: `{f, n}` con
+  ficha, `ed: 1` corregida a mano, `x` no está en Safari (reintento a 30 días),
+  `q` quitada. La escribe el servidor, código por código (`FieldPath`).
+- Storage `catalogo/fichas/<CODIGO>.json`: la ficha (`e` especificaciones,
+  `ap`, `re`, `ob`, `ex` otras secciones, `me`, `pe`, `em`, `ma`, `ac`, `sku`,
+  `mod`, `o` safari|manual). Lectura pública, escritura solo del servidor,
+  caché de un día. Al publicar, cada producto con ficha lleva `f` (versión).
 - Storage `catalogo/<slug>.json`: lo publicado (lectura pública, sin costo de
   Firestore, caché 60 s). Nunca lleva el costo.
 
@@ -23,6 +45,12 @@
 al pasar el mouse hay brillo detrás y los demás se apagan. La vista de producto
 tiene botón ⓘ (descripción), fotos y compra fija. El carrito arma un mensaje de
 WhatsApp con el formato `1°.- *CODIGO* ...... N und`.
+
+Si el producto tiene `f`, al abrirlo se baja su ficha (una vez) y se muestran
+3 datos clave como pastillas bajo el nombre y, debajo de la compra, la ficha:
+tabla de especificaciones, para qué sirve, incluye, caja y recomendaciones u
+observaciones plegadas. Abajo van modelo y marca; el SKU interno de Safari no se
+muestra. La tienda 3D muestra la misma ficha en el panel de vidrio.
 
 ## Tienda recorrible (`cliente/tienda-recorrido.js`)
 Se carga aparte solo al entrar. Puerta, 6 personajes y apodo (letras y

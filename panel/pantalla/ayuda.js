@@ -63,17 +63,19 @@
     catalogo: {
       titulo: 'Catálogo y tienda pública',
       icono: '🛒',
-      actualizado: '2026-12-27',
+      actualizado: '2026-12-31',
       toby: 'Sube tu Excel, trae las fotos y publica: tus clientes ven tu catálogo con un link.',
       pasos: [
         'Arriba, toca <b>🛒 Catálogo</b> → <b>Excel</b> y sube tu lista. Entiendo Código, Descripción, Precio, Categoría, Stock y Ficha. Si no hay categoría, la pongo sola por el nombre.',
         'En <b>Fotos</b>, toca <b>Traer fotos de Safari</b>: cada código se busca una sola vez y la foto queda guardada en tu Firebase. Lo que no aparezca, súbelo tú con 📷.',
+        'En <b>Fichas</b>, toca <b>Traer fichas de Safari</b>: copio solo el texto de la ficha técnica (especificaciones, para qué sirve, recomendaciones, caja y accesorios), sin imágenes. Toca un producto para corregir su ficha; lo corregido no se pisa.',
         'En <b>Productos</b> toca uno para cambiar nombre, precio, categoría, ficha, marcarlo ⭐ destacado o 🙈 ocultarlo. Se guarda solo.',
         'En <b>Publicar</b> eliges el nombre del link y tocas <b>Publicar ahora</b>. Después copia el link o compártelo por WhatsApp.',
         'Cada vez que cambies algo, vuelve a tocar <b>Publicar ahora</b> para que tus clientes lo vean (en un minuto).'
       ],
       faq: [
         {q:'¿Abrir el catálogo me cuesta lecturas?', a:'No. Se publica un solo archivo y tus clientes lo leen directo, sin tocar tu base de datos.'},
+        {q:'¿La ficha técnica copia el PDF de Safari?', a:'No. Solo se guarda el texto, ordenado, en un archivo pequeño por producto. No se guardan imágenes, logos ni el PDF. Tus clientes la ven al abrir el producto.'},
         {q:'¿Se ve el costo?', a:'Nunca. Solo se publica el precio de venta (y puedes ocultarlo con «Ocultar precios»).'},
         {q:'¿Cómo me piden?', a:'El cliente arma su carrito y te escribe por WhatsApp con la lista de códigos y cantidades, como tus pedidos de siempre.'},
         {q:'¿Qué es la tienda que se recorre?', a:'El cliente entra por una puerta, elige un personaje y camina entre góndolas (una por categoría). Toby, el asesor, lo lleva caminando al producto que pide y ve a los demás clientes que están dentro.'},
