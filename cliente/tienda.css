@@ -68,9 +68,6 @@ body.td{margin:0;background:var(--blanco);color:var(--texto);font-family:system-
 .td-barra .td-pildora{min-height:50px}
 .td-barra .td-precio{white-space:nowrap}
 .td-rel{padding:0 8px 40px}
-.td-info{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--blanco) 96%,transparent);display:flex;align-items:center;justify-content:center;padding:24px}
-.td-info-c{max-width:560px;animation:td-sube var(--t-lento) var(--curva-entra)}
-.td-info h2{font-size:clamp(28px,6vw,48px);margin:0 0 16px;line-height:1.05}
 .td-x{position:fixed;top:14px;right:14px;width:56px;height:56px;border-radius:50%;border:2.5px solid var(--accion);background:var(--blanco);color:var(--accion);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .td-x svg{width:24px;height:24px;stroke:currentColor;stroke-width:3;stroke-linecap:round;fill:none}
 .td-carrito{position:fixed;inset:0;z-index:45;display:flex;justify-content:flex-end;background:color-mix(in srgb,var(--negro) 30%,transparent)}
@@ -249,6 +246,13 @@ body.rc-dentro{overflow:hidden}
 .jg-flecha{position:absolute;left:50%;top:-10px;z-index:2;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--peligro)}
 .jg-res{min-height:40px;font-size:14px;line-height:1.5}
 .td-chips[hidden],.td-ficha[hidden]{display:none}
+.td-ficha{position:relative;scroll-margin-top:70px;outline:none}.td-ficha>.td-sec{margin:8px 0 14px;text-align:left}.td-ficha>.td-texto{margin:0 0 16px}
+.td-ficha::before{content:"";position:absolute;inset:-8px 8px;border-radius:20px;background:color-mix(in srgb,var(--accion) 9%,transparent);opacity:0;pointer-events:none}
+.td-ficha.td-resalta::before{animation:td-resalta 1.1s ease-out}
+@keyframes td-resalta{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.td-cargando{font-size:14px;color:var(--texto-2);margin:0}
+.td-sinficha{display:grid;gap:10px;max-width:520px}.td-sinficha p{margin:0;font-size:14px;line-height:1.5;color:var(--texto-2)}
+.td-info-vacio{visibility:hidden}
 .td-op{font-size:13px;color:var(--texto-2);margin:2px 0 6px}.td-op b{color:var(--texto)}
 .td-clave{position:absolute;left:6px;right:6px;top:6px;text-align:center;font-size:10px;font-weight:700;color:var(--texto-2);opacity:0;transform:translateY(-4px);transition:opacity var(--t-medio) var(--curva),transform var(--t-medio) var(--curva);pointer-events:none}
 .td-rel .td-clave{opacity:1;transform:none}

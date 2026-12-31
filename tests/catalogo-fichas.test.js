@@ -243,7 +243,7 @@ module.exports = async ({bloque, ok}) => {
     const src = E.leerReal('panel/config/catalogo.js');
     ok(/data-tab="fichas">📄<br>Fichas/.test(src) && /publicable\(_v\.items, _v\.fotos, m, _v\.fichas\)/.test(src) && /N\.fsGet\(N\.RAIZ \+ '\/catalogoFichas'\)/.test(src), 'pestaña Fichas, lee la hoja de control y publica con versión');
     ok(/data-fi="abrir" data-c="' \+ _esc\(it\.c\) \+ '">📄 Ficha técnica/.test(src), 'desde el editor del producto se abre su ficha');
-    ok(/global\.Shalom\.modulo\('fichas'\)/.test(src) && /'fichas': 1\}/.test(E.leerReal('panel/shalom/shalom.js')), 'el módulo de fichas se carga solo cuando se usa');
+    ok(/global\.Shalom\.modulo\('fichas'\)/.test(src) && /'fichas': \d+\}/.test(E.leerReal('panel/shalom/shalom.js')), 'el módulo de fichas se carga solo cuando se usa');
     const fs = E.leerReal('panel/config/fichas.js');
     ok(/catalogoFichas'/.test(fs) && /_N\(\)\.autorizar\(\)/.test(fs) && !/fsPatch|_subirArchivo/.test(fs), 'todo se guarda a través del servidor, que vuelve a limpiar');
   }
@@ -265,7 +265,11 @@ module.exports = async ({bloque, ok}) => {
     const pr = [{c: 'SOP1', n: 'Sopladora', x: '20 V|8.5 m3/min'}, {c: 'TAL1', n: 'Taladro 220 V'}, {c: 'DIS1', n: 'Disco', x: '115 mm'}];
     ok(T.buscar(pr, 'sopladora 20v')[0].c === 'SOP1' && T.buscar(pr, '20v').map((x) => x.c).join() === 'SOP1' && T.buscar(pr, 'disco 115 mm')[0].c === 'DIS1' && T.buscar(pr, '8.5 m3')[0].c === 'SOP1', 'el buscador entiende datos técnicos («20v», «115 mm»)');
     const src = E.leerReal('cliente/tienda.js');
-    ok(/id="tdFicha" class="td-ficha" aria-label="Ficha técnica" hidden/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(!r \|\| _v\.prod !== p\) return;/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
+    ok(/id="tdFicha" class="td-ficha" aria-labelledby="tdFichaT" tabindex="-1"/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(_v\.prod !== p\) return;\s*if\(!r\) return falla\(\);/.test(src) && /\}, falla\);/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
+    ok(!/tdInfo|td-info-c|data-cerrar-info/.test(src + E.leerReal('tienda.html') + E.leerReal('cliente/tienda.css')) && /if\(b\.hasAttribute\('data-info'\)\) return irAFicha\(\);/.test(src), 'sin capa encima: el ⓘ y «Ver ficha técnica» llevan a la ficha de la misma página');
+    ok(/behavior: _reducido\(\) \? 'auto' : 'smooth'/.test(src) && /@keyframes td-resalta\{0%\{opacity:0\}25%\{opacity:1\}100%\{opacity:0\}\}/.test(E.leerReal('cliente/tienda.css')), 'el viaje es suave (salvo si pides menos movimiento) y la ficha se ilumina un instante solo con opacidad');
+    ok(/p\.f \? '<button type="button" class="td-info-btn" data-info/.test(src) && /\(p\.f \|\| p\.d \? '<button type="button" class="td-pildora sec td-solo-cel" data-info>' \+ \(p\.f \? 'Ver ficha técnica' : 'Ver descripción'\)/.test(src), 'el botón solo aparece si hay algo que mostrar, con el nombre correcto');
+    ok(/sinFichaHtml\('Pronto agregaremos la ficha técnica de este producto\.'\)/.test(src) && /No pudimos cargar la ficha técnica ahora/.test(src) && /data-preguntar>Pregúntanos lo que necesites/.test(src), 'sin ficha o sin conexión, ofrece preguntar (nunca queda vacío)');
     ok(/if\(!o \|\| !\(o\.n > 0\) \|\| !\(o\.pr > 0\) \|\| o\.pr > 5\) return '';/.test(src) && /' clientes calificaron'\) \+ ' la tienda<\/span>/.test(src), 'las estrellas solo salen con opiniones reales y dicen que son de la tienda');
     ok(/tienda-3d\.js\?v=7/.test(src) && /tienda-asesor\.js\?v=3/.test(src) && /tienda-ficha\.js\?v=2/.test(src) && /tienda\.js\?v=3/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=3/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
     const t3 = E.leerReal('cliente/tienda-3d.js');
@@ -281,7 +285,7 @@ module.exports = async ({bloque, ok}) => {
     const f = {e: [['Potencia', '7 HP'], ['Material', 'Acero <b>inox</b>'], ['Caudal', '9.5 l/min'], ['Peso', '29 kg'], ['Voltaje', '220 V']], ap: 'Uso <b>x</b>', ac: ['Pistola', '<i>x</i>'], me: '1x2 cm', pe: '3 kg', re: 'Ten cuidado', ob: '', ex: [['Garantía', '6 meses']], mod: 'M1', ma: 'TOTAL', sku: '999'};
     const h = V.html(f, {codigo: 'A1', nombre: 'Lavadora'});
     ok(!/<b>|<i>/.test(h) && /Uso &lt;b&gt;x/.test(h) && /Acero &lt;b&gt;inox/.test(h), 'todo el texto de la ficha se escapa');
-    ok(/<h2 class="tf-t">Especificaciones<\/h2><dl class="tf-tabla">/.test(h) && (h.match(/class="tf-f"/g) || []).length === 5 && !/data-tfver/.test(h), 'tabla de especificaciones (con 5 filas no hace falta «Ver todas»)');
+    ok(/<h3 class="tf-t">Especificaciones<\/h3><dl class="tf-tabla">/.test(h) && (h.match(/class="tf-f"/g) || []).length === 5 && !/data-tfver/.test(h), 'tabla de especificaciones (con 5 filas no hace falta «Ver todas»)');
     ok(h.indexOf('Para qué sirve') < h.indexOf('Especificaciones') && /<h3>Incluye<\/h3><ul class="tf-chips"><li>Pistola<\/li>/.test(h) && /<h3>Para el envío<\/h3><p class="td-mono">Caja 1x2 cm · 3 kg<\/p>/.test(h), 'primero para qué sirve; luego incluye y caja para el envío');
     ok(/<summary>Recomendaciones<\/summary>/.test(h) && !/<summary>Observaciones/.test(h) && /<summary>Garantía<\/summary>/.test(h), 'recomendaciones y otras secciones plegadas (las vacías no salen)');
     ok(/Modelo M1 · Marca TOTAL · Datos del fabricante/.test(h) && !/999|SKU/.test(h), 'abajo modelo, marca y que son datos del fabricante; el SKU interno no se muestra');

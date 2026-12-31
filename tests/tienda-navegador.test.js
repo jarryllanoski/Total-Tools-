@@ -45,11 +45,15 @@ module.exports = async ({bloque, ok}) => {
       await p.waitForSelector('.td-compra');
       ok(/c=demo&p=DEMO002/.test(p.url()), nom + ': cada producto tiene su link');
       await revisar(nom + ': vista de producto accesible', p);
+      ok(/Pronto agregaremos la ficha técnica/.test(await p.textContent('#tdFicha')) && !(await p.$('.td-info-btn[data-info]')) && (await p.$$('#tdFicha [data-preguntar]')).length === 1, nom + ': sin ficha avisa y ofrece preguntar, sin ⓘ vacío');
       await p.click('[data-agregar]');
       await p.click('[data-volver]');
       ok(await p.evaluate(() => document.getElementById('tdProducto').hidden), nom + ': «Volver» regresa al catálogo');
       await p.evaluate(() => Tienda.abrirProducto('DEMO003', true));
       await p.waitForSelector('#tdFicha .tf-tabla', {timeout: 5000});
+      await p.click(nom === 'celular' ? '.td-solo-cel[data-info]' : '.td-info-btn[data-info]');
+      await p.waitForFunction(() => { const r = document.getElementById('tdFicha').getBoundingClientRect(); return r.top >= 0 && r.top < 160; }, null, {timeout: 4000});
+      ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'tdFicha' && !document.querySelector('[role="dialog"][aria-label="Información del producto"]')), nom + ': el ⓘ lleva a la ficha de la misma página (sin capa encima) y deja el foco ahí');
       ok((await p.$$('#tdFicha .tf-f')).length === 12 && (await p.$$('#tdFicha .tf-f:not([hidden])')).length === 8 && (await p.textContent('#tdChips')).replace(/\s+/g, '') === '5m19mm' && /Clip para cinturón/.test(await p.textContent('#tdFicha')) && /Caja 8x7x4 cm · 200 g · Blíster/.test(await p.textContent('#tdFicha')), nom + ': la ficha técnica se muestra ordenada (datos clave, 8 filas a la vista, incluye y caja)');
       ok(/★ 4\.8/.test(await p.textContent('.td-op')) && /23 clientes calificaron la tienda/.test(await p.textContent('.td-op')), nom + ': estrellas reales de la tienda junto al botón Agregar');
       await p.click('#tdFicha [data-tfver]');
