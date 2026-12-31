@@ -45,6 +45,60 @@ function recursoPublicado(f, nombre, publicados) {
   return candidatos.find((c) => publicados.has(c)) || '';
 }
 
+const SCRIPT = /(["'])([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:js|css))\?v=([A-Za-z0-9]+)(?=["'])/g;
+const VERSION_FIJA = {'panel/pantalla/ayuda-puerta.js': {re: /(var VERSION = )\d+;/, de: 'panel/pantalla/ayuda.js'}};
+
+function modulosDe(texto) {
+  const m = /var MODULOS = (\{[^}]*\});/.exec(texto);
+  const c = /var CARPETA = (\{[^}]*\});/.exec(texto);
+  if (!m || !c) return null;
+  const leerMapa = (t) => Object.fromEntries([...t.matchAll(/'([a-z0-9-]+)': *('[^']*'|\d+)/g)].map((x) => [x[1], x[2].replace(/'/g, '')]));
+  const carpeta = leerMapa(c[1]);
+  return {texto: m[0], lista: Object.keys(leerMapa(m[1])).map((n) => [n, 'panel/' + (carpeta[n] || 'shalom') + '/' + n + '.js'])};
+}
+
+function dependencias(f, texto, publicados) {
+  const out = [];
+  for (const re of [RECURSO, SCRIPT]) {
+    for (const m of texto.matchAll(re)) {
+      const real = recursoPublicado(f, m[2], publicados);
+      if (real && real !== f) out.push(real);
+    }
+  }
+  const mods = modulosDe(texto);
+  if (mods) mods.lista.forEach(([, ruta]) => { if (publicados.has(ruta)) out.push(ruta); });
+  if (VERSION_FIJA[f]) out.push(VERSION_FIJA[f].de);
+  return out;
+}
+
+const _huellas = new Map();
+function huellaProfunda(f, publicados, camino = new Set()) {
+  if (_huellas.has(f)) return _huellas.get(f);
+  const b = leer(f);
+  if (camino.has(f) || !/\.(js|css)$/.test(f)) return huella(b);
+  camino.add(f);
+  const partes = [b.toString('utf8')].concat(dependencias(f, b.toString('utf8'), publicados).map((d) => d + ':' + huellaProfunda(d, publicados, camino)));
+  camino.delete(f);
+  const h = huella(Buffer.from(partes.join('\n')));
+  _huellas.set(f, h);
+  return h;
+}
+
+function versionarScripts(f, texto, publicados) {
+  let t = texto.replace(SCRIPT, (m, comilla, nombre) => {
+    const real = recursoPublicado(f, nombre, publicados);
+    return real ? comilla + nombre + '?v=' + huellaProfunda(real, publicados) : m;
+  });
+  const mods = modulosDe(t);
+  if (mods) {
+    const nuevo = 'var MODULOS = {' + mods.lista.map(([n, ruta]) => "'" + n + "': '" + (publicados.has(ruta) ? huellaProfunda(ruta, publicados) : '0') + "'").join(', ') + '};';
+    t = t.replace(mods.texto, nuevo);
+  }
+  const fija = VERSION_FIJA[f];
+  if (fija && publicados.has(fija.de)) t = t.replace(fija.re, (m, a) => a + "'" + huellaProfunda(fija.de, publicados) + "';");
+  return t;
+}
+
 function versionarRecursos(f, texto, publicados, sinVersion) {
   return texto.replace(RECURSO, (m, comilla, nombre, version) => {
     const real = recursoPublicado(f, nombre, publicados);
@@ -60,7 +114,7 @@ function versionarRecursos(f, texto, publicados, sinVersion) {
 async function procesar(f, publicados, sinVersion) {
   const b = leer(f);
   if (f.endsWith('.js')) {
-    const fuente = versionarRecursos(f, b.toString('utf8'), publicados, sinVersion);
+    const fuente = versionarScripts(f, versionarRecursos(f, b.toString('utf8'), publicados, sinVersion), publicados);
     const r = await transform(fuente, {loader: 'js', minify: true, legalComments: 'none', charset: 'utf8'});
     return Buffer.from(r.code);
   }
