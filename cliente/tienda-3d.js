@@ -911,6 +911,7 @@
     var d = global.Tienda.datos();
     if(!d) return;
     var guardado = _ls('td_pj') || '', apodo = _ls('td_apodo') || '';
+    if(guardado && P().PERSONAJES.some(function(p){ return p.id === guardado; })){ _ls('td_modo', 'tienda'); montar(P().lookDe(guardado), P().limpiarApodo(apodo)); return; }
     var imgs = {};
     try{ imgs = miniaturas(); }catch(e){}
     var e = $('rcPuerta');
@@ -920,7 +921,8 @@
       '<label class="rc-apodo">Tu apodo (opcional)<input id="rcApodo" maxlength="16" autocomplete="off" value="' + esc(apodo) + '" placeholder="Ej. Maestro Juan"></label>' +
       '<button type="button" class="td-pildora" data-entrar>Entrar</button><button type="button" class="rc-solo" data-catalogo>Prefiero ver el catálogo</button></div>';
     e.hidden = false;
-    var sel = guardado || 'maestro';
+    var sel = P().PERSONAJES[Math.floor(Math.random() * P().PERSONAJES.length)].id;
+    Array.prototype.forEach.call(e.querySelectorAll('[data-pj]'), function(x){ x.setAttribute('aria-checked', String(x.getAttribute('data-pj') === sel)); });
     e.onclick = function(ev){
       var b = ev.target.closest('button'); if(!b) return;
       if(b.hasAttribute('data-pj')){ sel = b.getAttribute('data-pj'); Array.prototype.forEach.call(e.querySelectorAll('[data-pj]'), function(x){ x.setAttribute('aria-checked', String(x === b)); }); return; }

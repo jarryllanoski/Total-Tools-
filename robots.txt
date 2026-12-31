@@ -1,2 +1,6 @@
 User-agent: *
+Allow: /tienda.html
+Allow: /cliente/tienda
+Allow: /panel/pantalla/tema.css
+Allow: /marca/
 Disallow: /

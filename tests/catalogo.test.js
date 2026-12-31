@@ -119,6 +119,9 @@ module.exports = async ({bloque, ok}) => {
     ok(r.n === 1 && r.hechos.THTJ214042.t === 'https://firebasestorage.googleapis.com/catalogo/img/THTJ214042-t.png' && r.hechos.THTJ214042.o === 'safari', 'busca el código en el buscador de Safari, salta el repuesto y guarda la foto del producto correcto');
     ok(guardados.map((x) => x[0]).join() === 'catalogo/img/THTJ214042-t.png,catalogo/img/THTJ214042-m.png', 'dos tamaños por producto');
     ok(pedidos.every((x) => F.hostPermitido(x)) && /Endpoints\/search\.php\?s=THTJ214042$/.test(pedidos[0]), 'todo lo que pidió fue a Safari, empezando por su buscador');
+    const g2 = [];
+    const liv = await F.procesar({codigos: ['THTJ214042'], mapa: {}, fetch: f1, ahora, achicar: async (b, t) => Buffer.alloc(t === 't' ? 3 : 5), guardar: async (ruta, buf, tipo) => { g2.push([ruta, tipo, buf.length]); return 'https://firebasestorage.googleapis.com/' + ruta; }});
+    ok(liv.hechos.THTJ214042.z === 1 && g2.map((x) => x.join(':')).join() === 'catalogo/img/THTJ214042-t.webp:image/webp:3,catalogo/img/THTJ214042-m.webp:image/webp:5', 'las fotos nuevas de Safari ya entran livianas (webp, 400 y 1000 px)');
     const nada = await F.procesar({codigos: ['PBCA12001'], mapa: {}, ahora, fetch: safari({busca: []}), guardar: async () => 'x'});
     ok(nada.hechos.PBCA12001.x === ahora && !nada.hechos.PBCA12001.t, 'si Safari no lo tiene, lo anota y no pone ninguna foto (ni el logo)');
     const otro = await F.procesar({codigos: ['TABLI20323'], mapa: {}, ahora, fetch: safari({busca: ['https://safari.com.pe/producto/motor/'], paginas: {'/producto/motor/': pagina('TABLI203235-SP-4')}}), guardar: async () => 'x'});
@@ -137,11 +140,11 @@ module.exports = async ({bloque, ok}) => {
   {
     const src = E.leer('functions/index.js');
     const i = src.indexOf('exports.catalogoFotos');
-    const tramo = src.slice(i, i + 2200);
+    const tramo = src.slice(i, src.indexOf("const _CACHE_FOTO", i));
     ok(i > 0 && /if \(!\(await _adminDe\(req, res\)\)\) return;/.test(tramo) && /req\.method !== "POST"/.test(tramo), 'pide sesión de administrador y solo POST');
     ok(/maxInstances: 2/.test(tramo) && /slice\(0, 200\)/.test(tramo), 'pocas instancias y listas acotadas');
     ok(/esAdminDe\(tok, ADMINS\)/.test(src.slice(src.indexOf('async function _adminDe'), src.indexOf('async function _adminDe') + 600)), 'la sesión se verifica con la lista de administradores');
-    ok(/cacheControl: "public, max-age=31536000"/.test(tramo) && /"\?alt=media&v=" \+\s*Date\.now\(\)\.toString\(36\)/.test(tramo), 'las fotos quedan en caché un año, con versión para que una foto nueva reemplace a la vieja');
+    ok(/cacheControl: _CACHE_FOTO/.test(tramo) && /const _CACHE_FOTO = "public, max-age=31536000, immutable";/.test(E.leer('functions/index.js')) && /"\?alt=media&v=" \+\s*Date\.now\(\)\.toString\(36\)/.test(tramo), 'las fotos quedan en caché un año, con versión para que una foto nueva reemplace a la vieja');
     ok(/if \(req\.body && req\.body\.borrar === true\)/.test(tramo) && /catalogoFotos\.FOTO_SAFARI\.test\(f\.name\)/.test(tramo) && /set\(\{m: \{\}, ts: Date\.now\(\)\}\)/.test(tramo), 'borrar: solo administradores, solo fotos de Safari, y deja la lista en cero');
     const k = src.indexOf('exports.catalogoPublico');
     const pub = src.slice(k, k + 1700);

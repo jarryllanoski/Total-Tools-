@@ -163,6 +163,50 @@ function pendientes(codigos, mapa, ahoraMs) {
   return out.slice(0, MAX_POR_LLAMADA);
 }
 
+const TAM = {t: 400, m: 1000};
+const CALIDAD = {t: 72, m: 78};
+const MAX_OPTIMIZAR = 24;
+const RUTA_FOTO = new RegExp("^catalogo/img/[A-Z0-9][A-Z0-9._-]{1,39}" +
+    "-[tm](-[a-z0-9]{1,12})?\\.(jpg|png|webp)$");
+
+async function achicar(buf, tipo) {
+  const sharp = require("sharp");
+  return sharp(buf, {failOn: "none"}).rotate()
+      .resize({width: TAM[tipo], height: TAM[tipo], fit: "inside",
+        withoutEnlargement: true})
+      .webp({quality: CALIDAD[tipo], effort: 4}).toBuffer();
+}
+
+function porOptimizar(mapa, max) {
+  return Object.keys(mapa || {}).filter((c) => {
+    const e = mapa[c];
+    return codigo(c) === c && e && e.t && e.m && !e.z;
+  }).sort().slice(0, max || MAX_OPTIMIZAR);
+}
+
+function rutaDe(url) {
+  const m = /\/o\/([^?]+)/.exec(String(url || ""));
+  if (!m) return "";
+  let r = "";
+  try {
+    r = decodeURIComponent(m[1]);
+  } catch (e) {
+    return "";
+  }
+  return RUTA_FOTO.test(r) ? r : "";
+}
+
+async function liviana(buf, tipo, achicarFn) {
+  const fn = achicarFn || achicar;
+  try {
+    const out = await fn(buf, tipo);
+    if (out && out.length && out.length < buf.length) {
+      return {buf: out, tipo: "image/webp", ext: "webp"};
+    }
+  } catch (e) {}
+  return null;
+}
+
 async function procesar(opts) {
   const ahora = opts.ahora || Date.now();
   const lista = pendientes(opts.codigos, opts.mapa, ahora);
@@ -175,14 +219,23 @@ async function procesar(opts) {
         res[c] = {x: ahora};
         continue;
       }
-      const chica = await descargar(enc.t, opts.fetch);
-      const grande = enc.m === enc.t ? chica :
+      let chica = await descargar(enc.t, opts.fetch);
+      let grande = enc.m === enc.t ? chica :
         await descargar(enc.m, opts.fetch);
+      let z = 0;
+      if (opts.achicar) {
+        const lc = await liviana(chica.buf, "t", opts.achicar);
+        const lg = await liviana(grande.buf, "m", opts.achicar);
+        if (lc) chica = lc;
+        if (lg) grande = lg;
+        z = 1;
+      }
       const t = await opts.guardar("catalogo/img/" + c + "-t." + chica.ext,
           chica.buf, chica.tipo);
       const m = await opts.guardar("catalogo/img/" + c + "-m." + grande.ext,
           grande.buf, grande.tipo);
       res[c] = {t: t, m: m, ts: ahora, o: "safari"};
+      if (z) res[c].z = 1;
     } catch (e) {
       res[c] = {x: ahora, e: String((e && e.message) || "error").slice(0, 20)};
     }
@@ -196,4 +249,5 @@ const FOTO_SAFARI =
 
 module.exports = {codigo, clave, hostPermitido, contieneCodigo, candidatos,
   modeloDe, galeria, buscar, descargar, pendientes, procesar, FOTO_SAFARI,
+  achicar, liviana, porOptimizar, rutaDe, TAM, MAX_OPTIMIZAR,
   MAX_POR_LLAMADA, REINTENTO_MS, BUSCADOR, pedir: _conTiempo};

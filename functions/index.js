@@ -2568,7 +2568,7 @@ async function _corsCatalogo() {
 exports.catalogoFotos = onRequest({
   region: "us-central1",
   timeoutSeconds: 180,
-  memory: "256MiB",
+  memory: "512MiB",
   maxInstances: 2,
 }, async (req, res) => {
   setCORS(req, res);
@@ -2585,6 +2585,20 @@ exports.catalogoFotos = onRequest({
     await _corsCatalogo();
     if (req.body && req.body.cors === true) {
       res.status(200).json({ok: true});
+      return;
+    }
+    if (req.body && Array.isArray(req.body.cache)) {
+      const bucket = getStorage().bucket();
+      const rutas = req.body.cache.slice(0, 4).map((u) =>
+        catalogoFotos.rutaDe("/o/" + encodeURIComponent(String(u || ""))))
+          .filter(Boolean);
+      await Promise.all(rutas.map((r) => bucket.file(r)
+          .setMetadata({cacheControl: _CACHE_FOTO}).catch(() => null)));
+      res.status(200).json({ok: true, n: rutas.length});
+      return;
+    }
+    if (req.body && req.body.optimizar === true) {
+      res.status(200).json(await _optimizarFotos());
       return;
     }
     if (req.body && req.body.borrar === true) {
@@ -2611,9 +2625,10 @@ exports.catalogoFotos = onRequest({
       mapa: mapa,
       fetch: (u, o) => fetch(u, o),
       pausa: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+      achicar: catalogoFotos.achicar,
       guardar: async (ruta, buf, tipo) => {
         await bucket.file(ruta).save(buf, {resumable: false, metadata: {
-          contentType: tipo, cacheControl: "public, max-age=31536000"}});
+          contentType: tipo, cacheControl: _CACHE_FOTO}});
         return "https://firebasestorage.googleapis.com/v0/b/" + bucket.name +
           "/o/" + encodeURIComponent(ruta) + "?alt=media&v=" +
           Date.now().toString(36);
@@ -2628,6 +2643,55 @@ exports.catalogoFotos = onRequest({
     res.status(200).json({ok: false, motivo: "ERROR"});
   }
 });
+
+const _CACHE_FOTO = "public, max-age=31536000, immutable";
+
+async function _optimizarFotos() {
+  const fotosDoc = db.doc("panel/catalogoFotos");
+  const snap = await fotosDoc.get();
+  const mapa = (snap.exists && snap.data().m) || {};
+  const lista = catalogoFotos.porOptimizar(mapa);
+  const bucket = getStorage().bucket();
+  const hechos = {};
+  let antes = 0;
+  let despues = 0;
+  for (const c of lista) {
+    const e = mapa[c];
+    const nuevo = Object.assign({}, e, {z: 1, ts: Date.now()});
+    for (const tipo of ["t", "m"]) {
+      const ruta = catalogoFotos.rutaDe(e[tipo]);
+      if (!ruta) continue;
+      try {
+        const [buf] = await bucket.file(ruta).download();
+        const l = await catalogoFotos.liviana(buf, tipo);
+        if (!l) continue;
+        const destino = "catalogo/img/" + c + "-" + tipo + ".webp";
+        await bucket.file(destino).save(l.buf, {resumable: false,
+          metadata: {contentType: "image/webp", cacheControl: _CACHE_FOTO}});
+        if (ruta !== destino) {
+          await bucket.file(ruta).delete().catch(() => null);
+        }
+        nuevo[tipo] = "https://firebasestorage.googleapis.com/v0/b/" +
+          bucket.name + "/o/" + encodeURIComponent(destino) +
+          "?alt=media&v=" + Date.now().toString(36);
+        antes += buf.length;
+        despues += l.buf.length;
+      } catch (err) {}
+    }
+    hechos[c] = nuevo;
+  }
+  const cods = Object.keys(hechos);
+  if (cods.length) {
+    const args = [];
+    cods.forEach((c) => args.push(new FieldPath("m", c), hechos[c]));
+    args.push("ts", Date.now());
+    await fotosDoc.update(...args);
+  }
+  const quedan = catalogoFotos.porOptimizar(Object.assign({}, mapa, hechos),
+      100000).length;
+  return {ok: true, hechos: hechos, n: cods.length, quedan: quedan,
+    antes: antes, despues: despues};
+}
 
 async function _fichasMarcar(cambios) {
   const d = db.doc("panel/catalogoFichas");

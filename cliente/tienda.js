@@ -174,9 +174,9 @@
   var SVG_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
   var SVG_COMPARTIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5"/></svg>';
 
-  function celda(p){
+  function celda(p, i){
     var cl = p.x ? String(p.x).split('|')[0] : '';
-    var img = p.t ? '<img class="td-img" src="' + escU(p.t) + '" alt="" loading="lazy" decoding="async">' : '<span class="td-sinfoto td-mono">' + esc(p.c) + '</span>';
+    var img = p.t ? '<img class="td-img" src="' + escU(p.t) + '" alt="" ' + (i < 6 && !_v.prod ? 'fetchpriority="' + (i < 2 ? 'high' : 'auto') + '"' : 'loading="lazy"') + ' decoding="async" width="400" height="400">' : '<span class="td-sinfoto td-mono">' + esc(p.c) + '</span>';
     return '<a class="td-celda' + (p.s === 0 ? ' agot' : '') + '" href="?c=' + encodeURIComponent(_v.slug) + '&p=' + encodeURIComponent(p.c) + '" data-p="' + esc(p.c) + '" aria-label="' + esc(p.n + (p.p ? ', ' + soles(p.p) : '') + (p.s === 0 ? ', consultar disponibilidad' : '')) + '">' +
       '<span class="td-halo" aria-hidden="true"></span>' + img + (cl ? '<span class="td-clave td-mono" aria-hidden="true">' + esc(cl) + '</span>' : '') +
       (p.s === 0 ? '<span class="td-agot" aria-hidden="true"></span>' : '') +
@@ -194,8 +194,17 @@
     var lista = _v.q ? buscar(_c.p, _v.q, 200) : deCategoria(_c.p, _v.cat);
     if(!lista.length){ m.innerHTML = '<div class="td-vacio">' + (_v.q ? 'No encontramos «' + esc(_v.q) + '». Prueba con otra palabra o escríbenos.' : 'Pronto habrá productos aquí.') + '</div>'; return; }
     var vis = lista.slice(0, _v.pag * POR_PAG);
-    m.innerHTML = '<div class="td-grilla">' + vis.map(celda).join('') + '</div>' + (lista.length > vis.length ? '<button type="button" class="td-mas" data-mas>Ver más</button>' : '');
+    m.innerHTML = invitacionHtml() + '<div class="td-grilla">' + vis.map(celda).join('') + '</div>' + (lista.length > vis.length ? '<button type="button" class="td-mas" data-mas>Ver más</button>' : '');
     _observarMas();
+  }
+
+  function invitacionHtml(){
+    if(_v.q || _v.cat || _ls('td_modo') === 'tienda' || _ls('td_inv') === 'no' || !puedeInvitar()) return '';
+    return '<div class="td-inv" role="region" aria-label="Tienda 3D"><button type="button" class="td-inv-b" data-entrar3d><b>Recorre la tienda en 3D</b><span>Camina por los pasillos y mira los productos en su estante</span></button><button type="button" class="td-ico td-inv-x" data-inv-no aria-label="Ocultar invitación" title="Ocultar">' + SVG_X.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button></div>';
+  }
+  function puedeInvitar(){
+    var n = global.navigator || {};
+    return !((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || (n.connection && n.connection.saveData) || _ls('td_3d') === 'no');
   }
 
   var _obs = null;
@@ -219,6 +228,18 @@
       global.document.head.appendChild(s);
     });
   }
+  var EXTRA = 'cliente/tienda-extra.css?v=1';
+  var _cargaEx = null;
+  function cargarEstilos(){
+    if(_cargaEx) return _cargaEx;
+    _cargaEx = new Promise(function(ok){
+      var l = global.document.createElement('link');
+      l.rel = 'stylesheet'; l.href = EXTRA;
+      l.onload = function(){ ok(); }; l.onerror = function(){ _cargaEx = null; ok(); };
+      global.document.head.appendChild(l);
+    });
+    return _cargaEx;
+  }
   function puede3d(){
     var n = global.navigator || {};
     if((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || _ls('td_3d') === 'no') return false;
@@ -227,7 +248,7 @@
   function cargarRecorrido(){
     if(global.Recorrido) return Promise.resolve(global.Recorrido);
     if(_cargaRec) return _cargaRec;
-    var p = puede3d() ? _script(PLANO).then(function(){ return _script(TIENDA3D); }).then(function(){ return global.Recorrido.preparar(); }).catch(function(){ global.Recorrido = null; return _script(RECORRIDO); }) : _script(RECORRIDO);
+    var p = cargarEstilos().then(function(){ return puede3d() ? _script(PLANO).then(function(){ return _script(TIENDA3D); }).then(function(){ return global.Recorrido.preparar(); }).catch(function(){ global.Recorrido = null; return _script(RECORRIDO); }) : _script(RECORRIDO); });
     _cargaRec = p.then(function(){ if(!global.Recorrido) throw new Error('recorrido'); return global.Recorrido; });
     _cargaRec.catch(function(){ _cargaRec = null; });
     return _cargaRec;
@@ -237,13 +258,13 @@
   function cargarAsesor(){
     if(global.Asesor) return Promise.resolve(global.Asesor);
     if(_cargaAs) return _cargaAs;
-    _cargaAs = new Promise(function(ok, mal){
+    _cargaAs = cargarEstilos().then(function(){ return new Promise(function(ok, mal){
       var s = global.document.createElement('script');
       s.src = ASESOR; s.async = true;
       s.onload = function(){ global.Asesor ? ok(global.Asesor) : mal(new Error('asesor')); };
       s.onerror = function(){ _cargaAs = null; mal(new Error('asesor')); };
       global.document.head.appendChild(s);
-    });
+    }); });
     return _cargaAs;
   }
   function abrirAsesor(prod){
@@ -253,7 +274,7 @@
   function entrarTienda(){ cargarRecorrido().then(function(R){ R.entrada(); }, function(){ toast('No se pudo abrir la tienda. Revisa tu conexión.'); }); }
   function debeEntrar(ruta){
     if(ruta.p || !_c || !_c.p.length) return false;
-    if(_ls('td_modo') === 'catalogo') return false;
+    if(_ls('td_modo') !== 'tienda') return false;
     var n = global.navigator || {};
     if((n.deviceMemory && n.deviceMemory <= 2) || (n.connection && n.connection.saveData)) return false;
     return true;
@@ -369,7 +390,8 @@
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
     if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
-    if(b.id === 'tdEntrarBtn') return entrarTienda();
+    if(b.id === 'tdEntrarBtn' || b.hasAttribute('data-entrar3d')) return entrarTienda();
+    if(b.hasAttribute('data-inv-no')){ _ls('td_inv', 'no'); var iv = b.closest('.td-inv'); if(iv) iv.remove(); return; }
     if(b.id === 'tdAsesorBtn') return abrirAsesor(null);
     if(b.id === 'tdBuscarBtn'){ var bx = $('tdBusca'); bx.hidden = !bx.hidden; if(!bx.hidden) $('tdQ').focus(); return; }
   }

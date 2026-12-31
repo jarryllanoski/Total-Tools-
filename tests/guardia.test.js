@@ -62,10 +62,10 @@ module.exports = async ({bloque, ok}) => {
     const nube = E.leerReal('panel/datos/nube.js');
     ok(/if\(!c \|\| \['normal', 'ataque', 'apagado'\]\.indexOf\(c\.modo\) < 0\) throw new Error\('modo'\);/.test(nube), 'el panel solo guarda modos válidos');
     ok(/Shalom\.modulo\('seguridad'\)\.then\(function\(\)\{Seguridad\.abrir\(\)\}/.test(E.leerReal('index.html')), 'botón 🛡 en Configuración');
-    ok(E.leer('robots.txt').trim() === 'User-agent: *\nDisallow: /', 'robots.txt: ningún buscador indexa nada');
+    ok(E.leer('robots.txt').trim() === 'User-agent: *\nAllow: /tienda.html\nAllow: /cliente/tienda\nAllow: /panel/pantalla/tema.css\nAllow: /marca/\nDisallow: /', 'robots.txt: los buscadores solo ven la tienda pública (y lo que necesita para dibujarse)');
     const fb = JSON.parse(E.leer('firebase.json'));
-    const glob = fb.hosting.headers.find((g) => g.source === '**').headers;
-    ok(glob.some((x) => x.key === 'X-Robots-Tag' && /noindex/.test(x.value)), 'cabecera X-Robots-Tag: noindex en todo');
+    const nox = (src) => (fb.hosting.headers.find((g) => g.source === src) || {headers: []}).headers.some((x) => x.key === 'X-Robots-Tag' && /noindex/.test(x.value));
+    ok(nox('**/!(tienda.html)') && nox('/') && !fb.hosting.headers.find((g) => g.source === '**').headers.some((x) => x.key === 'X-Robots-Tag'), 'cabecera X-Robots-Tag: noindex en todo salvo la tienda (la raíz también)');
     ok(fb.hosting.headers.some((g) => g.source === '/seguimiento.html' && g.headers.some((x) => x.key === 'Referrer-Policy' && x.value === 'no-referrer')) &&
        /<meta name="referrer" content="no-referrer">/.test(E.leerReal('seguimiento.html')), 'el link con token del seguimiento nunca se filtra a otros sitios');
     const comun = E.leerReal('cliente/comun.js');

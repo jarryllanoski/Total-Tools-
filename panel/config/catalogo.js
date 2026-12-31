@@ -426,6 +426,33 @@
     pintar();
   }
 
+  function porOptimizar(fotos){ return Object.keys(fotos || {}).filter(function(c){ var e = fotos[c]; return e && e.t && e.m && !e.z; }).length; }
+  async function optimizarFotos(){
+    if(_v.trayendo) return;
+    var total = porOptimizar(_v.fotos);
+    if(!total){ _toast('Todas las fotos ya están livianas'); return; }
+    _v.trayendo = true; _v.parar = false;
+    var hechas = 0, antes = 0, despues = 0, vueltas = 0;
+    try{
+      while(!_v.parar && vueltas++ < 400){
+        var h = await _N().autorizar(); h['Content-Type'] = 'application/json';
+        var r = await global.fetch(FN_FOTOS, {method: 'POST', headers: h, body: JSON.stringify({optimizar: true})});
+        var j = await r.json().catch(function(){ return {}; });
+        if(!r.ok || !j.ok) throw new Error(j.motivo || ('error ' + r.status));
+        Object.keys(j.hechos || {}).forEach(function(c){ _v.fotos[c] = j.hechos[c]; });
+        hechas += j.n || 0; antes += j.antes || 0; despues += j.despues || 0;
+        _v.progreso = hechas + ' de ' + total + ' fotos livianas · ' + Math.round((antes - despues) / 1048576) + ' MB menos';
+        if(_v.tab === 'fotos') pintar();
+        if(!j.n || !j.quedan) break;
+      }
+      _toast('⚡ Fotos livianas: ' + hechas + ' · ' + Math.round((antes - despues) / 1048576) + ' MB menos. Publica el catálogo para que tus clientes las vean.');
+    }catch(e){
+      _toast('⚠️ Se detuvo: ' + ((e && e.message) || 'sin conexión') + '. Puedes continuar luego.');
+    }
+    _v.trayendo = false;
+    pintar();
+  }
+
   function _achicar(file, lado){
     return new Promise(function(ok, mal){
       var img = new global.Image();
@@ -451,6 +478,10 @@
     return _storageBase() + '/' + enc + '?alt=media';
   }
 
+  function _cachear(rutas){
+    _N().autorizar().then(function(h){ h['Content-Type'] = 'application/json'; return global.fetch(FN_FOTOS, {method: 'POST', headers: h, body: JSON.stringify({cache: rutas})}); }).catch(function(){});
+  }
+
   async function subirFoto(i, file){
     var it = _v.items[i];
     if(!it || !file) return;
@@ -461,6 +492,7 @@
       var chica = await _achicar(file, 480), grande = await _achicar(file, 1100);
       it.ft = await _subirArchivo('catalogo/img/' + it.c + '-t-' + v + '.webp', chica, 'image/webp');
       it.fm = await _subirArchivo('catalogo/img/' + it.c + '-m-' + v + '.webp', grande, 'image/webp');
+      _cachear(['catalogo/img/' + it.c + '-t-' + v + '.webp', 'catalogo/img/' + it.c + '-m-' + v + '.webp']);
       _marcar();
       _toast('✅ Foto lista');
       pintar();
@@ -560,6 +592,7 @@
     var sin = _v.items.filter(function(it){ return !fotoDe(it, _v.fotos); });
     return '<div class="ct-card-i"><b>' + con + ' de ' + _v.items.length + ' productos con foto</b><span class="ct-barra"><i style="width:' + pct + '%"></i></span><small>' + faltan + ' por buscar en safari.com.pe</small></div>' +
       (_v.trayendo ? '<div class="ct-aviso info" role="status" aria-live="polite">⏳ ' + _esc(_v.progreso || 'Buscando…') + '</div><button type="button" class="ct-b" data-parar>Detener</button>' :
+        (porOptimizar(_v.fotos) ? '<div class="ct-aviso info ct-pend">⚡ ' + porOptimizar(_v.fotos) + ' fotos se pueden aligerar para que la tienda cargue rápido en celular<button type="button" class="ct-b" data-optimizar>⚡ Optimizar fotos</button></div>' : '') +
         '<button type="button" class="ct-b pri" data-fi="completar">✨ Completar catálogo (fotos y fichas)</button><button type="button" class="ct-b" data-traer' + (faltan ? '' : ' disabled') + '>🖼️ Traer solo fotos</button><div class="ct-acc"><button type="button" class="ct-b" data-traer20' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-borrarfotos>🗑️ Borrar fotos de Safari</button></div>') +
       '<div class="ct-nota">Cada foto se busca <b>una sola vez</b> por código y queda guardada en tu Firebase. Si un código no aparece, se vuelve a intentar en 30 días. Puedes cambiar cualquier foto por la tuya. Usa fotos que tengas permiso de usar.</div>' +
       (sin.length ? '<div class="ct-sec">Sin foto (' + sin.length + ')</div><div class="ct-grilla">' + sin.slice(0, 60).map(function(it){ var i = _v.items.indexOf(it); return '<button type="button" class="ct-card" data-editar="' + i + '" aria-label="Poner foto a ' + _esc(it.c) + '">' + _foto(it, 'ct-img') + '<span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span></button>'; }).join('') + '</div>' : '');
@@ -617,6 +650,7 @@
       if(b.hasAttribute('data-borrarfotos')) return borrarFotos();
       if(b.hasAttribute('data-parar')){ _v.parar = true; return; }
       if(b.hasAttribute('data-publicar')) return publicar();
+      if(b.hasAttribute('data-optimizar')) return optimizarFotos();
       if(b.hasAttribute('data-copiar')) return _copiar(b.getAttribute('data-copiar'));
     });
     h.addEventListener('input', function(e){
@@ -690,5 +724,5 @@
   function cerrar(){ clearInterval(_tChats); var h = _el('ctHoja'); if(h) h.classList.remove('on'); if(_v.sucio) guardar().catch(function(){}); }
 
   global.Catalogo = {cargarJuegos: cargarJuegos, guardarJuegos: guardarJuegos, abrir: abrir, abrirChat: abrirChat, chatsLista: chatsLista, chatResponder: chatResponder, cerrar: cerrar, leerExcel: leerExcel, categoria: categoria, idCat: idCat, fusionar: fusionar, aTexto: aTexto, deTexto: deTexto, publicable: publicable, filtrar: filtrar,
-    sinPublicar: sinPublicar, slugValido: slugValido, telefono: telefono, precio: precio, stock: stock, fotoDe: fotoDe, linkTienda: linkTienda, propiasDe: propiasDe, CATS: CATS, cargar: cargar, guardar: guardar, publicar: publicar, pintar: pintar, pintarEditor: pintarEditor, traerFotos: traerFotos, borrarFotos: borrarFotos, _v: _v};
+    sinPublicar: sinPublicar, porOptimizar: porOptimizar, optimizarFotos: optimizarFotos, slugValido: slugValido, telefono: telefono, precio: precio, stock: stock, fotoDe: fotoDe, linkTienda: linkTienda, propiasDe: propiasDe, CATS: CATS, cargar: cargar, guardar: guardar, publicar: publicar, pintar: pintar, pintarEditor: pintarEditor, traerFotos: traerFotos, borrarFotos: borrarFotos, _v: _v};
 })(window);

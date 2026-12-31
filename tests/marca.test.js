@@ -54,5 +54,7 @@ module.exports = async ({bloque, ok}) => {
   {
     ['index.html', 'formulario.html', 'seguimiento.html'].forEach((f) =>
       ok(/<meta name="robots" content="noindex, nofollow">/.test(E.leerCrudo(f)), f + ': noindex (los links llevan codigos de clientes)'));
+    const t = E.leerCrudo('tienda.html');
+    ok(/<meta name="robots" content="index, follow, max-image-preview:large">/.test(t) && /<link rel="canonical" href="https:\/\/total-tools-24ce8\.web\.app\/tienda\.html\?c=total">/.test(t), 'la tienda pública sí aparece en Google, con una sola dirección');
   }
 };
