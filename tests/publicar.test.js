@@ -27,7 +27,7 @@ module.exports = async ({bloque, ok}) => {
     ok(!/credentials_json|secrets\./.test(fw), '⚠️ ninguna clave guardada en GitHub: no hay nada que robar');
     ok(i('node tests/correr.js') > 0 && i('node tests/correr.js') < i('google-github-actions/auth'),
        'las pruebas corren antes de pedir permisos: si fallan, no se toca Google');
-    ok(i('--only hosting') < i('--only functions'), 'primero la web, despues el servidor');
+    ok(i('--only functions') < i('--only hosting'), 'primero el servidor y despues la web (la web puede usar funciones nuevas, como el servicio de fotos)');
     ok(/firebase-tools@\d+\.\d+\.\d+/.test(fw), 'Firebase CLI con version fija');
     ok(!/--force/.test(fw), '⚠️ sin --force: nunca borra funciones ni cambia nada sin preguntar');
     ok((fw.match(/--project total-tools-24ce8 --non-interactive/g) || []).length === 4, 'proyecto explicito y sin preguntas');

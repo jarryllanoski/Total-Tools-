@@ -183,7 +183,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/const e = Object\.assign\(\{f: ahora, ed: 1\},\s*catalogoFichas\.resumen\(ficha\)\);/.test(tramo), 'al guardar a mano también recalcula datos clave y avisos');
     const rc = tramo.slice(tramo.indexOf('if (b.recalcular === true)'), tramo.indexOf('if (b.borrar === true)'));
     ok(/if \(!mapa\[c\] \|\| !mapa\[c\]\.f\) return;/.test(rc) && /catalogoFichas\.limpiar\(JSON\.parse\(/.test(rc) && /if \(!e\.rv\) delete e\.rv;/.test(rc) && /_fichasMarcar\(parte\)/.test(rc) && !/fetch|procesar|bajarPdf/.test(rc), 'recalcular usa las fichas guardadas (no vuelve a Safari) y solo las que tienen ficha');
-    const ce = src.slice(src.indexOf('function _conEstrellas'), src.indexOf('exports.catalogoPublico'));
+    const ce = src.slice(src.indexOf('function _conEstrellas'), src.indexOf('const _imgLimite'));
     ok(/if \(ops && ops\.total > 0 && ops\.promedio > 0\) \{\s*j\.op = \{pr: ops\.promedio, n: ops\.total\};/.test(ce) && !/lista|nombre|texto/.test(ce), 'el catálogo público lleva solo el promedio y el total de opiniones reales (sin nombres ni textos)');
     ok(/cuerpo: _conEstrellas\(buf\.toString\("utf8"\),\s*await _opinionesPublicas\(\)\.catch\(\(\) => null\),\s*await _fotosMapa\(\)\)/.test(src) && /if \(_fotosMemo\.m && ahora - _fotosMemo\.t < 60000\) return _fotosMemo\.m;/.test(src), 'estrellas y fotos al día se suman al catálogo una vez por minuto (sin leer por cada visita)');
   }

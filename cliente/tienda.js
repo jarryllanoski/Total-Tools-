@@ -80,6 +80,31 @@
     return {total: Math.round(t * 100) / 100, sinPrecio: sinPrecio, unidades: unidades};
   }
 
+  var IMG = 'https://total-tools-24ce8.web.app/img/', ANCHOS = [256, 384, 512, 640];
+  function foto(u, ancho, fmt){
+    if(String(u || '').indexOf('https://firebasestorage.googleapis.com/v0/b/') !== 0) return '';
+    var m = /\/o\/catalogo%2Fimg%2F([A-Z0-9][A-Za-z0-9._-]{1,60})(?:\?[^#]*?[?&]v=([a-z0-9]{1,12}))?/.exec(String(u || '')) || /\/o\/catalogo%2Fimg%2F([A-Z0-9][A-Za-z0-9._-]{1,60})\?alt=media&v=([a-z0-9]{1,12})/.exec(String(u || ''));
+    if(!m || !/^[A-Z0-9][A-Z0-9._-]{1,39}-[tm](-[a-z0-9]{1,12})?\.(jpg|png|webp)$/.test(m[1])) return '';
+    return IMG + ancho + '/' + (fmt || 'webp') + '/' + m[1] + (m[2] ? '?v=' + m[2] : '');
+  }
+  function fuente(p){ return (p && (p.m || p.t)) || ''; }
+  function imgHtml(p, cls, tam, extra){
+    var u = fuente(p), orig = escU(p.t || p.m);
+    if(!orig) return '';
+    var ws = function(fmt){ return ANCHOS.map(function(w){ return foto(u, w, fmt) + ' ' + w + 'w'; }).join(', '); };
+    if(!foto(u, 384)) return '<img class="' + cls + '" src="' + orig + '" alt="" ' + (extra || '') + '>';
+    return '<picture class="td-pic"><source type="image/avif" srcset="' + esc(ws('avif')) + '" sizes="' + tam + '"><img class="' + cls + '" src="' + esc(foto(u, 384)) + '" srcset="' + esc(ws('webp')) + '" sizes="' + tam + '" data-orig="' + orig + '" alt="" ' + (extra || '') + '></picture>';
+  }
+  if(global.document && global.document.addEventListener) global.document.addEventListener('error', function(e){
+    var i = e.target;
+    if(!i || i.tagName !== 'IMG' || !i.getAttribute('data-orig') || i.getAttribute('data-respaldo')) return;
+    i.setAttribute('data-respaldo', '1');
+    var pic = i.parentNode;
+    if(pic && pic.tagName === 'PICTURE') Array.prototype.slice.call(pic.querySelectorAll('source')).forEach(function(x){ x.remove(); });
+    i.removeAttribute('srcset');
+    i.src = i.getAttribute('data-orig');
+  }, true);
+
   var _fichas = {};
   function urlFicha(p){
     var c = String(p && p.c || ''), v = String(p && p.f || '');
@@ -463,7 +488,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, foto: foto, imgHtml: imgHtml, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

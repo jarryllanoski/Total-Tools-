@@ -41,6 +41,7 @@ const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
 const catalogoFichas = require("./catalogoFichas");
 const comprimir = require("./comprimir");
+const imagenes = require("./imagenes");
 const tiendaChat = require("./tiendaChat");
 const tiendaSala = require("./tiendaSala");
 const tiendaRuleta = require("./tiendaRuleta");
@@ -2896,6 +2897,49 @@ function _conEstrellas(cuerpo, ops, mapa) {
     return cuerpo;
   }
 }
+
+const _imgLimite = imagenes.limitador(240, 60000);
+
+exports.imagen = onRequest({
+  region: "us-central1",
+  memory: "512MiB",
+  timeoutSeconds: 30,
+  maxInstances: 5,
+  concurrency: 8,
+}, async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("X-Content-Type-Options", "nosniff");
+  const corto = () =>
+    res.set("Cache-Control", "public, max-age=60, s-maxage=60");
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    corto();
+    res.status(405).send("");
+    return;
+  }
+  const r = imagenes.leerRuta(req.path);
+  if (!r) {
+    corto();
+    res.status(404).send("");
+    return;
+  }
+  if (!_imgLimite(_texto(req.ip) || "x")) {
+    res.set("Cache-Control", "no-store");
+    res.status(429).send("");
+    return;
+  }
+  try {
+    const [buf] = await getStorage().bucket()
+        .file("catalogo/img/" + r.archivo).download();
+    const out = await imagenes.armar(buf, r.ancho, r.formato);
+    res.set("Content-Type", imagenes.TIPOS[r.formato]);
+    res.set("Cache-Control",
+        "public, max-age=31536000, s-maxage=31536000, immutable");
+    res.status(200).send(out);
+  } catch (e) {
+    corto();
+    res.status(404).send("");
+  }
+});
 
 exports.catalogoPublico = onRequest({
   region: "us-central1",

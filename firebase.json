@@ -136,6 +136,15 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/img/**",
+        "function": {
+          "functionId": "imagen",
+          "region": "us-central1"
+        }
+      }
     ]
   },
   "storage": {
