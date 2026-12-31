@@ -298,6 +298,16 @@
     return ok;
   }
 
+  function cobrar(){
+    var Td = global.Tienda, d = Td.datos();
+    if(!global.Mundo3d || !global.Mundo3d.cobrar || !d){ if(Td.abrirCarrito) Td.abrirCarrito(); return; }
+    var car = Td.carrito(), tot = Td.totalCarrito(car, d.p);
+    global.Mundo3d.cobrar({$: $, esc: esc, reducido: _reducido(), alFin: function(){ if(Td.abrirCarrito) Td.abrirCarrito(); },
+      total: 'S/ ' + Number(tot.total || 0).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (tot.sinPrecio ? ' + ' + tot.sinPrecio + ' por consultar' : ''),
+      items: car.map(function(x){ var p = Td.porCodigo(d.p, x.c) || {n: x.c}; return {c: x.c, n: p.n, k: x.n}; }),
+      luz: function(){ var l = _r && _r.luzCaja; if(!l) return; l.visible = true; _quieto = 0; setTimeout(function(){ l.visible = false; _quieto = 0; }, 160); }});
+  }
+
   function informes3d(i){
     var g = new T.Group();
     var mesa = caja(1.2, 0.9, 0.6, mat('g10')); mesa.position.set(0.6, 0.45, 0.3); g.add(mesa);
@@ -382,10 +392,9 @@
 
   function caja3d(c){
     var grupo = new T.Group();
-    var cuerpo = caja(c.largo, 0.95, 0.8, mat('g10')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
-    var tapa = caja(c.largo + 0.1, 0.05, 0.9, mat('g12')); tapa.position.set(c.largo / 2, 0.97, 0.5); grupo.add(tapa);
-    var pantalla = caja(0.5, 0.35, 0.04, mat('g12')); pantalla.position.set(c.largo / 2, 1.25, 0.4); grupo.add(pantalla);
-    var cartel = etiqueta('CAJA', {fondo: token('g12'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(c.largo / 2, 1.9, 0.5); grupo.add(cartel);
+    var cuerpo = caja(c.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
+    var tapa = caja(c.largo + 0.1, 0.05, 0.9, mat('arte-madera')); tapa.position.set(c.largo / 2, 0.97, 0.5); grupo.add(tapa);
+    var cartel = etiqueta('CAJA', {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(c.largo / 2, 1.9, 0.5); grupo.add(cartel);
     grupo.position.set(c.x, 0, c.y);
     cuerpo.userData = {caja: true}; tapa.userData = {caja: true};
     grupo.userData = {mats: []};
@@ -748,7 +757,7 @@
       if(typeof u.accion === 'function'){ u.accion(); return; }
       if(u.p){ irAProducto(u.p.c); return; }
       if(o === _r.delfi || (o.parent && o.parent === _r.delfi)){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
-      if(u.caja){ var c = _r.mapa.caja; irA(c.x + 1, c.y + 1, function(){ if(global.Tienda.abrirCarrito) global.Tienda.abrirCarrito(); }); return; }
+      if(u.caja){ var c = _r.mapa.caja; irA(c.x + 1, c.y + 1, function(){ mirarHacia({x: c.x + 1, y: c.y - 1}); cobrar(); }); return; }
       if(u.informes){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
       if(u.kiosko){ if(global.Recorrido.abrirRuleta) global.Recorrido.abrirRuleta(); return; }
       if(u.piso){
@@ -936,10 +945,11 @@
     var pared = paredes(mapa, d.nombre);
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
-    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje};
+    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P};
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : mostrador3d(mapa.mostrador); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
-    var cj = caja3d(mapa.caja); escena.add(cj); cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
+    var cj = caja3d(mapa.caja); escena.add(cj);
+    var luzCaja = global.Mundo3d && global.Mundo3d.cajero ? global.Mundo3d.cajero(cj, mapa.caja, ayudas) : null; cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
     var pj = personaje(look);
     escena.add(pj);
     var inf = informes3d(mapa.informes); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
@@ -947,7 +957,7 @@
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      colgados: colg.cartas, delfiCasa: casa, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
       cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr, toby: inf.toby};
     _r.estado.r3 = _r;

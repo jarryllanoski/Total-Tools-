@@ -42,6 +42,7 @@ const catalogoFotos = require("./catalogoFotos");
 const catalogoFichas = require("./catalogoFichas");
 const comprimir = require("./comprimir");
 const imagenes = require("./imagenes");
+const tiendaPagos = require("./tiendaPagos");
 const tiendaChat = require("./tiendaChat");
 const tiendaSala = require("./tiendaSala");
 const tiendaRuleta = require("./tiendaRuleta");
@@ -2889,6 +2890,11 @@ function _conEstrellas(cuerpo, ops, mapa) {
   try {
     const j = JSON.parse(cuerpo);
     if (mapa) catalogoFotos.fotosAlDia(j, mapa);
+    if ("pg" in j) {
+      const pg = tiendaPagos.limpiar(j.pg);
+      if (pg) j.pg = pg;
+      else delete j.pg;
+    }
     if (ops && ops.total > 0 && ops.promedio > 0) {
       j.op = {pr: ops.promedio, n: ops.total};
     }

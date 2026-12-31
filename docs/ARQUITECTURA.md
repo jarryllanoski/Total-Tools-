@@ -532,6 +532,7 @@ Dos reglas que no se rompen:
 | `catalogoFichas.js` | Ficha técnica (solo texto) desde la página y el PDF de safari.com.pe (endpoint `catalogoFichas`), datos clave y avisos «Para revisar» |
 | `tiendaChat.js` | Chat del cliente con una persona del equipo (`formApi?action=tchat/tleer`) |
 | `tiendaSala.js` | Tienda en vivo: presencia y chat de sala en memoria (endpoint `tiendaSala`) |
+| `tiendaPagos.js` | Limpia los medios de pago de la caja (Yape, Plin, bancos, titular, contra entrega) antes de servir el catálogo |
 | `tiendaRuleta.js` | Ruleta del día: limpia la configuración, sortea y arma el código (`formApi?action=ruletacfg/ruleta`) |
 
 ### Datos que no son código

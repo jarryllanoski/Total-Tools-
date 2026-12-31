@@ -134,6 +134,16 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Caja y medios de pago (`cliente/tienda-3d-mundo.js` + `functions/tiendaPagos.js`)
+- Panel → Catálogo → Publicar → «Medios de pago en la caja»: Yape, Plin, hasta 2 bancos (cuenta y CCI de 20 dígitos), titular y contra entrega. Se publican en el catálogo como `pg`.
+- El panel, el servidor (`catalogoPublico`) y la tienda limpian igual: celular de 9 dígitos que empieza en 9, CCI de 20 dígitos, textos sin `< > " ' \``, máximo 3 bancos.
+- Carrito: «Cómo pagar» con botón Copiar por dato y el titular para comparar. Con Yape, Plin o banco: «Ya pagué: enviar comprobante» (WhatsApp con el pedido y aviso de captura) y «Concretar por WhatsApp». Sin ellos, «Pedir por WhatsApp».
+- 3D: cajero, computadora y escáner. Al tocar la caja se camina al mostrador, se escanea cada producto con luz y vibración corta (sin sonido) y aparece el total con «Ver cómo pagar».
+- `tienda-3d-mundo.js` guarda lo que no hace falta al arrancar el 3D (paredes, entrada, isla de Destacados, bienvenida, cajero y cobro).
+
+## Tienda guardada (`cliente/tienda-sw.js`)
+- Solo controla la tienda. Guarda fotos (hasta 400), archivos con versión, fichas y la página. El catálogo se pide fresco; si no hay señal en 3,5 s, muestra el guardado y avisa.
+
 ## Otros clientes en 3D (`cliente/tienda-3d-gente.js`)
 - Cerca se ven completos con apodo y carrito; lejos como silueta; muy lejos o
   más de 24, no se dibujan. No se ve la Delfi de los demás.

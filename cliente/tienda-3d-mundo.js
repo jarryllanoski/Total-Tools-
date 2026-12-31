@@ -139,5 +139,50 @@
     setTimeout(fuera, 9000);
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida};
+  function cajero(grupo, c, h){
+    var T = h.T;
+    var pj = h.personaje(h.P().lookDe('electricista'));
+    pj.position.set(c.largo / 2 - 0.1, 0, -0.25); grupo.add(pj);
+    var pc = h.fusionar([[0.55, 0.36, 0.04, c.largo / 2 + 0.95, 1.32, 0.3], [0.06, 0.28, 0.06, c.largo / 2 + 0.95, 1.06, 0.3], [0.4, 0.02, 0.16, c.largo / 2 + 0.95, 1.0, 0.55]], h.mat('g11'));
+    grupo.add(pc);
+    var brillo = new T.Mesh(new T.PlaneGeometry(0.5, 0.31), new T.MeshBasicMaterial({color: h.col('t3')}));
+    brillo.position.set(c.largo / 2 + 0.95, 1.32, 0.323); grupo.add(brillo);
+    var lector = h.fusionar([[0.3, 0.05, 0.22, c.largo / 2 - 0.85, 1.02, 0.6], [0.1, 0.16, 0.1, c.largo / 2 - 0.85, 1.12, 0.48]], h.mat('g9'));
+    grupo.add(lector);
+    var luz = new T.Mesh(new T.PlaneGeometry(0.26, 0.18), new T.MeshBasicMaterial({color: h.col('r9'), transparent: true, opacity: 0.85}));
+    luz.rotation.x = -Math.PI / 2; luz.position.set(c.largo / 2 - 0.85, 1.05, 0.6); luz.visible = false; grupo.add(luz);
+    return luz;
+  }
+
+  function cobrar(h){
+    var cont = h.$('rcTienda'); if(!cont) return;
+    var viejo = h.$('t3Caja'); if(viejo) viejo.remove();
+    var items = h.items || [];
+    cont.insertAdjacentHTML('beforeend', '<section class="t3-caja" id="t3Caja" aria-label="Caja"><div class="t3-caja-cab"><b>Caja</b><button type="button" class="td-ico" data-caja-x aria-label="Cerrar caja" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
+      '<p class="t3-caja-msg" role="status" aria-live="polite">' + (items.length ? '¡Hola! Paso tus productos por el escáner.' : 'Tu carrito está vacío. Agrega productos desde los estantes y vuelve aquí.') + '</p>' +
+      '<ol class="t3-caja-l" id="t3CajaL"></ol><div class="t3-caja-tot" id="t3CajaTot" hidden></div><button type="button" class="td-pildora" data-caja-pagar hidden>Ver cómo pagar</button></section>');
+    var e = h.$('t3Caja'), lista = h.$('t3CajaL'), i = 0, vivo = true;
+    var cerrar = function(){ vivo = false; if(e.parentNode) e.remove(); };
+    e.onclick = function(ev){ var b = ev.target.closest('button'); if(!b) return; if(b.hasAttribute('data-caja-x')) cerrar(); if(b.hasAttribute('data-caja-pagar')){ cerrar(); h.alFin(); } };
+    var fin = function(){
+      var t = h.$('t3CajaTot'), bp = e.querySelector('[data-caja-pagar]');
+      t.innerHTML = '<span>Total</span><b class="td-mono">' + h.esc(h.total) + '</b>'; t.hidden = false; bp.hidden = false;
+      e.querySelector('.t3-caja-msg').textContent = 'Listo, este es tu total.';
+      try{ bp.focus({preventScroll: true}); }catch(x){}
+    };
+    var paso = function(){
+      if(!vivo) return;
+      if(i >= items.length){ fin(); return; }
+      var x = items[i++];
+      lista.insertAdjacentHTML('beforeend', '<li><span>' + h.esc(x.n) + '</span><small class="td-mono">' + h.esc(x.c) + ' × ' + Number(x.k || 1) + '</small></li>');
+      lista.scrollTop = lista.scrollHeight;
+      h.luz();
+      try{ if(global.navigator.vibrate) global.navigator.vibrate(25); }catch(z){}
+      setTimeout(paso, h.reducido ? 0 : 420);
+    };
+    if(items.length) setTimeout(paso, h.reducido ? 0 : 500);
+    else { var x0 = e.querySelector('[data-caja-x]'); try{ x0.focus({preventScroll: true}); }catch(z){} }
+  }
+
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, cobrar: cobrar};
 })(window);

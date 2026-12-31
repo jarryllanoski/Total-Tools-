@@ -180,6 +180,39 @@
       '¿Me confirman disponibilidad y el envío?';
   }
 
+  function textoPago(t, n){ return String(t == null ? '' : t).replace(/[<>"'`\\\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+  function pagosLimpios(pg){
+    if(!pg || typeof pg !== 'object') return null;
+    var cel = function(v){ var d = String(v == null ? '' : v).replace(/\D/g, ''); return /^9\d{8}$/.test(d) ? d : ''; };
+    var o = {}, y = cel(pg.y), pl = cel(pg.pl);
+    if(y) o.y = y;
+    if(pl) o.pl = pl;
+    var b = (Array.isArray(pg.b) ? pg.b : []).slice(0, 3).map(function(x){
+      x = x || {};
+      var c = String(x.c == null ? '' : x.c).replace(/[^\d-]/g, '').slice(0, 24), i = String(x.i == null ? '' : x.i).replace(/\D/g, '');
+      return {n: textoPago(x.n, 20), c: c.replace(/\D/g, '').length >= 6 ? c : '', i: i.length === 20 ? i : ''};
+    }).filter(function(x){ return x.n && (x.c || x.i); });
+    if(b.length) o.b = b;
+    var ti = textoPago(pg.ti, 60);
+    if(ti) o.ti = ti;
+    if(pg.ce) o.ce = 1;
+    return (o.y || o.pl || o.b || o.ce) ? o : null;
+  }
+  function pagaAntes(pg){ return !!(pg && (pg.y || pg.pl || pg.b)); }
+  var SVG_COP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" style="fill:none;stroke:currentColor;stroke-width:2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" style="fill:none;stroke:currentColor;stroke-width:2"/></svg>';
+  function pagosHtml(pg){
+    if(!pg) return '';
+    var fila = function(n, v, etq, ver){ return '<div class="td-pago"><span><b>' + esc(n) + '</b><small class="td-mono">' + esc(ver || v) + '</small></span><button type="button" class="td-ico" data-copiar-pago="' + esc(v) + '" aria-label="Copiar ' + esc(etq) + '" title="Copiar">' + SVG_COP + '</button></div>'; };
+    var cel = function(d){ return d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6); };
+    var h = (pg.y ? fila('Yape', pg.y, 'número de Yape', cel(pg.y)) : '') + (pg.pl ? fila('Plin', pg.pl, 'número de Plin', cel(pg.pl)) : '') +
+      (pg.b || []).map(function(b){ return (b.c ? fila(b.n + ' · Cuenta', b.c, 'cuenta ' + b.n) : '') + (b.i ? fila(b.n + ' · CCI', b.i, 'CCI ' + b.n) : ''); }).join('') +
+      (pg.ce ? '<div class="td-pago"><span><b>Contra entrega</b><small>Pagas al recibir, según la zona</small></span></div>' : '');
+    return '<section class="td-pagos" aria-label="Cómo pagar"><b>Cómo pagar</b>' + (pg.ti ? '<div class="td-nota">Titular: <b>' + esc(pg.ti) + '</b>. Revisa que el nombre coincida antes de pagar.</div>' : '') + h + '</section>';
+  }
+  function mensajePague(carrito, productos, nombre, premio){
+    return mensajeWA(carrito, productos, nombre, premio).replace(/¿Me confirman disponibilidad y el envío\?$/, 'Ya hice el pago. Te envío la captura del comprobante en este chat.');
+  }
+
   function linkWA(tel, texto){ var d = String(tel || '').replace(/\D/g, ''); return 'https://wa.me/' + (d ? '51' + d : '') + '?text=' + encodeURIComponent(texto); }
   var FN_CATALOGO = 'https://us-central1-total-tools-24ce8.cloudfunctions.net/catalogoPublico?c=';
   function urlPublica(slug){ return FN_CATALOGO + encodeURIComponent(slugDe(slug)); }
@@ -425,7 +458,7 @@
     d.innerHTML = '<div class="td-carrito-c"><div class="td-carrito-cab"><b>Tu pedido</b><button type="button" class="td-ico" data-cerrar-carrito aria-label="Cerrar" title="Cerrar">' + SVG_X.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button></div>' +
       '<div class="td-carrito-l">' + (lineas || '<div class="td-vacio">Todavía no agregaste productos.</div>') + '</div>' +
       (_v.carrito.length ? '<div class="td-carrito-pie"><div class="td-total"><span>Total referencial</span><span class="td-mono">' + esc(soles(tot.total)) + '</span></div>' + (tot.sinPrecio ? '<div class="td-nota">' + tot.sinPrecio + ' producto(s) con precio por consultar.</div>' : '') +
-        '<button type="button" class="td-pildora" data-pedir>Pedir por WhatsApp</button><div class="td-nota">Te confirmamos stock y el costo de envío. Luego te enviamos tu link para registrar el pedido.</div></div>' : '') + '</div>';
+        (function(){ var pg = pagosLimpios(_c.pg); return pagosHtml(pg) + (pagaAntes(pg) ? '<button type="button" class="td-pildora" data-pague>Ya pagué: enviar comprobante</button><button type="button" class="td-pildora td-sec" data-pedir>Concretar por WhatsApp</button>' : '<button type="button" class="td-pildora" data-pedir>Pedir por WhatsApp</button>'); })() + '<div class="td-nota">Te confirmamos stock y el costo de envío. Luego te enviamos tu link para registrar el pedido.</div></div>' : '') + '</div>';
   }
   function abrirCarrito(){ var d = $('tdCarrito'); if(!d) return; pintarCarrito(); d.hidden = false; var x = d.querySelector('[data-cerrar-carrito]'); if(x) x.focus(); }
   function cerrarCarrito(){ var d = $('tdCarrito'); if(d){ d.hidden = true; d.innerHTML = ''; } }
@@ -452,6 +485,8 @@
     if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
+    if(b.hasAttribute('data-copiar-pago')){ var cv = b.getAttribute('data-copiar-pago'); var ok = function(){ toast('Copiado: ' + cv); }; try{ global.navigator.clipboard.writeText(cv).then(ok, function(){ toast('Mantén presionado el número para copiarlo'); }); }catch(e){ toast('Mantén presionado el número para copiarlo'); } return; }
+    if(b.hasAttribute('data-pague')){ global.open(linkWA(_c.tel, mensajePague(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
     if(b.id === 'tdEntrarBtn' || b.hasAttribute('data-entrar3d')) return entrarTienda();
@@ -501,7 +536,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, foto: foto, imgHtml: imgHtml, miniHtml: miniHtml, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, mensajePague: mensajePague, pagosLimpios: pagosLimpios, pagaAntes: pagaAntes, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, foto: foto, imgHtml: imgHtml, miniHtml: miniHtml, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }
