@@ -186,7 +186,7 @@
   async function leerCatalogo(slug){
     var urls = [urlPublica(slug), urlCatalogo(slug)];
     for(var i = 0; i < urls.length; i++){
-      try{ var r = await global.fetch(urls[i]); if(r.ok){ var j = await r.json(); if(j && Array.isArray(j.p)) return j; } }catch(e){}
+      try{ var r = await global.fetch(urls[i]); if(r.ok){ var j = await r.json(); if(j && Array.isArray(j.p)){ _v.guardado = !!(r.headers && r.headers.get && r.headers.get('x-tt-guardado')); return j; } } }catch(e){}
     }
     throw new Error('catalogo');
   }
@@ -299,6 +299,11 @@
       global.document.head.appendChild(s);
     }); });
     return _cargaAs;
+  }
+  function registrarGuardado(){
+    var n = global.navigator || {};
+    if(!n.serviceWorker || n.webdriver || !/^https:$/.test(global.location.protocol)) return;
+    try{ n.serviceWorker.register('cliente/tienda-sw.js', {scope: 'tienda'}).catch(function(){}); }catch(e){}
   }
   function precargarAsesor(){
     var bt = $('tdAsesorBtn'), n = global.navigator || {};
@@ -491,6 +496,8 @@
     if(r.p) abrirProducto(r.p, false);
     else if(debeEntrar(r)) entrarTienda();
     precargarAsesor();
+    if(_v.guardado) toast('Sin conexión: estás viendo el catálogo guardado. Se actualiza solo al volver la señal.');
+    registrarGuardado();
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,

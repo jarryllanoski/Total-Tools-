@@ -61,4 +61,23 @@ module.exports = async ({bloque, ok}) => {
     const t3 = E.leerReal('cliente/tienda-3d.js');
     ok(/if\(guardado && P\(\)\.PERSONAJES\.some\(function\(p\)\{ return p\.id === guardado; \}\)\)\{ _ls\('td_modo', 'tienda'\); montar\(/.test(t3) && /Math\.floor\(Math\.random\(\) \* P\(\)\.PERSONAJES\.length\)/.test(t3), 'quien ya eligió personaje entra directo; el nuevo tiene uno ya elegido');
   }
+
+  bloque('Guardado de la tienda (visitas instantáneas y sin conexión)');
+  {
+    const L = {};
+    const self = {addEventListener: (n, f) => { L[n] = f; }, location: {origin: 'https://total-tools-24ce8.web.app'}, clients: {claim: () => Promise.resolve()}, skipWaiting: () => {}};
+    vm.runInNewContext(E.leerReal('cliente/tienda-sw.js'), {self, URL, caches: {open: () => Promise.resolve({match: () => Promise.resolve(null), put: () => Promise.resolve(), keys: () => Promise.resolve([])})}, fetch: () => Promise.resolve({ok: true, clone() { return this; }}), Headers: Map, Response: function() {}, setTimeout, Promise});
+    const maneja = (url, extra) => { let r = false; L.fetch(Object.assign({request: Object.assign({url, method: 'GET', mode: 'cors'}, extra || {}), respondWith: () => { r = true; }}, {})); return r; };
+    ok(maneja('https://total-tools-24ce8.web.app/img/512/webp/A1-m.png?v=1') && maneja('https://firebasestorage.googleapis.com/v0/b/x/o/catalogo%2Fimg%2FA1-t.png?alt=media'), 'guarda las fotos');
+    ok(maneja('https://us-central1-total-tools-24ce8.cloudfunctions.net/catalogoPublico?c=total') && maneja('https://firebasestorage.googleapis.com/v0/b/x/o/catalogo%2Ftotal.json?alt=media') && maneja('https://firebasestorage.googleapis.com/v0/b/x/o/catalogo%2Ffichas%2FA1.json?alt=media&v=a'), 'guarda el catálogo y las fichas');
+    ok(maneja('https://total-tools-24ce8.web.app/cliente/tienda.js?v=abc') && maneja('https://total-tools-24ce8.web.app/tienda.html?c=total', {mode: 'navigate'}), 'guarda la página y sus archivos con versión');
+    ok(!maneja('https://total-tools-24ce8.web.app/index.html', {mode: 'navigate'}) && !maneja('https://total-tools-24ce8.web.app/panel/config/catalogo.js?v=1') && !maneja('https://us-central1-total-tools-24ce8.cloudfunctions.net/formApi?action=tchat') && !maneja('https://total-tools-24ce8.web.app/cliente/tienda.js') && !maneja('https://total-tools-24ce8.web.app/img/512/webp/A1-m.png', {method: 'POST'}), 'nunca toca el panel, el chat ni los envíos (POST), ni archivos sin versión');
+    const sw = E.leerReal('cliente/tienda-sw.js');
+    ok(/var MAX_FOTOS = 400;/.test(sw) && /h\.set\('x-tt-guardado', '1'\);/.test(sw) && /var ESPERA_RED = 3500;/.test(sw) && /n\.indexOf\('tt-tienda-'\) === 0 && n\.indexOf\(VERSION\) !== 0/.test(sw), 'catálogo fresco si hay señal (espera 3,5 s), guardado si no, hasta 400 fotos y limpia versiones viejas');
+    const t = E.leerReal('cliente/tienda.js');
+    ok(/n\.serviceWorker\.register\('cliente\/tienda-sw\.js', \{scope: 'tienda'\}\)/.test(t) && /!\/\^https:\$\/\.test\(global\.location\.protocol\)/.test(t) && /if\(_v\.guardado\) toast\('Sin conexión: estás viendo el catálogo guardado/.test(t), 'solo en https y solo para la tienda; avisa cuando muestra lo guardado');
+    const fb = JSON.parse(E.leer('firebase.json'));
+    const h = (fb.hosting.headers.find((g) => g.source === 'cliente/tienda-sw.js') || {headers: []}).headers;
+    ok(h.some((x) => x.key === 'Cache-Control' && x.value === 'no-cache') && h.some((x) => x.key === 'Service-Worker-Allowed' && x.value === '/'), 'el guardado siempre se actualiza y puede atender la página de la tienda');
+  }
 };

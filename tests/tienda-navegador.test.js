@@ -16,7 +16,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><r
 async function abrir(nav, vp, modo) {
   const p = await nav.pagina({viewport: vp, reloj: false});
   await p.context().addInitScript((m) => { try { localStorage.setItem('td_modo', m); } catch (e) {} }, modo || 'catalogo');
-  await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? r.fulfill({json: CAT}) : /catalogo%2Ffichas%2FDEMO003\.json\?alt=media&v=k1/.test(r.request().url()) ? r.fulfill({json: FICHA}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
+  await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? (p.sinCatalogo ? r.abort() : r.fulfill({json: CAT})) : /catalogo%2Ffichas%2FDEMO003\.json\?alt=media&v=k1/.test(r.request().url()) ? r.fulfill({json: FICHA}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
   await p.context().route(/total-tools-24ce8\.web\.app\/img\//, (r) => (p.sinServicio ? r.fulfill({status: 404, body: ''}) : r.fulfill({contentType: 'image/svg+xml', body: SVG})));
   await p.context().route(/cloudfunctions\.net/, (r) => r.fulfill({json: {ok: true, otros: [], chat: [], gente: 1, sala: 1, yo: 'x', status: 'ok', m: []}}));
   return p;
@@ -156,6 +156,19 @@ module.exports = async ({bloque, ok}) => {
     await caido.waitForFunction(() => { const i = document.querySelector('.td-celda[data-p="DEMO002"] img'); return i && i.getAttribute('data-respaldo') === '1' && i.complete && i.naturalWidth > 0; }, null, {timeout: 8000});
     ok(/firebasestorage[^"]*DEMO002-t\.png/.test(await caido.evaluate(() => document.querySelector('.td-celda[data-p="DEMO002"] img').currentSrc)), 'si el servicio de fotos falla, la foto original se muestra igual');
     await caido.close();
+    const sw = await abrir(nav, {width: 390, height: 844});
+    await sw.goto(nav.base + 'tienda.html?c=demo');
+    await sw.waitForSelector('.td-celda');
+    const reg = await sw.evaluate(async () => { try { await navigator.serviceWorker.register('cliente/tienda-sw.js', {scope: 'tienda'}); await navigator.serviceWorker.ready; return true; } catch (e) { return String(e); } });
+    await sw.reload();
+    await sw.waitForSelector('.td-celda');
+    const controla = await sw.evaluate(() => !!navigator.serviceWorker.controller);
+    ok(reg === true && controla, 'el guardado de la tienda se activa y controla solo la tienda');
+    sw.sinCatalogo = true;
+    await sw.reload();
+    await sw.waitForSelector('.td-celda', {timeout: 10000});
+    ok((await sw.$$('.td-celda')).length === 7 && /Sin conexión: estás viendo el catálogo guardado/.test(await sw.textContent('body')), 'sin conexión muestra el catálogo guardado y lo avisa');
+    await sw.close();
     const t = await abrir(nav, {width: 390, height: 844});
     await t.goto(nav.base + 'tienda.html?c=demo');
     await t.waitForSelector('.td-celda');
