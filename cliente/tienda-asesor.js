@@ -10,6 +10,18 @@
   function esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function escU(u){ var s = String(u || ''); return /^https:\/\/firebasestorage\.googleapis\.com\//.test(s) ? esc(s) : ''; }
 
+  var GENERICAS = ['herramient', 'product', 'cosa', 'articul', 'equip', 'ver', 'quier', 'busc', 'tien', 'hay', 'de', 'la', 'el', 'lo', 'la', 'para', 'con', 'y', 'mostr', 'muestr', 'categori', 'seccion', 'tod', 'un', 'una', 'mi', 'me'];
+  function raiz(w){ return w.length > 3 ? w.replace(/(es|s)$/, '').replace(/[aeo]$/, '') : w; }
+  function raices(t){ return norm(t).split(' ').filter(Boolean).map(raiz).filter(function(r){ return GENERICAS.indexOf(r) < 0; }).sort().join(' '); }
+  function categoriaDe(q, cats){
+    var r = raices(q);
+    if(!r) return null;
+    return (cats || []).filter(function(c){ var rn = raices(c.n); return rn === r || (rn.indexOf(' ') < 0 && raiz(norm(c.id)) === r); })[0] || null;
+  }
+  function destacadosDe(productos, cat, max){
+    var pts = function(p){ return (p.de ? 8 : 0) + (p.t ? 4 : 0) + (p.s !== 0 ? 2 : 0) + (p.p ? 1 : 0); };
+    return global.Tienda.deCategoria(productos, cat).map(function(p, i){ return {p: p, s: pts(p), i: i}; }).sort(function(a, b){ return b.s - a.s || a.i - b.i; }).slice(0, max || 4).map(function(x){ return x.p; });
+  }
   function entender(q, productos, cats){
     var t = norm(q);
     if(!t) return {tipo: 'vacio'};
@@ -17,10 +29,10 @@
     if(soloSaludo) return {tipo: 'saludo'};
     if(HUMANO.some(function(h){ return (' ' + t + ' ').indexOf(' ' + h) >= 0; })) return {tipo: 'humano'};
     var T = global.Tienda, d = _datos();
-    var cat = T && T.categoriaDe ? T.categoriaDe(q, cats || (d && d.cats)) : null;
+    var cat = categoriaDe(q, cats || (d && d.cats));
     if(cat){
       var todos = T.deCategoria(productos, cat.id);
-      return todos.length ? {tipo: 'categoria', cat: cat, n: todos.length, lista: T.destacadosDe(productos, cat.id, 4)} : {tipo: 'nada'};
+      return todos.length ? {tipo: 'categoria', cat: cat, n: todos.length, lista: destacadosDe(productos, cat.id, 4)} : {tipo: 'nada'};
     }
     var lista = T ? T.buscar(productos, q, 4) : [];
     return lista.length ? {tipo: 'productos', lista: lista} : {tipo: 'nada'};
@@ -237,5 +249,5 @@
 
   global.document.addEventListener('visibilitychange', function(){ if(!global.document.hidden && _a.id) _poll(true); });
 
-  global.Asesor = {parecidos: parecidos, abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
+  global.Asesor = {categoriaDe: categoriaDe, destacadosDe: destacadosDe, parecidos: parecidos, abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
 })(window);

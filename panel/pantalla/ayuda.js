@@ -80,6 +80,7 @@
         {q:'¿Se ve el costo?', a:'Nunca. Solo se publica el precio de venta (y puedes ocultarlo con «Ocultar precios»).'},
         {q:'¿Cómo me piden?', a:'El cliente arma su carrito y te escribe por WhatsApp con la lista de códigos y cantidades, como tus pedidos de siempre.'},
         {q:'¿Qué es la tienda que se recorre?', a:'El cliente entra por una puerta, elige un personaje y camina entre góndolas (una por categoría). Toby, el asesor, lo lleva caminando al producto que pide y ve a los demás clientes que están dentro.'},
+        {q:'¿Qué significa «Miraba» y «Toby no lo encontró» en un chat?', a:'«Miraba» te dice qué producto o categoría estaba viendo el cliente cuando escribió. «Toby no lo encontró» marca lo que buscó y no está en tu catálogo: es una buena pista de qué agregar. Toby solo pasa a una persona si el cliente la pide o si no encuentra algo dos veces.'},
         {q:'¿Cómo respondo a un cliente que pidió hablar con una persona?', a:'Te llega a la campana de actividad (🔔) como «pregunta en la tienda». Toca «Responder» o entra a 🛒 Catálogo → 💬 Chats. Tu respuesta le aparece en su chat.'}
       ]
     },

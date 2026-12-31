@@ -55,18 +55,6 @@
     return out.slice(0, max || 60).map(function(x){ return x.p; });
   }
 
-  var GENERICAS = ['herramient', 'product', 'cosa', 'articul', 'equip', 'ver', 'quier', 'busc', 'tien', 'hay', 'de', 'la', 'el', 'lo', 'la', 'para', 'con', 'y', 'mostr', 'muestr', 'categori', 'seccion', 'tod', 'un', 'una', 'mi', 'me'];
-  function raiz(w){ return w.length > 3 ? w.replace(/(es|s)$/, '').replace(/[aeo]$/, '') : w; }
-  function raices(t){ return norm(t).split(' ').filter(Boolean).map(raiz).filter(function(r){ return GENERICAS.indexOf(r) < 0; }).sort().join(' '); }
-  function categoriaDe(q, cats){
-    var r = raices(q);
-    if(!r) return null;
-    return (cats || []).filter(function(c){ var rn = raices(c.n); return rn === r || (rn.indexOf(' ') < 0 && raiz(norm(c.id)) === r); })[0] || null;
-  }
-  function destacadosDe(productos, cat, max){
-    var pts = function(p){ return (p.de ? 8 : 0) + (p.t ? 4 : 0) + (p.s !== 0 ? 2 : 0) + (p.p ? 1 : 0); };
-    return deCategoria(productos, cat).map(function(p, i){ return {p: p, s: pts(p), i: i}; }).sort(function(a, b){ return b.s - a.s || a.i - b.i; }).slice(0, max || 4).map(function(x){ return x.p; });
-  }
   function deCategoria(productos, cat){ return cat ? (productos || []).filter(function(p){ return p.k === cat; }) : (productos || []).slice(); }
   function relacionados(productos, p, max){ return (productos || []).filter(function(x){ return x.k === p.k && x.c !== p.c; }).slice(0, max || 10); }
   function porCodigo(productos, c){ var k = clave(c); return (productos || []).filter(function(p){ return clave(p.c) === k; })[0] || null; }
@@ -424,7 +412,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, categoriaDe: categoriaDe, destacadosDe: destacadosDe, verCategoria: verCategoria, raices: raices, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

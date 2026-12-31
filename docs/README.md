@@ -20,8 +20,13 @@ Punto de entrada. Empieza por donde te haga falta:
 
 **Compilación automática.** `herramientas/construir.mjs` minimiza los `.js` y
 `.css` y reemplaza cada `?v=N` por una huella del contenido, así nadie se
-queda con una versión vieja en caché. GitHub Actions compila y publica al
-llegar a `main`; no hace falta subir números a mano.
+queda con una versión vieja en caché. Vale para las páginas, para lo que un
+script carga aparte (`'cliente/tienda-3d.js?v=7'`), para los módulos del panel
+(`MODULOS` en `panel/shalom/shalom.js`, con su `CARPETA`) y para la Ayuda
+(`VERSION` en `ayuda-puerta.js`). La huella incluye lo que ese archivo carga,
+así un cambio en un archivo de abajo también renueva al de arriba.
+GitHub Actions compila y publica al llegar a `main`; no hace falta subir
+números a mano (`tests/huellas.test.js` lo comprueba).
 
 **Los archivos se comunican por `window`, no por `import`.** Si añades una
 función que otro archivo va a usar, cuélgala con `window.miFuncion = miFuncion`.

@@ -48,7 +48,9 @@
   la ficha. `catalogoPublico` agrega `op: {pr, n}` (promedio y total de opiniones
   reales) solo si hay opiniones; nunca nombres ni comentarios.
 - Storage `catalogo/<slug>.json`: lo publicado (lectura pública, sin costo de
-  Firestore, caché 60 s). Nunca lleva el costo.
+  Firestore, caché 60 s). Nunca lleva el costo. `catalogoPublico` lo arma una
+  vez por minuto en memoria y lo envía comprimido (brotli o gzip, unos 70 KB
+  en vez de 741 KB).
 
 ## Tienda
 `tienda.html?c=<slug>&p=<CODIGO>`. Cuadrícula de 2/3/5 columnas solo con fotos;
@@ -69,7 +71,9 @@ catálogo, como mini tarjetas), incluye, «Para el envío» (caja y peso),
 recomendaciones u observaciones plegadas, «¿Dudas con esta ficha?» (WhatsApp
 con el código) y «Compartir ficha» (texto ordenado con el link). Abajo modelo,
 marca y «Datos del fabricante»; el SKU interno no se muestra. Aparece con un
-movimiento suave de 0,24 s que se apaga con «reducir movimiento». El ⓘ, la
+movimiento suave de 0,24 s que se apaga con «reducir movimiento». El ⓘ (computadora) y
+«Ver ficha técnica» (celular) llevan con un desplazamiento suave a esa sección,
+sin capas encima; sin ficha o sin conexión se ofrece preguntar. La
 tienda 3D (versión compacta) y Toby/Delfi («¿qué incluye?», «¿cuánto pesa?»,
 «¿qué batería es compatible?») usan la misma ficha. Nada de contadores ni
 urgencias inventadas.
@@ -125,8 +129,15 @@ el catálogo si el usuario lo eligió, con celular modesto o ahorro de datos; co
   encuentra gana un giro extra (también controlado por el servidor).
 
 ## Asesor (`cliente/tienda-asesor.js`)
-Toby busca en el catálogo (sinónimos y códigos), sin IA. Envíos, pagos,
-garantías y lo que no encuentra → «Hablar con una persona» o WhatsApp.
+Toby busca en el catálogo (sinónimos, códigos y plurales), sin IA. Entiende las
+categorías (sus propios botones, con o sin acento, singular o plural, «quiero
+ver eléctricas»): dice cuántos hay, muestra 4 destacados y «Ver los N» filtra la
+grilla (en 3D, «Llévame al pasillo»). Si no encuentra algo, primero sugiere lo
+parecido y las categorías; a la segunda falla, o si piden envíos, pagos o
+garantía, ofrece «Hablar con una persona» o WhatsApp.
+El mensaje al equipo lleva qué miraba el cliente (`prod`, `cat`) y `nh: 1` en
+el mensaje si Toby no lo encontró; el servidor valida ambos y no los devuelve
+al cliente.
 Chat con persona: `panel/tiendaChats/items/<v_id>` (el servidor escribe los
 mensajes del cliente; el panel responde con `appendMissingElements`). Aviso en
 la campana (tipo `chat`, urgente) y bandeja en Catálogo → Chats.
