@@ -56,8 +56,8 @@ module.exports = async ({bloque, ok}) => {
     /* La lectura es pública a propósito: estas URLs se mandan por WhatsApp y
        el formulario de seguimiento las muestra. Son documentos de envío, no
        secretos. */
-    ok((st.match(/allow read:\s*if true;/g) || []).length === 4,
-       'los dos caminos de envíos y los dos del catálogo se leen sin sesión: el cliente tiene que poder ver ' +
+    ok((st.match(/allow read:\s*if true;/g) || []).length === 5,
+       'los dos caminos de envíos y los tres del catálogo (publicado, fotos y fichas) se leen sin sesión: el cliente tiene que poder ver ' +
        'su guía desde WhatsApp y el catálogo publicado');
     ok(/match \/catalogo\/\{archivo\} \{\s*allow read: if true;\s*allow create, update: if esAdmin\(\) && request\.resource\.size < 5 \* 1024 \* 1024\s*&& request\.resource\.contentType == 'application\/json';\s*allow delete: if esAdmin\(\);/.test(st),
        'el catálogo publicado: solo un administrador sube el JSON, hasta 5 MB');

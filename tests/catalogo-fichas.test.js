@@ -1,4 +1,5 @@
 'use strict';
+const vm = require('vm');
 const E = require('./_entorno.js');
 const F = require('../functions/catalogoFichas.js');
 
@@ -38,6 +39,21 @@ function hoja(extra) {
     {s: 'Accesorio', x: 312, y: 731}, {s: '2Discos - Llave', x: 312, y: 755},
   ];
   return {W: 595.276, H: 841.89, it: it.concat(extra || [])};
+}
+
+function panel() {
+  const w = {document: {getElementById: () => null}, localStorage: {getItem: () => ''}};
+  const ctx = {window: w, Date, setTimeout, clearTimeout, URL};
+  vm.runInNewContext(E.leerReal('panel/config/catalogo.js'), ctx);
+  vm.runInNewContext(E.leerReal('panel/config/fichas.js'), ctx);
+  return w;
+}
+function formulario(campos) {
+  const lista = (sel) => Object.keys(campos).filter((k) => k.indexOf(sel) === 0).map((k) => ({getAttribute: (a) => k.split('=')[1], value: campos[k]}));
+  return {
+    querySelectorAll: (s) => lista(s === '[data-fk]' ? 'fk=' : 'fxt='),
+    querySelector: (s) => { const m = /\[data-(\w+)="([^"]+)"\]/.exec(s); const k = m && (m[1] + '=' + m[2]); return k && k in campos ? {value: campos[k]} : null; },
+  };
 }
 
 module.exports = async ({bloque, ok}) => {
@@ -149,5 +165,42 @@ module.exports = async ({bloque, ok}) => {
     ok(/match \/catalogo\/fichas\/\{archivo\} \{\s*allow read: if true;\s*allow write: if false;/.test(reglas), 'las fichas se leen públicas y solo el servidor las escribe');
     const pk = JSON.parse(E.leer('functions/package.json'));
     ok(pk.dependencies['pdf-parse'], 'usa el lector de PDF que ya tenía el servidor');
+  }
+
+  bloque('Fichas en el panel');
+  {
+    const w = panel();
+    const Fi = w.Fichas, C = w.Catalogo;
+    const ahora = 1800000000000;
+    const items = [{c: 'A1', n: 'Uno'}, {c: 'B2', n: 'Dos'}, {c: 'C3', n: 'Tres'}, {c: 'D4', n: 'Cuatro'}, {c: 'E5', n: 'Cinco'}];
+    const mapa = {A1: {f: 1, n: 4}, B2: {f: 2, ed: 1}, C3: {x: ahora - 1000}, D4: {q: 3}};
+    ok(Fi.estado(mapa.A1) === 'safari' && Fi.estado(mapa.B2) === 'editada' && Fi.estado(mapa.C3) === 'nohay' && Fi.estado(mapa.D4) === 'quitada' && Fi.estado(null) === '', 'reconoce de Safari, corregida, no está y quitada');
+    ok(Fi.pendientes(items, mapa, ahora).join() === 'E5' && Fi.pendientes(items, {C3: {x: ahora - 31 * 864e5}}, ahora).indexOf('C3') >= 0, 'busca solo las que faltan y reintenta a los 30 días');
+    const n = Fi.cuenta(items, mapa);
+    ok(n.con === 2 && n.ed === 1 && n.nohay === 1 && n.total === 5, 'cuenta con ficha, corregidas y que no están');
+    const f = Fi.deFormulario(formulario({'fk=0': ' Potencia ', 'fv=0': '7 HP', 'fk=1': 'Sin valor', 'fv=1': '', 'fc=ap': 'Sirve <b>para</b> limpiar', 'fc=me': '60x53 cm', 'fc=ac': 'Pistola\n\nManguera\n', 'fxt=0': 'Garantía', 'fxv=0': '6 meses'}), {sku: '99', mod: 'ZZ'});
+    ok(f.e.length === 2 && f.e[0][0] === 'Potencia' && f.ap === 'Sirve b para /b limpiar' && f.me === '60x53 cm' && f.ac.join() === 'Pistola,Manguera' && f.ex[0][1] === '6 meses' && f.sku === '99', 'lee lo que escribes en el editor y quita < >');
+    const g = Fi.paraGuardar(f);
+    ok(g.e.length === 1 && Fi.tieneAlgo(g) && !Fi.tieneAlgo(Fi.paraGuardar({e: [['a', '']]})), 'no guarda filas a medias ni fichas vacías');
+    C._v.items = items; C._v.fichas = mapa;
+    const tab = Fi.tabHtml();
+    ok(/2 de 5 productos con ficha técnica/.test(tab) && /1 corregidas a mano · 1 no están en Safari · 1 por buscar/.test(tab), 'la pestaña muestra cuántas hay');
+    ok(/data-fi="traer"/.test(tab) && /data-fi="traer20"/.test(tab) && /data-fi="borrar"/.test(tab) && /solo el texto/.test(tab) && /No se guardan imágenes ni el PDF/.test(tab), 'botones traer, probar 20 y borrar, y aviso de que es solo texto');
+    C._v.items = [{c: 'X<1', n: '<img src=x onerror=alert(1)>'}]; C._v.fichas = {};
+    ok(!/<img/.test(Fi.tabHtml()), 'escapa códigos y nombres');
+    Fi._f.edit = {c: 'A1', f: {n: 'Lavadora <b>', sku: '1', mod: 'M', e: [['Potencia', '"7 HP"']], ap: '<script>', re: '', ob: '', ex: [], me: '', pe: '', em: '', ma: 'TOTAL', ac: ['Pistola']}};
+    const ed = Fi.editorHtml();
+    ok(!/<script>|Lavadora <b>/.test(ed) && /Lavadora &amp;lt;b&amp;gt;|Lavadora &lt;b&gt;/.test(ed) && /value="&quot;7 HP&quot;"/.test(ed), 'el editor escapa todo lo que muestra');
+    ok(/data-fi="guardar"/.test(ed) && /data-fi="retraer"/.test(ed) && /data-fi="filamas"/.test(ed) && /aria-label="Quitar fila 1" title="Quitar fila"/.test(ed), 'guardar, volver a traer, agregar y quitar filas (con nombre accesible)');
+    Fi._f.edit = null;
+    const pub = C.publicable([{c: 'A1', n: 'Uno', cat: 'otros', st: 1}, {c: 'B2', n: 'Dos', cat: 'otros', st: 1}, {c: 'C3', n: 'Tres', cat: 'otros', st: 1}], {}, {slug: 'total'}, {A1: {f: 1800000000000}, C3: {x: 5}});
+    ok(pub.p.filter((p) => p.c === 'A1')[0].f === (1800000000000).toString(36) && !pub.p.filter((p) => p.c === 'C3')[0].f && !pub.p.filter((p) => p.c === 'B2')[0].f, 'al publicar, cada producto con ficha lleva su versión (y los demás nada)');
+    ok(!C.publicable([{c: 'A1', n: 'Uno', cat: 'otros', st: 1}], {}, {slug: 'total'}).p[0].f, 'sin fichas, el catálogo publicado no cambia');
+    const src = E.leerReal('panel/config/catalogo.js');
+    ok(/data-tab="fichas">📄<br>Fichas/.test(src) && /publicable\(_v\.items, _v\.fotos, m, _v\.fichas\)/.test(src) && /N\.fsGet\(N\.RAIZ \+ '\/catalogoFichas'\)/.test(src), 'pestaña Fichas, lee la hoja de control y publica con versión');
+    ok(/data-fi="abrir" data-c="' \+ _esc\(it\.c\) \+ '">📄 Ficha técnica/.test(src), 'desde el editor del producto se abre su ficha');
+    ok(/global\.Shalom\.modulo\('fichas'\)/.test(src) && /'fichas': 1\}/.test(E.leerReal('panel/shalom/shalom.js')), 'el módulo de fichas se carga solo cuando se usa');
+    const fs = E.leerReal('panel/config/fichas.js');
+    ok(/catalogoFichas'/.test(fs) && /_N\(\)\.autorizar\(\)/.test(fs) && !/fsPatch|_subirArchivo/.test(fs), 'todo se guarda a través del servidor, que vuelve a limpiar');
   }
 };

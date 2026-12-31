@@ -20,8 +20,8 @@
     }
   }
 
-  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 6, 'compras': 7, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 2, 'alistar': 3, 'comparar': 2, 'seguridad': 2, 'inventario': 4, 'guias': 1, 'catalogo': 5};
-  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config', 'seguridad': 'config', 'inventario': 'config', 'guias': 'config', 'catalogo': 'config'};
+  var MODULOS = {'registro-masivo': 2, 'avisos-estado': 1, 'comprobante-visor': 1, 'shalom-declaracion': 1, 'stock': 6, 'compras': 7, 'avisos-panel': 3, 'dashboard': 5, 'voz': 7, 'historial': 2, 'mensaje-wa': 2, 'alistar': 3, 'comparar': 2, 'seguridad': 2, 'inventario': 4, 'guias': 1, 'catalogo': 6, 'fichas': 1};
+  var CARPETA = {'comprobante-visor': 'config', 'stock': 'config', 'compras': 'config', 'avisos-panel': 'pantalla', 'dashboard': 'pantalla', 'voz': 'pantalla', 'historial': 'pedidos', 'mensaje-wa': 'pedidos', 'alistar': 'pedidos', 'comparar': 'config', 'seguridad': 'config', 'inventario': 'config', 'guias': 'config', 'catalogo': 'config', 'fichas': 'config'};
   var _modulos = {};
   var DNI_KEY = 'tt_reniec';
   var DNI_TOPE = 400;
