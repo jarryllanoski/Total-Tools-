@@ -23,6 +23,12 @@ module.exports = async ({bloque, ok}) => {
     ok(l && l.buf.length === 100 && l.tipo === 'image/webp' && l.ext === 'webp', 'devuelve la versión liviana en webp');
     ok((await F.liviana(Buffer.alloc(50, 1), 't', async () => Buffer.alloc(80, 2))) === null && (await F.liviana(grande, 't', async () => { throw new Error('x'); })) === null, 'si no queda más liviana o falla, se queda la original');
     ok(F.TAM.t === 400 && F.TAM.m === 1000, 'miniatura de 400 px y foto grande de 1000 px');
+    const U = 'https://firebasestorage.googleapis.com/v0/b/x/o/';
+    const cat = {p: [{c: 'TAC1', t: U + 'catalogo%2Fimg%2FTAC1-t.png?alt=media', m: U + 'catalogo%2Fimg%2FTAC1-m.png?alt=media'}, {c: 'TAC2', t: U + 'catalogo%2Fimg%2FTAC2-t-abc12.webp?alt=media', m: 'x'}, {c: 'TAC3', t: U + 'catalogo%2Fimg%2FTAC3-t.png'}, {c: 'TAC4', t: U + 'catalogo%2Fimg%2FOTRO-t.png'}]};
+    const nn = F.fotosAlDia(cat, {TAC1: {t: 'T1', m: 'M1', z: 1}, TAC2: {t: 'no', m: 'no'}, TAC3: {t: 'a'}, TAC4: {t: 'b', m: 'b'}});
+    ok(nn === 1 && cat.p[0].t === 'T1' && cat.p[0].m === 'M1' && /abc12/.test(cat.p[1].t) && /TAC3-t\.png/.test(cat.p[2].t) && /OTRO/.test(cat.p[3].t), 'la tienda usa sola la foto de Safari más nueva (nunca toca las fotos subidas a mano)');
+    const ix0 = E.leer('functions/index.js');
+    ok(!/bucket\.file\(ruta\)\.delete\(\)/.test(ix0.slice(ix0.indexOf('async function _optimizarFotos'), ix0.indexOf('async function _fichasMarcar'))), 'aligerar una foto ya no borra la original (ninguna foto publicada se rompe)');
     const ix = E.leer('functions/index.js');
     const op = ix.slice(ix.indexOf('async function _optimizarFotos'), ix.indexOf('async function _fichasMarcar'));
     ok(/catalogoFotos\.rutaDe\(e\[tipo\]\)/.test(op) && /cacheControl: _CACHE_FOTO/.test(op) && /new FieldPath\("m", c\)/.test(op) && /z: 1, ts: Date\.now\(\)/.test(op), 'optimizar: solo rutas válidas, guarda con caché de un año y cambia solo esos códigos');

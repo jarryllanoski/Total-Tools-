@@ -2668,9 +2668,6 @@ async function _optimizarFotos() {
         const destino = "catalogo/img/" + c + "-" + tipo + ".webp";
         await bucket.file(destino).save(l.buf, {resumable: false,
           metadata: {contentType: "image/webp", cacheControl: _CACHE_FOTO}});
-        if (ruta !== destino) {
-          await bucket.file(ruta).delete().catch(() => null);
-        }
         nuevo[tipo] = "https://firebasestorage.googleapis.com/v0/b/" +
           bucket.name + "/o/" + encodeURIComponent(destino) +
           "?alt=media&v=" + Date.now().toString(36);
@@ -2874,11 +2871,26 @@ exports.catalogoFichas = onRequest({
 
 const _catalogoMemo = new Map();
 
-function _conEstrellas(cuerpo, ops) {
-  if (!ops || !(ops.total > 0) || !(ops.promedio > 0)) return cuerpo;
+let _fotosMemo = {t: 0, m: null};
+async function _fotosMapa() {
+  const ahora = Date.now();
+  if (_fotosMemo.m && ahora - _fotosMemo.t < 60000) return _fotosMemo.m;
+  try {
+    const snap = await db.doc("panel/catalogoFotos").get();
+    _fotosMemo = {t: ahora, m: (snap.exists && snap.data().m) || {}};
+  } catch (e) {
+    _fotosMemo = {t: ahora, m: _fotosMemo.m || {}};
+  }
+  return _fotosMemo.m;
+}
+
+function _conEstrellas(cuerpo, ops, mapa) {
   try {
     const j = JSON.parse(cuerpo);
-    j.op = {pr: ops.promedio, n: ops.total};
+    if (mapa) catalogoFotos.fotosAlDia(j, mapa);
+    if (ops && ops.total > 0 && ops.promedio > 0) {
+      j.op = {pr: ops.promedio, n: ops.total};
+    }
     return JSON.stringify(j);
   } catch (e) {
     return cuerpo;
@@ -2917,7 +2929,8 @@ exports.catalogoPublico = onRequest({
       const [buf] = await getStorage().bucket()
           .file("catalogo/" + slug + ".json").download();
       memo = {t: ahora, cuerpo: _conEstrellas(buf.toString("utf8"),
-          await _opinionesPublicas().catch(() => null))};
+          await _opinionesPublicas().catch(() => null),
+          await _fotosMapa())};
     } catch (e) {
       memo = {t: ahora, cuerpo: ""};
     }

@@ -207,6 +207,26 @@ async function liviana(buf, tipo, achicarFn) {
   return null;
 }
 
+function deSafari(url, c) {
+  const r = rutaDe(url);
+  return !!r && new RegExp("^catalogo/img/" + c.replace(/[.]/g, "\\.") +
+    "-[tm]\\.(jpg|png|webp)$").test(r);
+}
+
+function fotosAlDia(catalogo, mapa) {
+  let n = 0;
+  ((catalogo && catalogo.p) || []).forEach((p) => {
+    const c = codigo(p && p.c);
+    const e = c && (mapa || {})[c];
+    if (!e || !e.t || !e.m || !p.t || !deSafari(p.t, c)) return;
+    if (p.t === e.t && p.m === e.m) return;
+    p.t = e.t;
+    p.m = e.m;
+    n++;
+  });
+  return n;
+}
+
 async function procesar(opts) {
   const ahora = opts.ahora || Date.now();
   const lista = pendientes(opts.codigos, opts.mapa, ahora);
@@ -249,5 +269,6 @@ const FOTO_SAFARI =
 
 module.exports = {codigo, clave, hostPermitido, contieneCodigo, candidatos,
   modeloDe, galeria, buscar, descargar, pendientes, procesar, FOTO_SAFARI,
-  achicar, liviana, porOptimizar, rutaDe, TAM, MAX_OPTIMIZAR,
+  achicar, liviana, porOptimizar, rutaDe, TAM, MAX_OPTIMIZAR, deSafari,
+  fotosAlDia,
   MAX_POR_LLAMADA, REINTENTO_MS, BUSCADOR, pedir: _conTiempo};
