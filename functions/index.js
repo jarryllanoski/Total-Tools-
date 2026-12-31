@@ -5,7 +5,7 @@ const {onRequest} = require("firebase-functions/https");
 const {onSchedule} = require("firebase-functions/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 const {initializeApp} = require("firebase-admin/app");
-const {getFirestore, FieldValue, Timestamp} =
+const {getFirestore, FieldValue, FieldPath, Timestamp} =
     require("firebase-admin/firestore");
 const {getAuth} = require("firebase-admin/auth");
 const {getAppCheck} = require("firebase-admin/app-check");
@@ -39,6 +39,7 @@ const avisosEstado = require("./avisosEstado");
 const agenciasCerca = require("./agenciasCerca");
 const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
+const catalogoFichas = require("./catalogoFichas");
 const tiendaChat = require("./tiendaChat");
 const tiendaSala = require("./tiendaSala");
 const tiendaRuleta = require("./tiendaRuleta");
@@ -2622,6 +2623,135 @@ exports.catalogoFotos = onRequest({
           Date.now()).length});
   } catch (e) {
     console.error("catalogoFotos:", e && e.message);
+    res.status(200).json({ok: false, motivo: "ERROR"});
+  }
+});
+
+async function _fichasMarcar(cambios) {
+  const d = db.doc("panel/catalogoFichas");
+  const cods = Object.keys(cambios);
+  if (!cods.length) return;
+  const args = [];
+  cods.forEach((c) => args.push(new FieldPath("m", c), cambios[c]));
+  args.push("ts", Date.now());
+  try {
+    await d.update(...args);
+  } catch (e) {
+    if (e && (e.code === 5 || /NOT_FOUND/i.test(String(e.message)))) {
+      await d.set({m: cambios, ts: Date.now()}, {merge: true});
+    } else {
+      throw e;
+    }
+  }
+}
+
+async function _fichaGuardar(ruta, ficha) {
+  if (!catalogoFichas.RUTA.test(ruta)) throw new Error("ruta");
+  await getStorage().bucket().file(ruta).save(JSON.stringify(ficha), {
+    resumable: false, metadata: {contentType: "application/json",
+      cacheControl: "public, max-age=86400"}});
+}
+
+exports.catalogoFichas = onRequest({
+  region: "us-central1",
+  timeoutSeconds: 300,
+  memory: "512MiB",
+  maxInstances: 2,
+}, async (req, res) => {
+  setCORS(req, res);
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ok: false, motivo: "NO_PERMITIDO"});
+    return;
+  }
+  if (!(await _adminDe(req, res))) return;
+  const b = req.body || {};
+  const bucket = getStorage().bucket();
+  try {
+    if (typeof b.ver === "string") {
+      const c = catalogoFotos.codigo(b.ver);
+      if (!c) throw new Error("codigo");
+      const [hay] = await bucket.file("catalogo/fichas/" + c + ".json")
+          .exists();
+      let ficha = null;
+      if (hay) {
+        const [buf] = await bucket.file("catalogo/fichas/" + c + ".json")
+            .download();
+        ficha = catalogoFichas.limpiar(JSON.parse(buf.toString("utf8")), c,
+            "safari");
+      }
+      res.status(200).json({ok: true, ficha: ficha});
+      return;
+    }
+    if (b.guardar && typeof b.guardar === "object") {
+      const c = catalogoFotos.codigo(b.guardar.c);
+      if (!c) throw new Error("codigo");
+      const ahora = Date.now();
+      const ficha = catalogoFichas.limpiar(b.guardar.f, c, "manual", ahora);
+      if (catalogoFichas.vacia(ficha)) throw new Error("vacia");
+      await _fichaGuardar("catalogo/fichas/" + c + ".json", ficha);
+      const e = {f: ahora, ed: 1, n: ficha.e.length};
+      await _fichasMarcar({[c]: e});
+      res.status(200).json({ok: true, hecho: e, ficha: ficha});
+      return;
+    }
+    if (typeof b.quitar === "string") {
+      const c = catalogoFotos.codigo(b.quitar);
+      if (!c) throw new Error("codigo");
+      await bucket.file("catalogo/fichas/" + c + ".json").delete()
+          .catch(() => null);
+      const e = {q: Date.now()};
+      await _fichasMarcar({[c]: e});
+      res.status(200).json({ok: true, hecho: e});
+      return;
+    }
+    const fichasDoc = db.doc("panel/catalogoFichas");
+    if (b.borrar === true) {
+      const snap = await fichasDoc.get();
+      const mapa = (snap.exists && snap.data().m) || {};
+      const quedan = {};
+      Object.keys(mapa).forEach((c) => {
+        if (mapa[c] && mapa[c].ed) quedan[c] = mapa[c];
+      });
+      const [archivos] = await bucket.getFiles({prefix: "catalogo/fichas/"});
+      const deSafari = archivos.filter((f) =>
+        catalogoFichas.RUTA.test(f.name) &&
+        !quedan[f.name.slice(16, -5)]);
+      for (let i = 0; i < deSafari.length; i += 50) {
+        await Promise.all(deSafari.slice(i, i + 50)
+            .map((f) => f.delete().catch(() => null)));
+      }
+      await fichasDoc.set({m: quedan, ts: Date.now()});
+      res.status(200).json({ok: true, borradas: deSafari.length,
+        conservadas: Object.keys(quedan).length});
+      return;
+    }
+    const cods = Array.isArray(b.codigos) ? b.codigos.slice(0, 200) : [];
+    const forzar = typeof b.forzar === "string" ? b.forzar : "";
+    const snap = await fichasDoc.get();
+    const mapa = (snap.exists && snap.data().m) || {};
+    const r = await catalogoFichas.procesar({
+      codigos: cods,
+      forzar: forzar,
+      mapa: mapa,
+      fetch: (u, o) => fetch(u, o),
+      pausa: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+      guardar: _fichaGuardar,
+    });
+    if (forzar) {
+      Object.keys(r.hechos).forEach((c) => {
+        if (!r.hechos[c].f) delete r.hechos[c];
+      });
+    }
+    await _fichasMarcar(r.hechos);
+    res.status(200).json({ok: true, hechos: r.hechos, n: r.n,
+      faltan: catalogoFichas.pendientes(cods,
+          Object.assign({}, mapa, r.hechos), Date.now()).length});
+  } catch (e) {
+    console.error("catalogoFichas:", e && e.message);
     res.status(200).json({ok: false, motivo: "ERROR"});
   }
 });

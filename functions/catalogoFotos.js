@@ -196,4 +196,4 @@ const FOTO_SAFARI =
 
 module.exports = {codigo, clave, hostPermitido, contieneCodigo, candidatos,
   modeloDe, galeria, buscar, descargar, pendientes, procesar, FOTO_SAFARI,
-  MAX_POR_LLAMADA, REINTENTO_MS};
+  MAX_POR_LLAMADA, REINTENTO_MS, BUSCADOR, pedir: _conTiempo};
