@@ -58,7 +58,7 @@ module.exports = async ({bloque, ok}) => {
     ok(!/three\.min\.js|tienda-3d\.js/.test(html) && /<link rel="preconnect" href="https:\/\/us-central1-total-tools-24ce8\.cloudfunctions\.net" crossorigin>/.test(html), 'el motor 3D no se carga al abrir y la conexión al catálogo se prepara antes');
     const T = tienda({});
     ok(typeof T.entrarTienda === 'function', 'entrar a la tienda 3D sigue disponible');
-    const t3 = E.leerReal('cliente/tienda-3d.js');
+    const t3 = E.leerReal('cliente/tienda-3d-mundo.js');
     ok(/if\(guardado && P\(\)\.PERSONAJES\.some\(function\(p\)\{ return p\.id === guardado; \}\)\)\{ _ls\('td_modo', 'tienda'\); montar\(/.test(t3) && /Math\.floor\(Math\.random\(\) \* P\(\)\.PERSONAJES\.length\)/.test(t3), 'quien ya eligió personaje entra directo; el nuevo tiene uno ya elegido');
   }
 
