@@ -47,13 +47,22 @@
   `x` (datos clave), que usan la grilla, el buscador y los relacionados sin bajar
   la ficha. `catalogoPublico` agrega `op: {pr, n}` (promedio y total de opiniones
   reales) solo si hay opiniones; nunca nombres ni comentarios.
+- Fotos: el servidor achica las de Safari con `sharp` (miniatura 400 px y
+  foto 1000 px en webp, `Cache-Control: public, max-age=31536000, immutable`).
+  `catalogoFotos {optimizar: true}` aligera las que ya estaban (de a 24) y
+  marca `z: 1`; `{cache: [rutas]}` pone la caché a las subidas a mano.
 - Storage `catalogo/<slug>.json`: lo publicado (lectura pública, sin costo de
   Firestore, caché 60 s). Nunca lleva el costo. `catalogoPublico` lo arma una
   vez por minuto en memoria y lo envía comprimido (brotli o gzip, unos 70 KB
   en vez de 741 KB).
 
 ## Tienda
-`tienda.html?c=<slug>&p=<CODIGO>`. Cuadrícula de 2/3/5 columnas solo con fotos;
+`tienda.html?c=<slug>&p=<CODIGO>`. Abre siempre en el catálogo (con una
+invitación al 3D que se puede ocultar); solo entra directo al 3D quien ya lo
+eligió (`td_modo = tienda`). El motor 3D, los estilos del 3D y del chat
+(`cliente/tienda-extra.css`) se bajan solo al abrirlos; las primeras fotos
+bajan con prioridad. Es la única página que Google puede mostrar (robots y
+cabeceras), con dirección única `tienda.html?c=total`. Cuadrícula de 2/3/5 columnas solo con fotos;
 al pasar el mouse hay brillo detrás y los demás se apagan. La vista de producto
 tiene botón ⓘ (descripción), fotos y compra fija. El carrito arma un mensaje de
 WhatsApp con el formato `1°.- *CODIGO* ...... N und`.
@@ -71,7 +80,16 @@ catálogo, como mini tarjetas), incluye, «Para el envío» (caja y peso),
 recomendaciones u observaciones plegadas, «¿Dudas con esta ficha?» (WhatsApp
 con el código) y «Compartir ficha» (texto ordenado con el link). Abajo modelo,
 marca y «Datos del fabricante»; el SKU interno no se muestra. Aparece con un
-movimiento suave de 0,24 s que se apaga con «reducir movimiento». El ⓘ (computadora) y
+movimiento suave de 0,24 s que se apaga con «reducir movimiento». Junto a la compra sale «No incluye batería, cargador o disco» (según la
+ficha) y «Compatible con» los agrupa con su razón: según el fabricante
+(códigos de la ficha), la misma herramienta con batería (código base + 1 o 2
+caracteres y nombre con batería/cargador), baterías y cargadores del mismo
+voltaje (solo productos cuyo nombre empieza con Batería o Cargador) y discos
+de la misma medida en mm o pulgadas cuando no trae disco. Los juegos
+muestran «Contenido del set»; los códigos del texto que se venden se pueden
+tocar; errores conocidos de Safari se corrigen al guardar y al mostrar. En
+computadora, al bajar aparece una barra delgada con volver, nombre, precio y
+Agregar. El ⓘ (computadora) y
 «Ver ficha técnica» (celular) llevan con un desplazamiento suave a esa sección,
 sin capas encima; sin ficha o sin conexión se ofrece preguntar. La
 tienda 3D (versión compacta) y Toby/Delfi («¿qué incluye?», «¿cuánto pesa?»,
@@ -87,6 +105,13 @@ el catálogo si el usuario lo eligió, con celular modesto o ahorro de datos; co
 «reducir movimiento», llega sin animación.
 
 ## Tienda 3D (`cliente/tienda-3d.js`)
+Rendimiento: estantes y luces fusionados en pocas piezas, piezas del mismo
+tamaño reutilizadas, fotos de los estantes de a tres y calidad automática
+(`td_3dq`: baja nitidez y distancia si el celular va lento). Diseño de
+ferretería: paneles perforados en las paredes con productos colgados
+(manuales, accesorios, medición y seguridad; máximo 90), cabeceras de góndola
+con dos destacados, franja de precio en cada repisa y piso de cemento. Quien
+ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Se usa cuando el navegador tiene WebGL y el equipo no es modesto; si no,
   queda la tienda 2D (`tienda-recorrido.js`). Las dos ofrecen la misma
   `window.Recorrido`, así el asesor y la sala funcionan igual.
@@ -135,6 +160,13 @@ ver eléctricas»): dice cuántos hay, muestra 4 destacados y «Ver los N» filt
 grilla (en 3D, «Llévame al pasillo»). Si no encuentra algo, primero sugiere lo
 parecido y las categorías; a la segunda falla, o si piden envíos, pagos o
 garantía, ofrece «Hablar con una persona» o WhatsApp.
+Toby responde primero siempre; un mensaje va al equipo solo si el cliente lo
+pide, si Toby falla dos veces o si responde al equipo en los 30 minutos
+siguientes a su último mensaje (arriba dice quién responde y hay «Volver con
+Toby»). Si el servidor pide esperar, reenvía solo; los mensajes se encolan.
+El link de producto del equipo llega como tarjeta con Agregar. Toby reconoce
+el producto por código o nombre (o pregunta cuál) y responde desde su ficha.
+El chat se precarga al acercarse al botón o con el navegador libre.
 El mensaje al equipo lleva qué miraba el cliente (`prod`, `cat`) y `nh: 1` en
 el mensaje si Toby no lo encontró; el servidor valida ambos y no los devuelve
 al cliente.
