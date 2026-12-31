@@ -2693,7 +2693,8 @@ exports.catalogoFichas = onRequest({
       const ficha = catalogoFichas.limpiar(b.guardar.f, c, "manual", ahora);
       if (catalogoFichas.vacia(ficha)) throw new Error("vacia");
       await _fichaGuardar("catalogo/fichas/" + c + ".json", ficha);
-      const e = {f: ahora, ed: 1, n: ficha.e.length};
+      const e = Object.assign({f: ahora, ed: 1},
+          catalogoFichas.resumen(ficha));
       await _fichasMarcar({[c]: e});
       res.status(200).json({ok: true, hecho: e, ficha: ficha});
       return;
@@ -2709,6 +2710,38 @@ exports.catalogoFichas = onRequest({
       return;
     }
     const fichasDoc = db.doc("panel/catalogoFichas");
+    if (b.recalcular === true) {
+      const snap = await fichasDoc.get();
+      const mapa = (snap.exists && snap.data().m) || {};
+      const [archivos] = await bucket.getFiles({prefix: "catalogo/fichas/"});
+      const lista = archivos.filter((f) => catalogoFichas.RUTA.test(f.name));
+      const cambios = {};
+      for (let i = 0; i < lista.length; i += 20) {
+        await Promise.all(lista.slice(i, i + 20).map(async (f) => {
+          const c = f.name.slice(16, -5);
+          if (!mapa[c] || !mapa[c].f) return;
+          try {
+            const [buf] = await f.download();
+            const ficha = catalogoFichas.limpiar(JSON.parse(
+                buf.toString("utf8")), c, "safari");
+            const e = Object.assign({}, mapa[c],
+                catalogoFichas.resumen(ficha));
+            if (!e.rv) delete e.rv;
+            cambios[c] = e;
+          } catch (e) {}
+        }));
+      }
+      const cods = Object.keys(cambios);
+      for (let i = 0; i < cods.length; i += 400) {
+        const parte = {};
+        cods.slice(i, i + 400).forEach((c) => {
+          parte[c] = cambios[c];
+        });
+        await _fichasMarcar(parte);
+      }
+      res.status(200).json({ok: true, hechos: cambios});
+      return;
+    }
     if (b.borrar === true) {
       const snap = await fichasDoc.get();
       const mapa = (snap.exists && snap.data().m) || {};
@@ -2758,6 +2791,17 @@ exports.catalogoFichas = onRequest({
 
 const _catalogoMemo = new Map();
 
+function _conEstrellas(cuerpo, ops) {
+  if (!ops || !(ops.total > 0) || !(ops.promedio > 0)) return cuerpo;
+  try {
+    const j = JSON.parse(cuerpo);
+    j.op = {pr: ops.promedio, n: ops.total};
+    return JSON.stringify(j);
+  } catch (e) {
+    return cuerpo;
+  }
+}
+
 exports.catalogoPublico = onRequest({
   region: "us-central1",
   maxInstances: 3,
@@ -2789,7 +2833,8 @@ exports.catalogoPublico = onRequest({
     try {
       const [buf] = await getStorage().bucket()
           .file("catalogo/" + slug + ".json").download();
-      memo = {t: ahora, cuerpo: buf.toString("utf8")};
+      memo = {t: ahora, cuerpo: _conEstrellas(buf.toString("utf8"),
+          await _opinionesPublicas().catch(() => null))};
     } catch (e) {
       memo = {t: ahora, cuerpo: ""};
     }

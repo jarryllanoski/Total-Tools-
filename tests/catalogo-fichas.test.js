@@ -145,6 +145,20 @@ module.exports = async ({bloque, ok}) => {
     ok(forz.n === 1 && forz.hechos.ZZPRUEBA01.f, '«Volver a traer» busca de nuevo esa ficha aunque ya exista');
     const fuera = await F.procesar({codigos: ['ZZPRUEBA01'], mapa: {}, ahora, fetch: async (u) => /search/.test(u) ? resp(200, sugerencias(['https://malo.com/producto/x/'])) : resp(200, ''), guardar: async () => {}});
     ok(fuera.hechos.ZZPRUEBA01.x, 'no visita páginas fuera de safari.com.pe');
+    ok(r.hechos.ZZPRUEBA01.k === '250 W|2950 rpm|150 mm' && r.hechos.ZZPRUEBA01.n === 4 && !r.hechos.ZZPRUEBA01.rv, 'al traer guarda los 3 datos clave y cuántos datos tiene');
+  }
+
+  bloque('Fichas: datos clave y «Para revisar»');
+  {
+    ok(F.claves({e: [['Material', 'Plástico'], ['Velocidad', '15000 rpm'], ['Voltaje', '20 V'], ['Volumen de aire', '8.5 m3/min'], ['Peso', '2 kg']]}).join() === '20 V,8.5 m3/min,15000 rpm', 'primero lo que más importa: voltaje, caudal de aire, velocidad');
+    ok(F.claves({e: [['Batería', 'Se vende por separado'], ['Compatibilidad', 'TFBLI2001/TFBLI2002/TFBLI2003']]}).length === 0 && F.claves(null).length === 0, 'textos largos o sin números no son datos clave');
+    ok(F.claves({e: [['A', '5 m'], ['B', '5 m'], ['C', '3 kg']]}).join() === '5 m,3 kg', 'no repite el mismo valor');
+    ok(F.claves({e: [['Presión', '235 bar'], ['Potencia', '7 HP']]}).join() === '7 HP,235 bar', 'la potencia va antes que la presión aunque venga después');
+    ok(F.revisar({e: [['Presión', '? 20 bar']]}).join() === 'simbolo' && F.revisar({e: [['Presión', '\ufffd 20 bar']]}).join() === 'simbolo', 'avisa del símbolo «?» que vino mal');
+    ok(F.revisar({e: [['Capacidad de aceite', '600 l']]}).join() === 'unidad' && F.revisar({e: [['Capacidad de aceite', '0.6 l']]}).length === 0 && F.revisar({e: [['Capacidad de tanque', '600 l']]}).length === 0 && F.revisar({e: [['Capacidad de combustible', '25 l']]}).length === 0, 'avisa de «600 l» de aceite (y no de un tanque de 600 l)');
+    ok(F.revisar({e: []}).join() === 'vacia' && F.revisar({e: [['Peso', '1 kg'], ['peso', '2 kg']]}).join() === 'repetido' && F.revisar({e: [['Peso', '1 kg']]}).length === 0, 'avisa si está vacía o tiene un dato repetido; si está bien, nada');
+    const rs = F.resumen({e: [['Potencia', '7 HP'], ['Presión', '? bar']]});
+    ok(rs.n === 2 && rs.k === '7 HP' && rs.rv.join() === 'simbolo' && !('rv' in F.resumen({e: [['Potencia', '7 HP']]})), 'el resumen junta cantidad, datos clave y avisos (sin avisos si está bien)');
   }
 
   bloque('Fichas: el servidor');
@@ -165,6 +179,12 @@ module.exports = async ({bloque, ok}) => {
     ok(/match \/catalogo\/fichas\/\{archivo\} \{\s*allow read: if true;\s*allow write: if false;/.test(reglas), 'las fichas se leen públicas y solo el servidor las escribe');
     const pk = JSON.parse(E.leer('functions/package.json'));
     ok(pk.dependencies['pdf-parse'], 'usa el lector de PDF que ya tenía el servidor');
+    ok(/const e = Object\.assign\(\{f: ahora, ed: 1\},\s*catalogoFichas\.resumen\(ficha\)\);/.test(tramo), 'al guardar a mano también recalcula datos clave y avisos');
+    const rc = tramo.slice(tramo.indexOf('if (b.recalcular === true)'), tramo.indexOf('if (b.borrar === true)'));
+    ok(/if \(!mapa\[c\] \|\| !mapa\[c\]\.f\) return;/.test(rc) && /catalogoFichas\.limpiar\(JSON\.parse\(/.test(rc) && /if \(!e\.rv\) delete e\.rv;/.test(rc) && /_fichasMarcar\(parte\)/.test(rc) && !/fetch|procesar|bajarPdf/.test(rc), 'recalcular usa las fichas guardadas (no vuelve a Safari) y solo las que tienen ficha');
+    const ce = src.slice(src.indexOf('function _conEstrellas'), src.indexOf('exports.catalogoPublico'));
+    ok(/if \(!ops \|\| !\(ops\.total > 0\) \|\| !\(ops\.promedio > 0\)\) return cuerpo;/.test(ce) && /j\.op = \{pr: ops\.promedio, n: ops\.total\};/.test(ce) && !/lista|nombre|texto/.test(ce), 'el catálogo público lleva solo el promedio y el total de opiniones reales (sin nombres ni textos)');
+    ok(/cuerpo: _conEstrellas\(buf\.toString\("utf8"\),\s*await _opinionesPublicas\(\)\.catch\(\(\) => null\)\)/.test(src), 'las estrellas se suman al catálogo una vez por minuto (sin leer por cada visita)');
   }
 
   bloque('Fichas en el panel');
@@ -184,7 +204,7 @@ module.exports = async ({bloque, ok}) => {
     ok(g.e.length === 1 && Fi.tieneAlgo(g) && !Fi.tieneAlgo(Fi.paraGuardar({e: [['a', '']]})), 'no guarda filas a medias ni fichas vacías');
     C._v.items = items; C._v.fichas = mapa;
     const tab = Fi.tabHtml();
-    ok(/2 de 5 productos con ficha técnica/.test(tab) && /1 corregidas a mano · 1 no están en Safari · 1 por buscar/.test(tab), 'la pestaña muestra cuántas hay');
+    ok(/2 de 5 productos con ficha técnica/.test(tab) && /1 corregidas a mano · 0 para revisar · 1 no están en Safari · 1 por buscar/.test(tab), 'la pestaña muestra cuántas hay');
     ok(/data-fi="traer"/.test(tab) && /data-fi="traer20"/.test(tab) && /data-fi="borrar"/.test(tab) && /solo el texto/.test(tab) && /No se guardan imágenes ni el PDF/.test(tab), 'botones traer, probar 20 y borrar, y aviso de que es solo texto');
     C._v.items = [{c: 'X<1', n: '<img src=x onerror=alert(1)>'}]; C._v.fichas = {};
     ok(!/<img/.test(Fi.tabHtml()), 'escapa códigos y nombres');
@@ -192,7 +212,31 @@ module.exports = async ({bloque, ok}) => {
     const ed = Fi.editorHtml();
     ok(!/<script>|Lavadora <b>/.test(ed) && /Lavadora &amp;lt;b&amp;gt;|Lavadora &lt;b&gt;/.test(ed) && /value="&quot;7 HP&quot;"/.test(ed), 'el editor escapa todo lo que muestra');
     ok(/data-fi="guardar"/.test(ed) && /data-fi="retraer"/.test(ed) && /data-fi="filamas"/.test(ed) && /aria-label="Quitar fila 1" title="Quitar fila"/.test(ed), 'guardar, volver a traer, agregar y quitar filas (con nombre accesible)');
+    Fi._f.edit = {c: 'A1', f: {n: 'L', e: [['Potencia', '7 HP']], ap: '', re: '', ob: '', ex: [], me: '', pe: '', em: '', ma: '', ac: []}};
+    C._v.fichas = {A1: {f: 1, n: 1, k: '7 HP', rv: ['simbolo', 'unidad', 'inventado']}};
+    const edr = Fi.editorHtml();
+    ok(/⚠️ Para revisar/.test(edr) && /símbolo «\?»/.test(edr) && /600 l/.test(edr) && (edr.match(/<li>/g) || []).length === 2, 'el editor explica qué revisar (y no inventa avisos)');
+    ok(/data-fi="vista" aria-pressed="false">👁️ Así lo ve tu cliente/.test(edr) && !/fiPrev/.test(edr), 'botón de vista previa, cerrado al abrir');
+    Fi._f.edit.vista = true;
+    ok(/<div class="fi-prev" id="fiPrev">⏳<\/div>/.test(Fi.editorHtml()), 'la vista previa espera a que cargue la ficha de la tienda');
+    w.FichaVista = {html: (f, o) => 'VISTA:' + f.e.length + ':' + o.codigo + ':' + o.acciones};
+    ok(/VISTA:1:A1:false/.test(Fi.editorHtml()), 'la vista previa usa exactamente la misma ficha que ve el cliente, sin botones');
+    delete w.FichaVista;
     Fi._f.edit = null;
+    C._v.items = items;
+    C._v.fichas = {A1: {f: 1, n: 4, k: '7 HP', rv: ['simbolo']}, B2: {f: 2, ed: 1, k: ''}, C3: {x: 1}};
+    ok(Fi.cuenta(items, C._v.fichas).rv === 1 && Fi.revisar(C._v.fichas.A1).join() === 'simbolo' && Fi.revisar({x: 1, rv: ['simbolo']}).length === 0, 'cuenta las fichas para revisar');
+    const tr = Fi.tabHtml();
+    ok(/⚠️ Para revisar \(1\)/.test(tr) && /Con ficha \(1\)/.test(tr) && tr.indexOf('Para revisar (1)') < tr.indexOf('Con ficha (1)') && /1 para revisar/.test(tr), 'la pestaña separa arriba las que hay que revisar');
+    ok(/data-fi="completar">✨ Completar catálogo/.test(tr), 'un solo botón para completar fotos y fichas');
+    ok(C.sinPublicar({publicado: 100}, {A1: {ts: 50}}, {B2: {f: 150}}) && !C.sinPublicar({publicado: 200}, {A1: {ts: 50}}, {B2: {f: 150}}) && !C.sinPublicar({}, {}, {B2: {f: 1}}) && C.sinPublicar({publicado: 100, editado: 101}, {}, {}) && C.sinPublicar({publicado: 100}, {}, {D4: {q: 101}}) && !C.sinPublicar({publicado: 100, editado: 100}, {A1: {ts: 100}}, {}), 'avisa de cambios sin publicar (fichas, fotos, edición o quitadas)');
+    const csrc = E.leerReal('panel/config/catalogo.js');
+    ok(/data-fi="completar">✨ Completar catálogo \(fotos y fichas\)/.test(csrc) && /Tienes cambios sin publicar<button type="button" class="ct-b" data-publicar>/.test(csrc), 'el catálogo también ofrece «Completar» y el aviso de publicar');
+    const fsrc = E.leerReal('panel/config/fichas.js');
+    const comp = fsrc.slice(fsrc.indexOf('async function completar'), fsrc.indexOf('async function borrar'));
+    ok(/await _C\(\)\.traerFotos\(\);/.test(comp) && /await traer\(\);/.test(comp) && /if\(global\.confirm\(/.test(comp) && /await _C\(\)\.publicar\(\)/.test(comp) && comp.indexOf('confirm') < comp.indexOf('publicar()'), 'completar trae fotos y fichas y pregunta antes de publicar');
+    const pubx = C.publicable([{c: 'A1', n: 'Uno', cat: 'otros', st: 1}, {c: 'B2', n: 'Dos', cat: 'otros', st: 1}], {}, {slug: 'total'}, {A1: {f: 5, k: '7 HP|235 bar<x>'}, B2: {x: 1, k: 'no'}});
+    ok(pubx.p[0].x === '7 HP|235 bar x' && !pubx.p[1].x, 'al publicar, los datos clave viajan con el producto (limpios) para el buscador y la grilla');
     const pub = C.publicable([{c: 'A1', n: 'Uno', cat: 'otros', st: 1}, {c: 'B2', n: 'Dos', cat: 'otros', st: 1}, {c: 'C3', n: 'Tres', cat: 'otros', st: 1}], {}, {slug: 'total'}, {A1: {f: 1800000000000}, C3: {x: 5}});
     ok(pub.p.filter((p) => p.c === 'A1')[0].f === (1800000000000).toString(36) && !pub.p.filter((p) => p.c === 'C3')[0].f && !pub.p.filter((p) => p.c === 'B2')[0].f, 'al publicar, cada producto con ficha lleva su versión (y los demás nada)');
     ok(!C.publicable([{c: 'A1', n: 'Uno', cat: 'otros', st: 1}], {}, {slug: 'total'}).p[0].f, 'sin fichas, el catálogo publicado no cambia');
@@ -217,18 +261,59 @@ module.exports = async ({bloque, ok}) => {
     await T.leerFicha({c: 'A1', f: 'v1'});
     ok(f && pedidos === 1, 'cada ficha se baja una sola vez');
     ok((await T.leerFicha({c: 'BAD1', f: 'v1'})) === null && (await T.leerFicha({c: 'A1'})) === null, 'algo que no es una ficha se ignora');
-    ok(T.datosClave(f).join() === '7 HP,9.5 l/min,29 kg', 'los 3 datos clave: valores cortos con número');
-    const h = T.fichaHtml(f);
-    ok(!/<b>x/.test(h) && /Uso &lt;b&gt;x/.test(h) && !/<i>/.test(h), 'todo el texto de la ficha se escapa');
-    ok(/<h2 class="tf-t">Ficha técnica<\/h2><dl class="tf-tabla">/.test(h) && (h.match(/class="tf-f"/g) || []).length === 5, 'tabla de especificaciones');
-    ok(/<h3>Para qué sirve<\/h3>/.test(h) && /<h3>Incluye<\/h3><ul class="tf-chips"><li>Pistola<\/li>/.test(h) && /<h3>Caja<\/h3><p class="td-mono">1x2 cm<\/p>/.test(h), 'para qué sirve, incluye y caja');
-    ok(/<summary>Recomendaciones<\/summary>/.test(h) && !/<summary>Observaciones/.test(h) && /<summary>Garantía<\/summary>/.test(h), 'recomendaciones y otras secciones plegadas (las vacías no salen)');
-    ok(/Modelo M1 · Marca TOTAL/.test(h) && !/SKU/.test(h), 'abajo modelo y marca; el SKU interno no se muestra');
-    ok(T.fichaHtml(null) === '' && T.fichaHtml({e: []}) === '<div class="tf"></div>', 'sin ficha no muestra nada');
+    ok(T.datosClave(null, {x: '20 V|8.5 m3/min|x|y'}).join() === '20 V,8.5 m3/min,x', 'los datos clave publicados se usan sin bajar la ficha');
+    const pr = [{c: 'SOP1', n: 'Sopladora', x: '20 V|8.5 m3/min'}, {c: 'TAL1', n: 'Taladro 220 V'}, {c: 'DIS1', n: 'Disco', x: '115 mm'}];
+    ok(T.buscar(pr, 'sopladora 20v')[0].c === 'SOP1' && T.buscar(pr, '20v').map((x) => x.c).join() === 'SOP1' && T.buscar(pr, 'disco 115 mm')[0].c === 'DIS1' && T.buscar(pr, '8.5 m3')[0].c === 'SOP1', 'el buscador entiende datos técnicos («20v», «115 mm»)');
     const src = E.leerReal('cliente/tienda.js');
-    ok(/id="tdFicha" class="td-ficha" aria-label="Ficha técnica" hidden/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(!f \|\| _v\.prod !== p\) return;/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
-    ok(/tienda-3d\.js\?v=6/.test(src) && /tienda\.js\?v=2/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=2/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
+    ok(/id="tdFicha" class="td-ficha" aria-label="Ficha técnica" hidden/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(!r \|\| _v\.prod !== p\) return;/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
+    ok(/if\(!o \|\| !\(o\.n > 0\) \|\| !\(o\.pr > 0\) \|\| o\.pr > 5\) return '';/.test(src) && /' clientes calificaron'\) \+ ' la tienda<\/span>/.test(src), 'las estrellas solo salen con opiniones reales y dicen que son de la tienda');
+    ok(/tienda-3d\.js\?v=7/.test(src) && /tienda-asesor\.js\?v=3/.test(src) && /tienda-ficha\.js\?v=1/.test(src) && /tienda\.js\?v=3/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=3/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
     const t3 = E.leerReal('cliente/tienda-3d.js');
-    ok(/Td\.leerFicha\(p\)\.then/.test(t3) && /if\(!f \|\| !_r\.viendo \|\| _r\.viendo\.p !== p\) return;/.test(t3) && /Td\.fichaHtml\(f\)/.test(t3), 'la tienda 3D muestra la misma ficha en el panel de vidrio');
+    ok(/Td\.fichaCompleta\(p\)\.then/.test(t3) && /if\(!r \|\| !_r \|\| !_r\.viendo \|\| _r\.viendo\.p !== p\) return;/.test(t3) && /Td\.fichaHtml\(r\.f, p, true\)/.test(t3) && /opinionesHtml/.test(t3), 'la tienda 3D muestra la misma ficha (compacta) y las estrellas');
+  }
+
+  bloque('Fichas: cómo se ven');
+  {
+    const w = {};
+    vm.runInNewContext(E.leerReal('cliente/tienda-ficha.js'), {window: w});
+    const V = w.FichaVista;
+    const S = require('../functions/catalogoFichas.js');
+    const f = {e: [['Potencia', '7 HP'], ['Material', 'Acero <b>inox</b>'], ['Caudal', '9.5 l/min'], ['Peso', '29 kg'], ['Voltaje', '220 V']], ap: 'Uso <b>x</b>', ac: ['Pistola', '<i>x</i>'], me: '1x2 cm', pe: '3 kg', re: 'Ten cuidado', ob: '', ex: [['Garantía', '6 meses']], mod: 'M1', ma: 'TOTAL', sku: '999'};
+    const h = V.html(f, {codigo: 'A1', nombre: 'Lavadora'});
+    ok(!/<b>|<i>/.test(h) && /Uso &lt;b&gt;x/.test(h) && /Acero &lt;b&gt;inox/.test(h), 'todo el texto de la ficha se escapa');
+    ok(/<h2 class="tf-t">Especificaciones<\/h2><dl class="tf-tabla">/.test(h) && (h.match(/class="tf-f"/g) || []).length === 5 && !/data-tfver/.test(h), 'tabla de especificaciones (con 5 filas no hace falta «Ver todas»)');
+    ok(h.indexOf('Para qué sirve') < h.indexOf('Especificaciones') && /<h3>Incluye<\/h3><ul class="tf-chips"><li>Pistola<\/li>/.test(h) && /<h3>Para el envío<\/h3><p class="td-mono">Caja 1x2 cm · 3 kg<\/p>/.test(h), 'primero para qué sirve; luego incluye y caja para el envío');
+    ok(/<summary>Recomendaciones<\/summary>/.test(h) && !/<summary>Observaciones/.test(h) && /<summary>Garantía<\/summary>/.test(h), 'recomendaciones y otras secciones plegadas (las vacías no salen)');
+    ok(/Modelo M1 · Marca TOTAL · Datos del fabricante/.test(h) && !/999|SKU/.test(h), 'abajo modelo, marca y que son datos del fabricante; el SKU interno no se muestra');
+    ok(V.html(null) === '' && !/tf-tabla|<h3>/.test(V.html({e: []})), 'sin ficha no muestra nada');
+    ok(/data-tfpreguntar="A1"/.test(h) && /data-tfcompartir="A1"/.test(h) && !/data-tfpreguntar/.test(V.html(f, {acciones: false})), 'botones para preguntar y compartir (no en la vista previa del panel)');
+    const larga = {e: Array.from({length: 17}, (_, i) => ['Dato ' + i, i + ' cm'])};
+    const hl = V.html(larga);
+    ok((hl.match(/data-tfoculta/g) || []).length === 9 && !/data-tfver/.test(V.html({e: larga.e.slice(0, 8)})) && /data-tfver data-n="9"/.test(V.html({e: larga.e.slice(0, 9)})) && /data-tfver data-n="17" aria-expanded="false">Ver las 17</.test(hl), 'con 17 filas muestra 8 y el botón «Ver las 17»');
+    ok(/data-tfterm aria-expanded="false" aria-controls="(tf\d+d0)">Potencia<\/button>/.test(h) && /<dd class="tf-def" id="tf\d+d0" hidden>HP: /.test(h) && !/data-tfterm[^>]*>Material</.test(h), 'las palabras técnicas se explican al tocarlas (y las comunes no)');
+    ok(V.explicar('Presión', '235 bar').indexOf('bar') === 0 && V.explicar('Velocidad', '3000 rpm').indexOf('rpm') === 0 && V.explicar('Batería', '4 Ah').indexOf('Ah') === 0 && V.explicar('Color', 'Rojo') === '', 'glosario: bar, rpm, Ah y nada para lo obvio');
+    const ap = 'Ideal para limpiar autos, patios y fachadas con agua a presión. Además sirve para piscinas y paredes con moho.';
+    ok(V.primeraFrase(ap) === 'Ideal para limpiar autos, patios y fachadas con agua a presión.' && V.primeraFrase('Corta.') === 'Corta.' && V.primeraFrase('Muy buena herramienta. Esta es una frase larga para el corte. Otra.') === 'Muy buena herramienta. Esta es una frase larga para el corte.', 'para qué sirve: la primera frase y «Leer más»');
+    ok(/data-tfresto>[^<]*Además sirve/.test(V.html({e: [], ap: ap})) && /data-tfmas/.test(V.html({e: [], ap: ap})), 'el resto del texto queda a un toque');
+    const prods = [{c: 'TFBLI2001', n: 'Batería', t: 'https://firebasestorage.googleapis.com/x.png'}, {c: 'TFBLI2002', n: 'Batería 2'}, {c: 'TFYO999', n: 'Yo'}, {c: 'TFPESO1', n: 'Otro'}];
+    const fc = {e: [['Baterías compatibles', 'TFBLI2001/TFBLI2002/ZZNOEXISTE/TFYO999'], ['Peso', 'TFPESO1']]};
+    const comp = V.compatibles(fc, prods, 'TFYO999');
+    ok(comp.length === 2 && comp[0].c === 'TFBLI2001' && comp[1].c === 'TFBLI2002', 'funciona con: solo los códigos que están en tu catálogo (y no el mismo producto)');
+    const hc = V.html(fc, {productos: prods, codigo: 'A1'});
+    ok(/<h3>Funciona con<\/h3>/.test(hc) && /data-tfir="TFBLI2001" aria-label="Ver Batería"><img src="https:\/\/firebasestorage/.test(hc) && /data-tfir="TFBLI2002"[^>]*><span class="tf-sin/.test(hc), 'cada compatible es una mini tarjeta que se puede tocar');
+    ok(!/Funciona con/.test(V.html(fc, {productos: [], codigo: 'A1'})) && V.compatibles({e: [['Compatibilidad', Array.from({length: 20}, (_, i) => 'TFB' + (1000 + i)).join(' ')]]}, Array.from({length: 20}, (_, i) => ({c: 'TFB' + (1000 + i)}))).length === 8, 'sin compatibles en el catálogo no sale; y como máximo 8');
+    ok(!/<img src="j/.test(V.html(fc, {productos: [{c: 'TFBLI2001', t: 'javascript:alert(1)'}]})), 'las fotos solo vienen de tu almacén');
+    const tx = V.textoCompartir(larga, 'Lavadora', 'A1', 'https://x/y');
+    ok(/^\*Lavadora\* \(A1\)\n• Dato 0: 0 cm/.test(tx) && (tx.match(/• /g) || []).length === 12 && /https:\/\/x\/y$/.test(tx), 'compartir: nombre, código, hasta 12 datos y el link');
+    ok(/Incluye: Pistola/.test(V.textoCompartir(f, 'L', 'A1')) && /Caja: 1x2 cm · 3 kg/.test(V.textoCompartir(f, 'L', 'A1')), 'compartir incluye accesorios y caja');
+    ok(V.responder(f, '¿Cuánto pesa?') === 'Pesa 29 kg. Con caja: 3 kg.' && V.responder(f, 'que incluye') === 'Incluye: Pistola, <i>x</i>.' && V.responder({e: []}, 'qué trae') === 'Viene sin accesorios.', 'Toby responde peso e incluye');
+    ok(V.responder(fc, '¿Qué batería es compatible?').indexOf('Baterías compatibles: TFBLI2001') === 0 && V.responder(f, 'para que sirve') === 'Uso <b>x</b>' && V.responder(f, 'caudal') === 'Caudal: 9.5 l/min.' && V.responder(f, 'tienen taladros') === '' && V.responder({e: [['Ancho de hoja', '5 cm']]}, 'tienen algo de oferta') === '' && V.responder(null, 'peso') === '', 'Toby responde compatibles, para qué sirve, un dato puntual, y calla si no sabe');
+    ok(V.responder({e: [], me: '10x5 cm'}, 'cuánto mide') === 'La caja mide 10x5 cm.' && V.responder({e: [], pe: '2 kg', me: '1x1'}, 'peso') === 'Con caja pesa 2 kg y mide 1x1.', 'Toby usa la caja si no hay otro dato');
+    const casos = [f, larga, fc, {e: [['Cantidad', '4 pzs'], ['Tamaño', '7" (180 mm)'], ['Velocidad', '3000 rpm'], ['Presión', '? 20 bar']]}, {e: [['Color', 'Rojo']]}];
+    ok(casos.every((c) => V.claves(c).join('|') === S.claves(c).join('|')), 'la tienda y el servidor eligen los mismos datos clave');
+    ok(V.claves(casos[3]).join() === '3000 rpm,7" (180 mm),4 pzs' && V.claves(f).join() === '7 HP,9.5 l/min,29 kg', 'datos clave por importancia (potencia/voltaje, presión, caudal…) y sin símbolos rotos');
+    const css = E.leerReal('cliente/tienda-ficha.js');
+    ok(/prefers-reduced-motion:reduce\)\{\.tf>\*\{animation:none\}/.test(css) && /@keyframes tf-in\{from\{opacity:0;transform:translateY\(6px\)\}to\{opacity:1;transform:none\}\}/.test(css) && /animation:tf-in \.24s/.test(css), 'aparición suave de 0,24 s solo con opacidad y movimiento, y se apaga si pides menos movimiento');
+    ok(/min-height:44px/.test(css) && /\.tf-term:focus-visible/.test(css) && !/#[0-9a-f]{3,6}\b/i.test(css), 'botones grandes, foco visible y sin colores escritos a mano');
   }
 };

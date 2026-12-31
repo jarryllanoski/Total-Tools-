@@ -44,7 +44,7 @@
       else if(k.length >= 4 && kc.indexOf(k) === 0) pts = 70;
       else if(k.length >= 5 && kc.indexOf(k) >= 0) pts = 50;
       if(!pts && palabras.length){
-        var nn = ' ' + norm(p.n) + ' ' + norm(p.d || '').slice(0, 200) + ' ';
+        var nn = ' ' + norm(p.n) + ' ' + norm(p.d || '').slice(0, 200) + ' ' + (p.x ? norm(String(p.x).replace(/\|/g, ' ')) + ' ' + norm(String(p.x).replace(/ /g, '').replace(/\|/g, ' ')) + ' ' : '');
         var hits = 0;
         palabras.forEach(function(w){ if(expandir(w).some(function(x){ return nn.indexOf(' ' + x) >= 0; })) hits++; });
         if(hits) pts = 10 + Math.round(30 * hits / palabras.length) + (hits === palabras.length ? 10 : 0);
@@ -92,31 +92,40 @@
     if(!_fichas[u]) _fichas[u] = global.fetch(u).then(function(r){ return r.ok ? r.json() : null; }).then(function(f){ return f && Array.isArray(f.e) ? f : null; }).catch(function(){ delete _fichas[u]; return null; });
     return _fichas[u];
   }
-  function datosClave(f){
+  function datosClave(f, p){
+    if(p && p.x) return String(p.x).split('|').filter(Boolean).slice(0, 3);
+    if(global.FichaVista) return global.FichaVista.claves(f);
     return ((f && f.e) || []).filter(function(x){ return x && /\d/.test(x[1]) && String(x[1]).length <= 16; }).slice(0, 3).map(function(x){ return x[1]; });
   }
+  var FICHA = 'cliente/tienda-ficha.js?v=1';
+  var _cargaFi = null;
+  function cargarFichaVista(){
+    if(global.FichaVista) return Promise.resolve(global.FichaVista);
+    if(!_cargaFi) _cargaFi = _script(FICHA).then(function(){ return global.FichaVista; }, function(e){ _cargaFi = null; throw e; });
+    return _cargaFi;
+  }
+  function fichaCompleta(p){
+    return Promise.all([leerFicha(p), cargarFichaVista()]).then(function(r){ return r[0] ? {f: r[0], V: r[1]} : null; });
+  }
   function _lista(l){ return '<ul class="tf-chips">' + l.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
-  function fichaHtml(f){
-    if(!f) return '';
-    var caja = [f.me, f.pe, f.em].filter(Boolean);
-    var pie = [f.mod ? 'Modelo ' + f.mod : '', f.ma ? 'Marca ' + f.ma : ''].filter(Boolean);
-    var mas = [['Recomendaciones', f.re], ['Observaciones', f.ob]].concat((f.ex || []).map(function(x){ return [x[0], x[1]]; })).filter(function(x){ return x[0] && x[1]; });
-    return '<div class="tf">' +
-      ((f.e || []).length ? '<h2 class="tf-t">Ficha técnica</h2><dl class="tf-tabla">' + f.e.map(function(x){ return '<div class="tf-f"><dt>' + esc(x[0]) + '</dt><dd class="td-mono">' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
-      (f.ap ? '<div class="tf-b"><h3>Para qué sirve</h3><p>' + esc(f.ap) + '</p></div>' : '') +
-      ((f.ac || []).length ? '<div class="tf-b"><h3>Incluye</h3>' + _lista(f.ac) + '</div>' : '') +
-      (caja.length ? '<div class="tf-b"><h3>Caja</h3><p class="td-mono">' + esc(caja.join(' · ')) + '</p></div>' : '') +
-      mas.map(function(x){ return '<details class="tf-d"><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('') +
-      (pie.length ? '<p class="tf-pie td-mono">' + esc(pie.join(' · ')) + '</p>' : '') + '</div>';
+  function fichaHtml(f, p, chico){
+    return f && global.FichaVista ? global.FichaVista.html(f, {productos: _c ? _c.p : [], codigo: p ? p.c : f.c, nombre: p ? p.n : f.n}).replace(/^<div class="tf"/, chico ? '<div class="tf tf-chico"' : '<div class="tf"') : '';
+  }
+  function chipsHtml(p){ var cl = datosClave(null, p); return cl.length ? _lista(cl) : ''; }
+  function opinionesHtml(){
+    var o = _c && _c.op;
+    if(!o || !(o.n > 0) || !(o.pr > 0) || o.pr > 5) return '';
+    var pr = (Math.round(o.pr * 10) / 10).toFixed(1);
+    return '<div class="td-op" aria-label="Clientes de la tienda: ' + pr + ' de 5 en ' + o.n + ' opiniones"><b aria-hidden="true">★ ' + pr + '</b> <span aria-hidden="true">· ' + o.n + (o.n === 1 ? ' cliente calificó' : ' clientes calificaron') + ' la tienda</span></div>';
   }
   function _pintarFicha(p){
-    leerFicha(p).then(function(f){
-      if(!f || _v.prod !== p) return;
-      _v.ficha = f;
-      var caja = $('tdFicha'), ch = $('tdChips'), cl = datosClave(f);
-      if(caja){ caja.innerHTML = fichaHtml(f); caja.hidden = false; }
-      if(ch && cl.length){ ch.innerHTML = _lista(cl); ch.hidden = false; }
-    });
+    fichaCompleta(p).then(function(r){
+      if(!r || _v.prod !== p) return;
+      _v.ficha = r.f;
+      var caja = $('tdFicha'), ch = $('tdChips');
+      if(caja){ caja.innerHTML = fichaHtml(r.f, p); caja.hidden = false; }
+      if(ch && ch.hidden){ var h = _lista(datosClave(r.f)); if(datosClave(r.f).length){ ch.innerHTML = h; ch.hidden = false; } }
+    }, function(){});
   }
 
   function premioDeHoy(){
@@ -162,9 +171,10 @@
   var SVG_COMPARTIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5"/></svg>';
 
   function celda(p){
+    var cl = p.x ? String(p.x).split('|')[0] : '';
     var img = p.t ? '<img class="td-img" src="' + escU(p.t) + '" alt="" loading="lazy" decoding="async">' : '<span class="td-sinfoto td-mono">' + esc(p.c) + '</span>';
     return '<a class="td-celda' + (p.s === 0 ? ' agot' : '') + '" href="?c=' + encodeURIComponent(_v.slug) + '&p=' + encodeURIComponent(p.c) + '" data-p="' + esc(p.c) + '" aria-label="' + esc(p.n + (p.p ? ', ' + soles(p.p) : '') + (p.s === 0 ? ', consultar disponibilidad' : '')) + '">' +
-      '<span class="td-halo" aria-hidden="true"></span>' + img +
+      '<span class="td-halo" aria-hidden="true"></span>' + img + (cl ? '<span class="td-clave td-mono" aria-hidden="true">' + esc(cl) + '</span>' : '') +
       (p.s === 0 ? '<span class="td-agot" aria-hidden="true"></span>' : '') +
       '<span class="td-etq td-mono" aria-hidden="true">' + esc(p.c) + (p.p ? ' · ' + esc(soles(p.p)) : '') + '</span></a>';
   }
@@ -195,7 +205,7 @@
 
   var RECORRIDO = 'cliente/tienda-recorrido.js?v=1';
   var PLANO = 'cliente/tienda-plano.js?v=1';
-  var TIENDA3D = 'cliente/tienda-3d.js?v=6';
+  var TIENDA3D = 'cliente/tienda-3d.js?v=7';
   var _cargaRec = null;
   function _script(src){
     return new Promise(function(ok, mal){
@@ -218,7 +228,7 @@
     _cargaRec.catch(function(){ _cargaRec = null; });
     return _cargaRec;
   }
-  var ASESOR = 'cliente/tienda-asesor.js?v=2';
+  var ASESOR = 'cliente/tienda-asesor.js?v=3';
   var _cargaAs = null;
   function cargarAsesor(){
     if(global.Asesor) return Promise.resolve(global.Asesor);
@@ -267,8 +277,8 @@
       '<span class="td-marca">' + esc(_c.nombre) + '</span><button type="button" class="td-ico" data-compartir aria-label="Compartir producto" title="Compartir">' + SVG_COMPARTIR.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:1.8"') + '</button></div>' +
       '<div class="td-prod-g"><button type="button" class="td-info-btn" data-info aria-label="Ver descripción y ficha" title="Descripción y ficha">' + SVG_I + '</button>' +
       '<div class="td-galeria">' + foto + '</div>' +
-      '<section class="td-compra" aria-label="Comprar"><h1 class="td-nom">' + esc(p.n) + '</h1><div class="td-cod td-mono">' + esc(p.c) + '</div><div id="tdChips" class="td-chips" hidden></div>' + precio +
-      '<div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' +
+      '<section class="td-compra" aria-label="Comprar"><h1 class="td-nom">' + esc(p.n) + '</h1><div class="td-cod td-mono">' + esc(p.c) + '</div><div id="tdChips" class="td-chips"' + (p.x ? '>' + chipsHtml(p) : ' hidden>') + '</div>' + precio +
+      '<div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' + opinionesHtml() +
       '<div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-cant="-1" aria-label="Menos" title="Menos">−</button><output id="tdCant">' + _v.cant + '</output><button type="button" data-cant="1" aria-label="Más" title="Más">+</button></div>' +
       '<div class="td-barra">' + precio.replace('td-precio', 'td-precio td-solo-cel') + '<button type="button" class="td-pildora" data-agregar>Agregar</button></div>' +
       '<button type="button" class="td-pildora sec" data-preguntar>Preguntar a un asesor</button>' +
@@ -304,7 +314,7 @@
 
   function abrirInfo(){
     var p = _v.prod, d = $('tdInfo'); if(!p || !d) return;
-    d.innerHTML = '<button type="button" class="td-x" data-cerrar-info aria-label="Cerrar" title="Cerrar">' + SVG_X + '</button><div class="td-info-c"><h2>' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' + (p.d ? '<p class="td-texto">' + esc(p.d) + '</p>' : '') + (_v.ficha ? fichaHtml(_v.ficha) : (p.d ? '' : '<p class="td-texto">Pronto agregaremos la ficha técnica. Pregúntanos lo que necesites saber.</p>')) + '</div>';
+    d.innerHTML = '<button type="button" class="td-x" data-cerrar-info aria-label="Cerrar" title="Cerrar">' + SVG_X + '</button><div class="td-info-c"><h2>' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' + (p.d ? '<p class="td-texto">' + esc(p.d) + '</p>' : '') + (_v.ficha ? fichaHtml(_v.ficha, p) : (p.d ? '' : '<p class="td-texto">Pronto agregaremos la ficha técnica. Pregúntanos lo que necesites saber.</p>')) + '</div>';
     d.hidden = false;
     var x = d.querySelector('[data-cerrar-info]'); if(x) x.focus();
   }
@@ -393,7 +403,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

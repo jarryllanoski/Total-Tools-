@@ -28,7 +28,7 @@ module.exports = async ({bloque, ok}) => {
     });
     const grandes = [...new Set(Object.keys(TOPES).flatMap(recursos))].map((f) => [f, Math.round(fs.statSync(path.join(E.RAIZ, f)).size / 1024)]).filter((x) => x[1] > MAX_ARCHIVO_KB);
     ok(grandes.length === 0, 'ningún archivo pasa de ' + MAX_ARCHIVO_KB + ' KB (si crece, se parte en módulos) ' + grandes.map((x) => x.join(' ')).join(', '));
-    const aparte = ['cliente/tienda-recorrido.js', 'cliente/tienda-asesor.js', 'cliente/tienda-sala.js', 'cliente/tienda-plano.js', 'cliente/tienda-3d.js', 'cliente/tienda-3d-gente.js'].map((f) => [f, Math.round(fs.statSync(path.join(E.RAIZ, f)).size / 1024)]);
+    const aparte = ['cliente/tienda-recorrido.js', 'cliente/tienda-asesor.js', 'cliente/tienda-ficha.js', 'cliente/tienda-sala.js', 'cliente/tienda-plano.js', 'cliente/tienda-3d.js', 'cliente/tienda-3d-gente.js'].map((f) => [f, Math.round(fs.statSync(path.join(E.RAIZ, f)).size / 1024)]);
     ok(aparte.every((x) => x[1] <= (/tienda-3d\.js$/.test(x[0]) ? 70 : 45)), 'las partes de la tienda que se cargan aparte pesan poco: ' + aparte.map((x) => x[0].split('/')[1] + ' ' + x[1] + ' KB').join(', '));
     const head = (h) => { const t = fs.readFileSync(path.join(E.RAIZ, h), 'utf8'); return t.slice(0, t.indexOf('</head>')); };
     const bloquean = (h) => (head(h).match(/<script(?![^>]*\b(?:defer|async)\b)[^>]*\bsrc="[^"]+"/g) || []);

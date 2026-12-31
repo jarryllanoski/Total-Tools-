@@ -988,19 +988,19 @@
     capa.innerHTML = '<aside class="t3-vista" role="dialog" aria-label="' + esc(p.n) + '"><button type="button" class="td-ico t3-vx" data-vcerrar aria-label="Volver al estante" title="Volver al estante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button>' +
       '<h2 class="td-nom">' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' +
       '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' +
-      '<div id="t3Chips" class="td-chips" hidden></div>' +
+      (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
       (p.d || p.f ? '<details class="t3-ficha"' + (p.f ? ' id="t3Ficha"' : '') + '><summary>' + (p.f ? 'Ficha técnica' : 'Descripción') + '</summary>' + (p.d ? '<div class="td-texto">' + esc(p.d) + '</div>' : '') + '<div class="t3-fi"></div></details>' : '') +
       '<div class="t3-vfila"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +
       '<button type="button" class="td-pildora" data-vagregar>Agregar al carrito</button></div>' +
       '<div class="t3-vfila"><button type="button" class="td-pildora sec" data-vpreguntar>Preguntar a Delfi</button><button type="button" class="td-pildora sec" data-vcompartir>Compartir</button></div></aside>';
     var b = capa.querySelector('[data-vagregar]'); if(b) setTimeout(function(){ try{ b.focus({preventScroll: true}); }catch(e){} }, 60);
     var Td = global.Tienda;
-    if(p.f && Td.leerFicha) Td.leerFicha(p).then(function(f){
-      if(!f || !_r.viendo || _r.viendo.p !== p) return;
-      var d = capa.querySelector('#t3Ficha .t3-fi'), ch = $('t3Chips'), cl = Td.datosClave(f);
-      if(d) d.innerHTML = Td.fichaHtml(f);
-      if(ch && cl.length){ ch.innerHTML = '<ul class="tf-chips">' + cl.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; ch.hidden = false; }
-    });
+    if(p.f && Td.fichaCompleta) Td.fichaCompleta(p).then(function(r){
+      if(!r || !_r || !_r.viendo || _r.viendo.p !== p) return;
+      var d = capa.querySelector('#t3Ficha .t3-fi'), ch = $('t3Chips'), cl = Td.datosClave(r.f);
+      if(d) d.innerHTML = Td.fichaHtml(r.f, p, true);
+      if(ch && ch.hidden && cl.length){ ch.innerHTML = '<ul class="tf-chips">' + cl.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; ch.hidden = false; }
+    }, function(){});
   }
 
   function cerrarVista(inmediato){

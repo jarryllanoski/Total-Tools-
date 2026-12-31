@@ -73,6 +73,19 @@
     if(!t) return;
     _burbuja(esc(t), 'yo');
     if(_a.humano){ enviarHumano(t); return; }
+    var T = global.Tienda, prod = _a.prod || (T && T.producto && T.producto());
+    if(prod && prod.f && T.fichaCompleta && !/^(hola|buenas|buenos)/i.test(t)){
+      T.fichaCompleta(prod).then(function(r){
+        var res = r && r.V.responder(r.f, t);
+        if(res){ _burbuja('Según la ficha de <b>' + esc(prod.n) + '</b>: ' + esc(res)); _chips(['¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona']); return; }
+        _responder(t);
+      }, function(){ _responder(t); });
+      return;
+    }
+    _responder(t);
+  }
+
+  function _responder(t){
     var d = _datos();
     var r = entender(t, d ? d.p : []);
     if(r.tipo === 'saludo'){ _burbuja('¡Hola! Dime qué herramienta buscas y te llevo hasta ella. Por ejemplo: «amoladora», «taladro inalámbrico» o un código.'); _chips(_sugerencias()); return; }
@@ -177,7 +190,7 @@
       _burbuja('¡Hola! Soy ' + (global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado() ? 'Delfi' : 'Toby') + '. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
       _chips(_sugerencias());
     }
-    if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?'); _chips(['Hablar con una persona']); }
+    if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?' + (prod.f ? ' Puedo contarte lo que dice su ficha técnica.' : '')); _chips(prod.f ? ['¿Para qué sirve?', '¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona'] : ['Hablar con una persona']); }
     setTimeout(function(){ var q = $('asQ'); if(q) q.focus(); }, 60);
   }
   function cerrar(){ var c = $('asChat'); if(c) c.hidden = true; _a.abierto = false; }

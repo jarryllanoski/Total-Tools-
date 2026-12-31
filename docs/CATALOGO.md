@@ -23,20 +23,30 @@
   traer una), `ver`, `guardar` (lo corregido en el panel; el servidor vuelve a
   limpiar), `quitar` y `borrar` (conserva las corregidas a mano).
 - `panel/config/fichas.js` (módulo `fichas`, se carga al abrir 📄 Fichas o
-  la ficha de un producto): traer, probar con 20, borrar y editor por producto.
+  la ficha de un producto): ✨ Completar catálogo (fotos y fichas, y pregunta
+  antes de publicar), traer, probar con 20, borrar, «⚠️ Para revisar» y editor
+  por producto con vista previa «Así lo ve tu cliente».
+- `cliente/tienda-ficha.js` (`FichaVista`, se carga aparte al abrir un producto
+  con ficha; el panel lo usa para la vista previa): arma la ficha, el glosario,
+  «Funciona con», compartir y las respuestas de Toby/Delfi.
 - `tienda.html` + `cliente/tienda.js` + `cliente/tienda.css`: catálogo público.
 
 ## Datos
 - `panel/catalogo`: nombre, link (`slug`), aviso, precios, fechas.
 - `panel/catalogoItems.t`: borrador en texto (`c n cat catN pr st d de oc ft fm cm`).
 - `panel/catalogoFotos.m`: fotos de Safari por código (las escribe el servidor).
-- `panel/catalogoFichas.m`: hoja de control de fichas por código: `{f, n}` con
-  ficha, `ed: 1` corregida a mano, `x` no está en Safari (reintento a 30 días),
+- `panel/catalogoFichas.m`: hoja de control de fichas por código: `{f, n, k, rv}`
+  con ficha (`k` hasta 3 datos clave separados por `|`, `rv` avisos para revisar:
+  `simbolo`, `unidad`, `vacia`, `repetido`). `recalcular` los vuelve a calcular
+  desde las fichas guardadas, sin ir a Safari, `ed: 1` corregida a mano, `x` no está en Safari (reintento a 30 días),
   `q` quitada. La escribe el servidor, código por código (`FieldPath`).
 - Storage `catalogo/fichas/<CODIGO>.json`: la ficha (`e` especificaciones,
   `ap`, `re`, `ob`, `ex` otras secciones, `me`, `pe`, `em`, `ma`, `ac`, `sku`,
   `mod`, `o` safari|manual). Lectura pública, escritura solo del servidor,
-  caché de un día. Al publicar, cada producto con ficha lleva `f` (versión).
+  caché de un día. Al publicar, cada producto con ficha lleva `f` (versión) y
+  `x` (datos clave), que usan la grilla, el buscador y los relacionados sin bajar
+  la ficha. `catalogoPublico` agrega `op: {pr, n}` (promedio y total de opiniones
+  reales) solo si hay opiniones; nunca nombres ni comentarios.
 - Storage `catalogo/<slug>.json`: lo publicado (lectura pública, sin costo de
   Firestore, caché 60 s). Nunca lleva el costo.
 
@@ -46,11 +56,23 @@ al pasar el mouse hay brillo detrás y los demás se apagan. La vista de product
 tiene botón ⓘ (descripción), fotos y compra fija. El carrito arma un mensaje de
 WhatsApp con el formato `1°.- *CODIGO* ...... N und`.
 
-Si el producto tiene `f`, al abrirlo se baja su ficha (una vez) y se muestran
-3 datos clave como pastillas bajo el nombre y, debajo de la compra, la ficha:
-tabla de especificaciones, para qué sirve, incluye, caja y recomendaciones u
-observaciones plegadas. Abajo van modelo y marca; el SKU interno de Safari no se
-muestra. La tienda 3D muestra la misma ficha en el panel de vidrio.
+Los datos clave (`x`) salen como pastillas bajo el nombre al instante, en la
+grilla al pasar el mouse (computadora) y siempre en «También te puede servir».
+El buscador también los usa («sopladora 20v», «disco 115 mm»). Si hay
+opiniones, bajo «Disponible» sale «★ 4.8 · N clientes calificaron la tienda».
+
+Si el producto tiene `f`, al abrirlo se baja su ficha (una vez) y, debajo de la
+compra, se arma con lo esencial primero: para qué sirve (una frase y «Leer
+más»), especificaciones (8 filas y «Ver las N»; las palabras técnicas se
+explican al tocarlas), «Funciona con» (códigos compatibles que están en el
+catálogo, como mini tarjetas), incluye, «Para el envío» (caja y peso),
+recomendaciones u observaciones plegadas, «¿Dudas con esta ficha?» (WhatsApp
+con el código) y «Compartir ficha» (texto ordenado con el link). Abajo modelo,
+marca y «Datos del fabricante»; el SKU interno no se muestra. Aparece con un
+movimiento suave de 0,24 s que se apaga con «reducir movimiento». El ⓘ, la
+tienda 3D (versión compacta) y Toby/Delfi («¿qué incluye?», «¿cuánto pesa?»,
+«¿qué batería es compatible?») usan la misma ficha. Nada de contadores ni
+urgencias inventadas.
 
 ## Tienda recorrible (`cliente/tienda-recorrido.js`)
 Se carga aparte solo al entrar. Puerta, 6 personajes y apodo (letras y

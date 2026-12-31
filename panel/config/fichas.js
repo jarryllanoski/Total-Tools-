@@ -7,9 +7,11 @@
   var MAX_FILAS = 30;
   var CAMPOS = [['ap', 'Para qué sirve (Aplicación)', 900], ['re', 'Recomendaciones', 900], ['ob', 'Observaciones', 900]];
   var CAJA = [['me', 'Medida', 80], ['pe', 'Peso', 80], ['em', 'Empaque', 80], ['ma', 'Marca', 40]];
-  var ESTILOS = '.fi-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;gap:6px;align-items:center}.fi-fila .ct-in{margin:2px 0;font-size:14px}.fi-meta{font-size:12px;color:var(--text2);font-family:ui-monospace,monospace;margin:4px 0}.fi-est{font-size:11px;font-weight:700;color:var(--text2)}.fi-est svg{width:12px;height:12px}.fi-est.ok{color:var(--accion-texto)}';
+  var ESTILOS = '.fi-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;gap:6px;align-items:center}.fi-fila .ct-in{margin:2px 0;font-size:14px}.fi-meta{font-size:12px;color:var(--text2);font-family:ui-monospace,monospace;margin:4px 0}.fi-est{font-size:11px;font-weight:700;color:var(--text2)}.fi-est svg{width:12px;height:12px}.fi-est.ok{color:var(--accion-texto)}.fi-est.rv{color:var(--amber,var(--texto))}.fi-rv{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--borde-fuerte);font-size:13px;line-height:1.45}.fi-rv ul{margin:4px 0 0;padding-left:18px}.fi-prev{--texto:var(--negro);--texto-2:color-mix(in srgb,var(--negro) 64%,var(--blanco));--g4:color-mix(in srgb,var(--negro) 12%,var(--blanco));--g6:color-mix(in srgb,var(--negro) 24%,var(--blanco));--g1:color-mix(in srgb,var(--negro) 4%,var(--blanco));background:var(--blanco);color:var(--negro);border-radius:14px;padding:14px;margin:8px 0}';
+  var MOTIVOS = {simbolo: 'Hay un símbolo «?» que vino mal desde Safari (suele ser ≤ o ≥).', unidad: 'Una cantidad parece estar en la unidad equivocada (por ejemplo «600 l» de aceite en vez de 600 ml).', vacia: 'No tiene especificaciones.', repetido: 'Hay un dato repetido.'};
+  var VISTA = 'cliente/tienda-ficha.js?v=1';
 
-  var _f = {trayendo: false, parar: false, progreso: '', edit: null, desde: -1};
+  var _f = {trayendo: false, parar: false, progreso: '', edit: null, desde: -1, recalculado: false};
 
   function _C(){ return global.Catalogo; }
   function _v(){ return _C()._v; }
@@ -18,6 +20,8 @@
   function _txt(v, max){ return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200); }
   function _toast(t){ if(typeof global.toast === 'function') global.toast(t); }
   function _el(id){ return global.document.getElementById(id); }
+
+  function revisar(e){ return e && e.f && Array.isArray(e.rv) ? e.rv.filter(function(x){ return MOTIVOS[x]; }) : []; }
 
   function estado(e){
     if(!e) return '';
@@ -37,9 +41,10 @@
   }
 
   function cuenta(items, mapa){
-    var r = {con: 0, ed: 0, nohay: 0, total: (items || []).length};
+    var r = {con: 0, ed: 0, nohay: 0, rv: 0, total: (items || []).length};
     (items || []).forEach(function(it){
       var s = estado((mapa || {})[it.c]);
+      if(revisar((mapa || {})[it.c]).length) r.rv++;
       if(s === 'safari' || s === 'editada') r.con++;
       if(s === 'editada') r.ed++;
       if(s === 'nohay') r.nohay++;
@@ -104,6 +109,32 @@
     _repintar();
   }
 
+  async function recalcular(){
+    var v = _v();
+    var falta = Object.keys(v.fichas || {}).some(function(c){ var e = v.fichas[c]; return e && e.f && e.k === undefined; });
+    if(!falta || _f.recalculado) return;
+    _f.recalculado = true;
+    try{
+      var j = await _pedir({recalcular: true});
+      Object.keys(j.hechos || {}).forEach(function(c){ v.fichas[c] = j.hechos[c]; });
+      _repintar();
+    }catch(e){}
+  }
+
+  async function completar(){
+    if(_f.trayendo || _v().trayendo) return;
+    var antes = cuenta(_v().items, _v().fichas).con;
+    var fotosAntes = Object.keys(_v().fotos || {}).filter(function(c){ return _v().fotos[c] && _v().fotos[c].t; }).length;
+    _toast('✨ Completando catálogo: primero las fotos, luego las fichas…');
+    await _C().traerFotos();
+    if(_v().parar) return;
+    await traer();
+    if(_f.parar) return;
+    var fichas = cuenta(_v().items, _v().fichas).con - antes;
+    var fotos = Object.keys(_v().fotos || {}).filter(function(c){ return _v().fotos[c] && _v().fotos[c].t; }).length - fotosAntes;
+    if(global.confirm('Listo: ' + fotos + ' fotos y ' + fichas + ' fichas nuevas.\n\n¿Publicar el catálogo ahora para que tus clientes lo vean?')) await _C().publicar();
+  }
+
   async function borrar(){
     if(_f.trayendo) return;
     if(!global.confirm('¿Borrar TODAS las fichas traídas de Safari?\n\nLas que corregiste a mano se conservan. Luego puedes volver a traerlas.')) return;
@@ -120,24 +151,28 @@
 
   function _tarjeta(it){
     var v = _v(), s = estado(v.fichas[it.c]);
-    var etq = s === 'safari' ? '📄 ' + ((v.fichas[it.c] || {}).n || 0) + ' datos' : s === 'editada' ? '✏️ Editada' : s === 'nohay' ? 'No está en Safari' : s === 'quitada' ? 'Quitada' : 'Sin buscar';
-    return '<button type="button" class="ct-card" data-fi="abrir" data-c="' + _esc(it.c) + '" aria-label="Ficha de ' + _esc(it.c) + '"><span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span><span class="fi-est' + (s === 'safari' || s === 'editada' ? ' ok' : '') + '">' + _esc(etq) + '</span></button>';
+    var rv = revisar(v.fichas[it.c]).length;
+    var etq = rv ? '⚠️ Revisar' : s === 'safari' ? '📄 ' + ((v.fichas[it.c] || {}).n || 0) + ' datos' : s === 'editada' ? '✏️ Editada' : s === 'nohay' ? 'No está en Safari' : s === 'quitada' ? 'Quitada' : 'Sin buscar';
+    return '<button type="button" class="ct-card" data-fi="abrir" data-c="' + _esc(it.c) + '" aria-label="Ficha de ' + _esc(it.c) + '"><span class="ct-cod">' + _esc(it.c) + '</span><span class="ct-nom">' + _esc(it.n) + '</span><span class="fi-est' + (rv ? ' rv' : s === 'safari' || s === 'editada' ? ' ok' : '') + '">' + _esc(etq) + '</span></button>';
   }
 
   function tabHtml(){
     _estilos();
+    recalcular();
     var v = _v();
     var n = cuenta(v.items, v.fichas), faltan = pendientes(v.items, v.fichas).length;
     var pct = n.total ? Math.round(n.con * 100 / n.total) : 0;
     var q = String(_f.q || '').toLowerCase();
     var lista = v.items.filter(function(it){ return !q || (it.c + ' ' + it.n).toLowerCase().indexOf(q) >= 0; });
-    var con = lista.filter(function(it){ var s = estado(v.fichas[it.c]); return s === 'safari' || s === 'editada'; });
+    var para = lista.filter(function(it){ return revisar(v.fichas[it.c]).length; });
+    var con = lista.filter(function(it){ var s = estado(v.fichas[it.c]); return (s === 'safari' || s === 'editada') && !revisar(v.fichas[it.c]).length; });
     var sin = lista.filter(function(it){ var s = estado(v.fichas[it.c]); return s !== 'safari' && s !== 'editada'; });
-    return '<div class="ct-card-i"><b>' + n.con + ' de ' + n.total + ' productos con ficha técnica</b><span class="ct-barra"><i style="width:' + pct + '%"></i></span><small>' + n.ed + ' corregidas a mano · ' + n.nohay + ' no están en Safari · ' + faltan + ' por buscar</small></div>' +
+    return '<div class="ct-card-i"><b>' + n.con + ' de ' + n.total + ' productos con ficha técnica</b><span class="ct-barra"><i style="width:' + pct + '%"></i></span><small>' + n.ed + ' corregidas a mano · ' + n.rv + ' para revisar · ' + n.nohay + ' no están en Safari · ' + faltan + ' por buscar</small></div>' +
       (_f.trayendo ? '<div class="ct-aviso info" role="status" aria-live="polite">⏳ ' + _esc(_f.progreso || 'Buscando…') + '</div><button type="button" class="ct-b" data-fi="parar">Detener</button>' :
-        '<button type="button" class="ct-b pri" data-fi="traer"' + (faltan ? '' : ' disabled') + '>📄 Traer fichas de Safari</button><div class="ct-acc"><button type="button" class="ct-b" data-fi="traer20"' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-fi="borrar">🗑️ Borrar fichas de Safari</button></div>') +
+        '<button type="button" class="ct-b pri" data-fi="completar">✨ Completar catálogo (fotos y fichas)</button><div class="ct-acc"><button type="button" class="ct-b" data-fi="traer"' + (faltan ? '' : ' disabled') + '>📄 Traer solo fichas</button><button type="button" class="ct-b" data-fi="traer20"' + (faltan ? '' : ' disabled') + '>🧪 Probar con los primeros 20</button><button type="button" class="ct-b" data-fi="borrar">🗑️ Borrar fichas de Safari</button></div>') +
       '<div class="ct-nota">Se copia <b>solo el texto</b> de la ficha técnica de safari.com.pe (especificaciones, para qué sirve, recomendaciones, observaciones, caja, marca y accesorios). No se guardan imágenes ni el PDF. Cada ficha se busca <b>una sola vez</b>; si un código no aparece, se reintenta en 30 días. Toca un producto para ver o corregir su ficha. Después, <b>publica el catálogo</b> para que la tienda la muestre.</div>' +
       '<input class="ct-in" id="ctFiQ" type="search" placeholder="Buscar por código o nombre" aria-label="Buscar ficha" value="' + _esc(_f.q || '') + '">' +
+      (para.length ? '<div class="ct-sec">⚠️ Para revisar (' + para.length + ')</div><div class="ct-grilla">' + para.slice(0, 60).map(_tarjeta).join('') + '</div>' : '') +
       (con.length ? '<div class="ct-sec">Con ficha (' + con.length + ')</div><div class="ct-grilla">' + con.slice(0, 60).map(_tarjeta).join('') + '</div>' : '') +
       (sin.length ? '<div class="ct-sec">Sin ficha (' + sin.length + ')</div><div class="ct-grilla">' + sin.slice(0, 60).map(_tarjeta).join('') + '</div>' : '');
   }
@@ -153,6 +188,9 @@
     return '<div class="ct-editor" id="ctFiEd" role="dialog" aria-label="Ficha técnica de ' + _esc(ed.c) + '"><div class="ct-ed-cab"><b>📄 ' + _esc(ed.c) + '</b><button type="button" class="ct-x" data-fi="cerrar" aria-label="Cerrar" title="Cerrar">✕</button></div>' +
       '<div class="fi-meta">' + _esc([f.sku ? 'SKU ' + f.sku : '', f.mod ? 'Modelo ' + f.mod : '', e === 'editada' ? 'corregida a mano' : e === 'safari' ? 'de Safari' : 'sin ficha'].filter(Boolean).join(' · ')) + '</div>' +
       (f.n ? '<div class="ct-nota">' + _esc(f.n) + '</div>' : '') +
+      (revisar(_v().fichas[ed.c]).length ? '<div class="fi-rv" role="note"><b>⚠️ Para revisar</b><ul>' + revisar(_v().fichas[ed.c]).map(function(x){ return '<li>' + _esc(MOTIVOS[x]) + '</li>'; }).join('') + '</ul></div>' : '') +
+      '<button type="button" class="ct-b" data-fi="vista" aria-pressed="' + !!ed.vista + '">👁️ Así lo ve tu cliente</button>' +
+      (ed.vista ? '<div class="fi-prev" id="fiPrev">' + (global.FichaVista ? global.FichaVista.html(paraGuardar(f), {productos: _productos(), codigo: ed.c, nombre: (_item(ed.c) || {}).n, acciones: false}) : '⏳') + '</div>' : '') +
       '<div class="ct-sec">Especificaciones</div>' + filas +
       '<button type="button" class="ct-b" data-fi="filamas"' + (f.e.length >= MAX_FILAS ? ' disabled' : '') + '>➕ Agregar dato</button>' +
       CAMPOS.map(function(c){ return '<label class="ct-lbl">' + c[1] + '<textarea class="ct-in ct-area" data-fc="' + c[0] + '" maxlength="' + c[2] + '">' + _esc(f[c[0]]) + '</textarea></label>'; }).join('') +
@@ -176,6 +214,24 @@
   }
 
   function _item(c){ return _v().items.filter(function(it){ return it.c === c; })[0] || null; }
+  function _productos(){ var C = _C(), v = _v(); return v.items.map(function(it){ var ft = C.fotoDe(it, v.fotos); return {c: it.c, n: it.n, t: ft ? ft.t : ''}; }); }
+  function _cargarVista(){
+    if(global.FichaVista) return Promise.resolve();
+    if(_f.cargandoVista) return _f.cargandoVista;
+    _f.cargandoVista = new Promise(function(ok, mal){
+      var sc = global.document.createElement('script'); sc.src = VISTA; sc.defer = true;
+      sc.onload = function(){ ok(); }; sc.onerror = function(){ _f.cargandoVista = null; mal(new Error('vista')); };
+      global.document.head.appendChild(sc);
+    });
+    return _f.cargandoVista;
+  }
+  function vista(){
+    if(!_f.edit || !_f.edit.f) return;
+    _leer();
+    _f.edit.vista = !_f.edit.vista;
+    pintarEditor();
+    if(_f.edit.vista) _cargarVista().then(function(){ if(_f.edit && _f.edit.vista) pintarEditor(); }, function(){ _toast('⚠️ No se pudo cargar la vista previa'); });
+  }
 
   async function abrir(c){
     var it = _item(c);
@@ -250,6 +306,8 @@
 
   function click(b){
     var a = b.getAttribute('data-fi');
+    if(a === 'completar') return completar();
+    if(a === 'vista') return vista();
     if(a === 'traer') return traer();
     if(a === 'traer20') return traer(20);
     if(a === 'borrar') return borrar();
@@ -269,7 +327,7 @@
     _f.tq = setTimeout(function(){ _repintar(); var el = _el('ctFiQ'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 220);
   }
 
-  global.Fichas = {estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
+  global.Fichas = {revisar: revisar, completar: completar, recalcular: recalcular, MOTIVOS: MOTIVOS, estado: estado, pendientes: pendientes, cuenta: cuenta, deFormulario: deFormulario, paraGuardar: paraGuardar, tieneAlgo: tieneAlgo,
     tabHtml: tabHtml, editorHtml: editorHtml, abrir: abrir, cerrar: cerrar, guardar: guardar, traer: traer, borrar: borrar, retraer: retraer, quitar: quitar, click: click, buscar: buscar,
     editando: function(){ return !!_f.edit; }, _f: _f, FN: FN, LOTE: LOTE};
 })(window);

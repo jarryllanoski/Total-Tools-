@@ -68,13 +68,14 @@
       pasos: [
         'Arriba, toca <b>🛒 Catálogo</b> → <b>Excel</b> y sube tu lista. Entiendo Código, Descripción, Precio, Categoría, Stock y Ficha. Si no hay categoría, la pongo sola por el nombre.',
         'En <b>Fotos</b>, toca <b>Traer fotos de Safari</b>: cada código se busca una sola vez y la foto queda guardada en tu Firebase. Lo que no aparezca, súbelo tú con 📷.',
-        'En <b>Fichas</b>, toca <b>Traer fichas de Safari</b>: copio solo el texto de la ficha técnica (especificaciones, para qué sirve, recomendaciones, caja y accesorios), sin imágenes. Toca un producto para corregir su ficha; lo corregido no se pisa.',
+        'Toca <b>✨ Completar catálogo</b>: traigo las fotos y fichas que falten de Safari (solo el texto de la ficha, sin imágenes) y al terminar te pregunto si publicas. Arriba en <b>Fichas</b> salen las <b>⚠️ Para revisar</b> (un «?» o una unidad rara); toca una, corrígela y mira <b>👁️ Así lo ve tu cliente</b>. Lo corregido no se pisa.',
         'En <b>Productos</b> toca uno para cambiar nombre, precio, categoría, ficha, marcarlo ⭐ destacado o 🙈 ocultarlo. Se guarda solo.',
         'En <b>Publicar</b> eliges el nombre del link y tocas <b>Publicar ahora</b>. Después copia el link o compártelo por WhatsApp.',
         'Cada vez que cambies algo, vuelve a tocar <b>Publicar ahora</b> para que tus clientes lo vean (en un minuto).'
       ],
       faq: [
         {q:'¿Abrir el catálogo me cuesta lecturas?', a:'No. Se publica un solo archivo y tus clientes lo leen directo, sin tocar tu base de datos.'},
+        {q:'¿Qué ve el cliente en la ficha?', a:'Arriba 3 datos clave, para qué sirve en una línea, las especificaciones (8 a la vista y «Ver todas»), las palabras técnicas explicadas al tocarlas, «Funciona con» (los productos compatibles que tú vendes), qué incluye y la caja para el envío. Puede preguntar por WhatsApp o compartir la ficha. Las estrellas solo salen si tienes opiniones reales de clientes.'},
         {q:'¿La ficha técnica copia el PDF de Safari?', a:'No. Solo se guarda el texto, ordenado, en un archivo pequeño por producto. No se guardan imágenes, logos ni el PDF. Tus clientes la ven al abrir el producto.'},
         {q:'¿Se ve el costo?', a:'Nunca. Solo se publica el precio de venta (y puedes ocultarlo con «Ocultar precios»).'},
         {q:'¿Cómo me piden?', a:'El cliente arma su carrito y te escribe por WhatsApp con la lista de códigos y cantidades, como tus pedidos de siempre.'},

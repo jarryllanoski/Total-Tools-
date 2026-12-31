@@ -23,7 +23,7 @@ un `<script>` clásico y el orden de las etiquetas es el orden de ejecución.
 | `index.html` | solo HTML (0 scripts en línea) + `panel/*.js` | el panel del negocio |
 | `formulario.html` | `cliente/comun.js` + 11 módulos `cliente/form-*.js` | el cliente pide |
 | `seguimiento.html` | `cliente/comun.js` + `cliente/seguimiento.js` | el cliente sigue su pedido (131 KB, sin App Check) |
-| `tienda.html` | `cliente/tienda.js` (+ aparte: `tienda-plano.js`, `tienda-3d.js`, `tienda-3d-gente.js`, `tienda-juegos.js`, `tienda-recorrido.js` como respaldo 2D, `tienda-asesor.js`, `tienda-sala.js`; motor `vendor/three.min.js`) | catálogo público y tienda recorrible (ver docs/CATALOGO.md) |
+| `tienda.html` | `cliente/tienda.js` (+ aparte: `tienda-plano.js`, `tienda-3d.js`, `tienda-3d-gente.js`, `tienda-juegos.js`, `tienda-recorrido.js` como respaldo 2D, `tienda-asesor.js`, `tienda-ficha.js` (ficha técnica), `tienda-sala.js`; motor `vendor/three.min.js`) | catálogo público y tienda recorrible (ver docs/CATALOGO.md) |
 
 Los links viejos `formulario.html?seg=…` se redirigen a `seguimiento.html`
 en el `<head>`, antes de descargar nada.
@@ -529,7 +529,7 @@ Dos reglas que no se rompen:
 | `olvaNormalizar.js` | Traduce la agencia cruda de Olva al formato del catálogo |
 | `comprobante.js` | Lectura de comprobantes |
 | `catalogoFotos.js` | Fotos del catálogo desde safari.com.pe, una vez por código (endpoint `catalogoFotos`) |
-| `catalogoFichas.js` | Ficha técnica (solo texto) desde la página y el PDF de safari.com.pe (endpoint `catalogoFichas`) |
+| `catalogoFichas.js` | Ficha técnica (solo texto) desde la página y el PDF de safari.com.pe (endpoint `catalogoFichas`), datos clave y avisos «Para revisar» |
 | `tiendaChat.js` | Chat del cliente con una persona del equipo (`formApi?action=tchat/tleer`) |
 | `tiendaSala.js` | Tienda en vivo: presencia y chat de sala en memoria (endpoint `tiendaSala`) |
 | `tiendaRuleta.js` | Ruleta del día: limpia la configuración, sortea y arma el código (`formApi?action=ruletacfg/ruleta`) |

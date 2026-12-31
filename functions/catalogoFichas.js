@@ -242,6 +242,53 @@ function vacia(f) {
     !f.ac.length && !f.ex.length);
 }
 
+const PRIORIDAD = [
+  /potencia|voltaje|tension/, /presion/, /caudal|volumen de aire|flujo/,
+  /capacidad|bateria/, /velocidad|rpm/,
+  /diametro|tamano|medida|dimension|longitud|largo/,
+  /cantidad|piezas|contenido/, /torque|corriente|amperaje/,
+];
+
+function claves(f) {
+  const filas = ((f && f.e) || []).filter((x) => Array.isArray(x) &&
+    /\d/.test(x[1]) && String(x[1]).length <= 16 &&
+    !/[?\ufffd]/.test(x[1]));
+  const out = [];
+  const tomar = (x) => {
+    if (out.length < 3 && out.indexOf(x[1]) < 0) out.push(x[1]);
+  };
+  PRIORIDAD.forEach((re) => {
+    const x = filas.find((r) => re.test(norm(r[0])) && out.indexOf(r[1]) < 0);
+    if (x) tomar(x);
+  });
+  filas.forEach(tomar);
+  return out;
+}
+
+function revisar(f) {
+  const e = (f && f.e) || [];
+  const out = [];
+  if (!e.length) out.push("vacia");
+  if (e.some((x) => /[?\ufffd]/.test(x[1]))) out.push("simbolo");
+  if (e.some((x) => /aceite|combustible|lubricante/.test(norm(x[0])) &&
+    /^\s*\d{3,}(?:[.,]\d+)?\s*l\b/i.test(x[1]))) out.push("unidad");
+  const vistos = {};
+  if (e.some((x) => {
+    const k = norm(x[0]);
+    const rep = vistos[k];
+    vistos[k] = 1;
+    return rep;
+  })) out.push("repetido");
+  return out;
+}
+
+function resumen(f) {
+  const r = {n: ((f && f.e) || []).length, k: claves(f).join("|")};
+  const rv = revisar(f);
+  if (rv.length) r.rv = rv;
+  return r;
+}
+
 async function paginaDe(cod, fetchFn) {
   const c = fotos.codigo(cod);
   if (!c) return null;
@@ -337,7 +384,7 @@ async function procesar(opts) {
         continue;
       }
       await opts.guardar("catalogo/fichas/" + c + ".json", f);
-      res[c] = {f: ahora, n: f.e.length};
+      res[c] = Object.assign({f: ahora}, resumen(f));
     } catch (e) {
       res[c] = {x: ahora, e: String((e && e.message) || "error").slice(0, 20)};
     }
@@ -348,4 +395,5 @@ async function procesar(opts) {
 
 module.exports = {ent, txt, tablaWeb, pdfDe, lineas, armar, fusionar, limpiar,
   vacia, separarAcc, extraer, pendientes, procesar, bajarPdf, RUTA,
+  claves, revisar, resumen,
   MAX_POR_LLAMADA, MAX_FILAS, REINTENTO_MS};
