@@ -8,6 +8,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
+  var PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -266,20 +267,13 @@
     }
     if(_r.delfi){
       var dm = _r.delfi, meta;
-      if(_r.guia && _r.ruta.length){
-        var adelante = _r.ruta[Math.min(_r.ruta.length - 1, 1)];
-        meta = {x: adelante.x, z: adelante.y};
-      } else {
-        meta = {x: yo.x + ladoX * 0.85 + atrasX * 0.35, z: yo.y + ladoZ * 0.85 + atrasZ * 0.35};
-        if(!libreEn(meta.x, meta.z)) meta = {x: yo.x - ladoX * 0.85 + atrasX * 0.35, z: yo.y - ladoZ * 0.85 + atrasZ * 0.35};
-        if(!libreEn(meta.x, meta.z)) meta = {x: yo.x + atrasX * 1.1, z: yo.y + atrasZ * 1.1};
-      }
-      var anda = seguir(dm, meta.x, meta.z, dt, _r.guia ? 4.5 : 3.2);
+      meta = _r.delfiCasa || {x: dm.position.x, z: dm.position.z};
+      var anda = seguir(dm, meta.x, meta.z, dt, 3.2);
       _r.acomp = anda || !!_r.delfiMsg;
       dm.userData.fase += dt * (anda ? 8 : 2);
       dm.position.y = Math.abs(Math.sin(dm.userData.fase)) * (anda ? 0.08 : 0.03);
       if(!dm.userData.fiel && dm.userData.brazo) dm.userData.brazo.rotation.z = -0.4 - (anda ? 0.2 : Math.max(0, Math.sin(t * 2)) * 0.6);
-      if(!anda && !_r.guia){ var mira = Math.atan2(yo.x - dm.position.x, yo.y - dm.position.z), dif = Math.atan2(Math.sin(mira - dm.rotation.y), Math.cos(mira - dm.rotation.y)); dm.rotation.y += dif * Math.min(1, dt * 4); }
+      if(!anda){ var mira = Math.atan2(yo.x - dm.position.x, yo.y - dm.position.z), dif = Math.atan2(Math.sin(mira - dm.rotation.y), Math.cos(mira - dm.rotation.y)); dm.rotation.y += dif * Math.min(1, dt * 4); }
       if(_r.delfiMsg){
         if(!_r.delfiEtq || _r.delfiEtq.userData.t !== _r.delfiMsg){ if(_r.delfiEtq) dm.remove(_r.delfiEtq); _r.delfiEtq = etiqueta(_r.delfiMsg, {fondo: token('blanco'), color: token('g12'), fuente: 28, alto: 52, escala: 0.0042}); _r.delfiEtq.userData.t = _r.delfiMsg; _r.delfiEtq.position.y = 1.55; dm.add(_r.delfiEtq); }
       } else if(_r.delfiEtq){ dm.remove(_r.delfiEtq); _r.delfiEtq = null; }
@@ -291,15 +285,15 @@
     if(!_r) return false;
     var d = P().dondeEsta(_r.mapa, codigo);
     if(!d) return false;
-    _r.guia = true; _r.delfiMsg = '¡Sígueme!';
+    _r.guia = true;
+    if(global.Tienda.toast) global.Tienda.toast('Te llevo hasta el producto');
     if(_r.viendo) cerrarVista(true);
     var ok = irA(d.x, d.y, function(){
-      _r.guia = false; _r.delfiMsg = 'Aquí está';
+      _r.guia = false;
       mirarHacia(d);
       setTimeout(function(){ if(_r) verProducto(codigo); }, _reducido() ? 0 : 350);
-      setTimeout(function(){ if(_r) _r.delfiMsg = ''; }, 3500);
     });
-    if(!ok){ _r.guia = false; _r.delfiMsg = ''; }
+    if(!ok) _r.guia = false;
     return ok;
   }
 
@@ -516,7 +510,7 @@
     var tapa = carta.material.transparent;
     carta.material = new T.MeshBasicMaterial({map: tx, transparent: tapa, opacity: tapa ? 0.25 : 1});
   }
-  var _cola = [], _bajando = 0, MAX_BAJANDO = 3;
+  var _cola = [], _bajando = 0, _red = (global.navigator && global.navigator.connection) || {}, MAX_BAJANDO = (_red.saveData || /2g|3g/.test(_red.effectiveType || '')) ? 3 : 6;
   function siguienteTextura(){
     while(_bajando < MAX_BAJANDO && _cola.length){
       var carta = _cola.shift();
@@ -525,12 +519,45 @@
       (function(c){
         var l = new T.TextureLoader();
         l.setCrossOrigin('anonymous');
-        l.load(escU(c.userData.p.t), function(tx){ tx.anisotropy = _r && _r.calidad > 0 ? 1 : 4; ponerMapa(c, tx); _bajando--; _quieto = 0; siguienteTextura(); }, undefined, function(){
+        var Td = global.Tienda, p0 = c.userData.p, alta = !!c.userData.pideAlta;
+        var url = (Td && Td.foto && Td.foto(p0.m || p0.t, alta ? 1024 : 256)) || '';
+        var listo = function(tx){ tx.anisotropy = 4; if(c.material.map && c.material.map.dispose) c.material.map.dispose(); ponerMapa(c, tx); c.userData.alta = alta; _bajando--; _quieto = 0; siguienteTextura(); };
+        var respaldo = function(){ sobreBlanco(escU(p0.t), alta ? 1024 : 256, listo, fallo); };
+        var fallo = function(){
           ponerMapa(c, texto(c.userData.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20}).tex); _bajando--; siguienteTextura();
-        });
+        };
+        if(url) l.load(url, listo, undefined, respaldo); else respaldo();
       })(carta);
     }
   }
+  function sobreBlanco(url, lado, ok, mal){
+    if(!url){ mal(); return; }
+    var img = new global.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      var cv = global.document.createElement('canvas'); cv.width = cv.height = lado;
+      var cx = cv.getContext('2d');
+      cx.fillStyle = token('blanco'); cx.fillRect(0, 0, lado, lado);
+      var e = Math.min(lado / img.width, lado / img.height) * 0.94, w = img.width * e, h = img.height * e;
+      cx.drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h);
+      ok(new T.CanvasTexture(cv));
+    };
+    img.onerror = mal;
+    img.src = url;
+  }
+
+  function nitidez(){
+    var yo = _r.yo, altas = [];
+    var todas = [];
+    _r.estantes.forEach(function(gr){ var g = gr.userData.g; var dx = Math.max(g.x - yo.x, 0, yo.x - (g.x + g.largo)), dz = Math.abs(g.y + 0.5 - yo.y); if(dx + dz < CERCA_ALTA + 1) todas.push.apply(todas, gr.userData.cartas); });
+    var v = new T.Vector3();
+    todas.forEach(function(c){ c.getWorldPosition(v); var d = Math.abs(v.x - yo.x) + Math.abs(v.z - yo.y); if(d < CERCA_ALTA && c.userData.cargada) altas.push({c: c, d: d}); });
+    altas.sort(function(a, b){ return a.d - b.d; });
+    altas.slice(0, MAX_ALTA).forEach(function(x){ var u = x.c.userData; if(!u.alta && !u.pideAlta && escU(u.p.t)){ u.pideAlta = true; _cola.unshift(x.c); } });
+    _r.estantes.forEach(function(gr){ gr.userData.cartas.forEach(function(c){ var u = c.userData; if(u.alta || u.pideAlta){ c.getWorldPosition(v); if(Math.abs(v.x - yo.x) + Math.abs(v.z - yo.y) > CERCA_ALTA * 2){ u.pideAlta = false; if(u.alta){ u.alta = false; _cola.push(c); } } } }); });
+    siguienteTextura();
+  }
+
   function cargarTextura(carta){
     var u = carta.userData;
     if(u.cargada) return;
@@ -548,6 +575,7 @@
       if(Math.sqrt(dx * dx + dz * dz) < (_r.cercaTex || CERCA_TEX)) gr.userData.cartas.forEach(cargarTextura);
     });
     if(_r.mostrador) _r.mostrador.userData.cartas.forEach(cargarTextura);
+    nitidez();
     var lim = (_r.cercaTex || CERCA_TEX) * 0.8;
     (_r.colgados || []).forEach(function(c){ var q = c.position; if(Math.abs(q.x - yo.x) + Math.abs(q.z - yo.y) < lim) cargarTextura(c); });
   }
@@ -689,7 +717,8 @@
     var clave = c ? c.g.i + c.lado : '';
     if(clave !== _r.cercaClave){
       _r.cercaClave = clave; _r.cerca = c;
-      if(!c || _r.tiraCerrada !== clave){ _r.tiraCerrada = ''; abrirTira(c ? c.g : null); }
+      pildora(c ? c.g : null);
+      if(!c && _r.tira && !_r.tira.fija){ _r.tira = null; pintarTira(); }
       if(global.Recorrido.alEstante) global.Recorrido.alEstante(c);
     }
   }
@@ -802,7 +831,7 @@
       if(!arr) return;
       var dx = e.clientX - arr.x, dy = e.clientY - arr.y;
       if(Math.abs(dx) + Math.abs(dy) > 8) arr.mov = true;
-      if(arr.mov){ _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(0.35, Math.min(1.3, arr.pitch + dy * 0.004)); _quieto = 0; }
+      if(arr.mov){ _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, arr.pitch + dy * 0.004)); _quieto = 0; }
     });
     var fin = function(e){
       var a = arr; delete punteros[e.pointerId];
@@ -840,7 +869,7 @@
     }
   }
 
-  function zoom(d){ _r.cam.d = Math.max(2.6, Math.min(16, _r.cam.d + d)); _quieto = 0; }
+  function zoom(d){ _r.cam.d = Math.max(DIST_MIN, Math.min(DIST_MAX, _r.cam.d + d)); _quieto = 0; }
 
   function pasillosHtml(){
     var vistos = {};
@@ -864,7 +893,7 @@
       '<button type="button" class="rc-b" data-carrito aria-label="Carrito" title="Carrito">' + ICO.carro + '<span class="t3-n" id="t3CarN" hidden>0</span></button></div>' +
       '<div id="rcPas" class="rc-pas-c" hidden></div>' +
       (_tactil() ? '<div class="t3-joy" id="t3Joy" role="application" aria-label="Mover"><i></i></div>' : '<div class="t3-ayuda">Flechas o WASD para caminar · Shift corre · arrastra para girar</div>') +
-      '<div id="t3Estante"></div><div id="t3Capa"></div><div id="rcExtra"></div>';
+      '<div id="t3Pild" class="t3-pild-c" aria-live="polite"></div><div id="t3Estante"></div><div id="t3Capa"></div><div id="rcExtra"></div>';
   }
 
   function clickHud(e){
@@ -908,6 +937,13 @@
     if(fila) fila.addEventListener('scroll', function(){ if(_r && _r.tira){ _r.tira.scroll = fila.scrollLeft; if(fila.scrollLeft + fila.clientWidth > fila.scrollWidth - 200 && lista.length > _r.tira.pag * POR_TIRA){ _r.tira.pag++; pintarTira(); } } }, {passive: true});
   }
 
+  function pildora(g){
+    var e = $('t3Pild'); if(!e) return;
+    if(!g || (_r.tira && _r.tira.cat === g.cat)){ e.innerHTML = ''; return; }
+    var n = productosDe(g.cat, '').length;
+    e.innerHTML = '<button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button>';
+  }
+
   function abrirTira(g){
     if(!g){ if(_r.tira && !_r.tira.fija){ _r.tira = null; pintarTira(); } return; }
     if(_r.tira && _r.tira.cat === g.cat) return;
@@ -917,6 +953,7 @@
 
   function clickTira(e){
     var b = e.target.closest('button'); if(!b || !_r) return;
+    if(b.hasAttribute('data-abrir-tira')){ var g0 = _r.mapa.gondolas.filter(function(x){ return x.cat === b.getAttribute('data-abrir-tira'); })[0]; if(g0){ _r.tira = null; abrirTira(g0); pildora(null); } return; }
     if(b.hasAttribute('data-tcerrar')){ _r.tira = null; _r.tiraCerrada = _r.cercaClave; pintarTira(); return; }
     if(b.hasAttribute('data-tfil')){ _r.tira.filtro = b.getAttribute('data-tfil'); _r.tira.pag = 1; _r.tira.scroll = 0; pintarTira(); return; }
     if(b.hasAttribute('data-tmas')){ _r.tira.pag++; pintarTira(); return; }
@@ -953,12 +990,12 @@
     var pj = personaje(look);
     escena.add(pj);
     var inf = informes3d(mapa.informes); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
-    var dl = delfi(); dl.position.set(mapa.inicio.x + 1.3, 0, mapa.inicio.y + 0.8); escena.add(dl);
+    var dl = delfi(); var casa = {x: mapa.informes.x + 1.7, z: mapa.informes.y + 0.9}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      colgados: colg.cartas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
-      cam: {yaw: 0, pitch: 0.6, d: _tactil() ? 6 : 6.5, tx: ini.x + 0.5, ty: ini.y + 0.5 - 3, dd: 14, pp: 0.6}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
+      colgados: colg.cartas, delfiCasa: casa, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5 - 3, dd: 14, pp: 0.6}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr, toby: inf.toby};
     _r.estado.r3 = _r;
     _r.calidad = Math.min(2, Number(_ls('td_3dq')) || 0);
@@ -1092,8 +1129,9 @@
     if(carta){ carta.getWorldPosition(desde); carta.visible = false; }
     m.position.copy(desde); m.scale.setScalar(0.4);
     _r.escena.add(m);
-    var url = escU(p.m || p.t);
+    var url = (global.Tienda.foto && global.Tienda.foto(p.m || p.t, 1024)) || escU(p.m || p.t);
     if(url){ var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(url, function(tx){ tx.anisotropy = 8; m.material.map = tx; m.material.needsUpdate = true; }); }
+    if(global.innerWidth < 900) m.visible = false;
     else { var t = texto(p.c, {fondo: token('blanco'), color: token('g9'), fuente: 40, alto: 256}); m.material.map = t.tex; m.material.needsUpdate = true; }
     _r.viendo = {p: p, mesh: m, carta: carta, desde: desde.clone(), t: 0, sale: false, cant: 1};
     _r.ruta = []; _r.animando++;
@@ -1106,6 +1144,7 @@
     if(!v){ capa.innerHTML = ''; return; }
     var p = v.p;
     capa.innerHTML = '<aside class="t3-vista" role="dialog" aria-label="' + esc(p.n) + '"><button type="button" class="td-ico t3-vx" data-vcerrar aria-label="Volver al estante" title="Volver al estante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button>' +
+      (global.innerWidth < 900 && global.Tienda.imgHtml && (p.t || p.m) ? '<div class="t3-vfoto">' + global.Tienda.imgHtml(p, '', '80vw', 'decoding="async"', p.n, [384, 512, 640]) + '</div>' : '') +
       '<h2 class="td-nom">' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' +
       '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' +
       (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
