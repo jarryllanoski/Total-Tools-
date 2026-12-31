@@ -131,3 +131,7 @@
 .jg-rueda{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px var(--arte-casco),0 10px 30px color-mix(in srgb,var(--negro) 25%,transparent)}
 .jg-flecha{position:absolute;left:50%;top:-10px;z-index:2;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--peligro)}
 .jg-res{min-height:40px;font-size:14px;line-height:1.5}
+.as-esc{color:var(--texto-2);animation:as-pulso 1s ease-in-out infinite alternate}
+@keyframes as-pulso{from{opacity:.45}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.as-esc{animation:none}}
+.as-cab [data-volver-toby]{margin-left:auto;margin-right:4px;white-space:nowrap}

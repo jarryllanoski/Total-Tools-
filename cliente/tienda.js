@@ -267,6 +267,14 @@
     }); });
     return _cargaAs;
   }
+  function precargarAsesor(){
+    var bt = $('tdAsesorBtn'), n = global.navigator || {};
+    var ya = function(){ cargarAsesor().catch(function(){}); };
+    if(bt) ['pointerenter', 'focus', 'touchstart'].forEach(function(ev){ bt.addEventListener(ev, ya, {once: true, passive: true}); });
+    if(n.connection && n.connection.saveData) return;
+    var ocio = global.requestIdleCallback || function(f){ return setTimeout(f, 1); };
+    setTimeout(function(){ ocio(ya); }, 4000);
+  }
   function abrirAsesor(prod){
     if(!_c) return;
     cargarAsesor().then(function(A){ A.abrir(prod || null); }, function(){ global.open(linkWA(_c.tel, prod ? 'Hola, tengo una consulta sobre ' + prod.n + ' (' + prod.c + ')' : 'Hola, tengo una consulta'), '_blank', 'noopener'); });
@@ -431,6 +439,7 @@
     pintarGrilla();
     if(r.p) abrirProducto(r.p, false);
     else if(debeEntrar(r)) entrarTienda();
+    precargarAsesor();
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,

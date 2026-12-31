@@ -161,6 +161,18 @@ module.exports = async ({bloque, ok}) => {
     await t.press('#asQ', 'Enter');
     await t.waitForSelector('[data-humano]');
     ok(/Tampoco lo encuentro/.test(await t.textContent('#asMsgs')), 'a la segunda falla ofrece una persona');
+    await t.fill('#asQ', '¿cuánto pesa la DEMO003?');
+    await t.press('#asQ', 'Enter');
+    await t.waitForFunction(() => /Según la ficha de Wincha de prueba: Pesa 200 g/.test(document.getElementById('asMsgs').textContent), null, {timeout: 6000});
+    ok((await t.$$('#asMsgs .as-prod [data-agregar-c="DEMO003"]')).length >= 1, 'Toby lee la ficha de cualquier producto por su código y responde con su tarjeta');
+    await t.click('[data-humano]');
+    await t.waitForSelector('[data-volver-toby]:not([hidden])');
+    ok(/Hablando con el equipo/.test(await t.textContent('#asEstado')), 'al pasar con el equipo, arriba dice quién responde');
+    await t.click('[data-volver-toby]');
+    ok(/Responde al instante/.test(await t.textContent('#asEstado')) && await t.isHidden('[data-volver-toby]'), '«Volver con Toby» lo devuelve al instante');
+    await t.click('#asChips [data-ask="Medición"]');
+    await t.waitForFunction(() => /En Medición tenemos 1 producto/.test(document.getElementById('asMsgs').textContent));
+    ok(true, 'después de hablar con el equipo, Toby sigue respondiendo');
     await revisar('chat con categorías accesible', t);
     await t.close();
   } finally { await nav.cerrar(); }

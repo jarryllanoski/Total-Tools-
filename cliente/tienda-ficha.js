@@ -120,6 +120,13 @@
     var e = f.e || [];
     var fila = function(re){ return e.filter(function(x){ return re.test(norm(x[0])); })[0]; };
     if(/ pes|cuanto pesa|kilos| kg /.test(t)){ var pf = fila(/peso/); return pf ? 'Pesa ' + pf[1] + '.' + (f.pe ? ' Con caja: ' + f.pe + '.' : '') : f.pe ? 'Con caja pesa ' + f.pe + (f.me ? ' y mide ' + f.me : '') + '.' : ''; }
+    if(/bateria|cargador/.test(t) && /trae|inclu|viene|con /.test(t)){
+      var bf = e.filter(function(x){ return /bateria|cargador/.test(norm(x[0])); });
+      var acB = (f.ac || []).filter(function(x){ return /bateri|cargador/.test(norm(x)); });
+      if(acB.length) return 'Sí, incluye: ' + acB.join(', ') + '.';
+      if(bf.some(function(x){ return /separad|no inclu|sin bateri|no trae/.test(norm(x[1])); })) return 'No incluye batería ni cargador: se venden por separado.';
+      if(bf.length) return bf.map(function(x){ return x[0] + ': ' + x[1]; }).join('. ') + '.';
+    }
     if(/ inclu| trae | viene | accesorio| que lleva /.test(t)) return (f.ac || []).length ? 'Incluye: ' + f.ac.join(', ') + '.' : 'Viene sin accesorios.';
     if(/compatib|funciona con|sirve con|que bateria|cual bateria|que cargador/.test(t)){ var cf = e.filter(function(x){ return /compatib|bateria|cargador/.test(norm(x[0])); }); return cf.length ? cf.map(function(x){ return x[0] + ': ' + x[1]; }).join('. ') + '.' : ''; }
     if(/ medida| mide | tamano| caja | dimension/.test(t)){ var mf = fila(/medida|tamano|dimension|longitud/); return mf ? mf[0] + ': ' + mf[1] + '.' + (f.me ? ' La caja mide ' + f.me + '.' : '') : f.me ? 'La caja mide ' + f.me + '.' : ''; }

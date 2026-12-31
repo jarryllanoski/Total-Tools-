@@ -4,10 +4,11 @@ const E = require('./_entorno.js');
 const C = require('../functions/tiendaChat.js');
 const A = require('../functions/actividad.js');
 
-function asesor() {
+function asesor(datos) {
   const wT = {document: {getElementById: () => null}, localStorage: {getItem: () => ''}};
   vm.runInNewContext(E.leerReal('cliente/tienda.js'), {window: wT, Date, setTimeout, clearTimeout, URL, encodeURIComponent});
-  const w = {document: {getElementById: () => null, addEventListener: () => {}}, localStorage: {getItem: () => ''}, Tienda: wT.Tienda, crypto: {getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = (i * 37 + 11) % 256; return a; }}};
+  const T = datos ? Object.assign({}, wT.Tienda, {datos: () => datos}) : wT.Tienda;
+  const w = {document: {getElementById: () => null, addEventListener: () => {}}, localStorage: {getItem: () => ''}, Tienda: T, crypto: {getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = (i * 37 + 11) % 256; return a; }}};
   vm.runInNewContext(E.leerReal('cliente/tienda-asesor.js'), {window: w, Date, setTimeout, clearTimeout, Math, Uint8Array, encodeURIComponent});
   return w.Asesor;
 }
@@ -89,7 +90,22 @@ module.exports = async ({bloque, ok}) => {
     const camp = E.leerReal('panel/pedidos/actividad-campana.js');
     ok(/e\.t === 'chat' \? '<button class="act-btn act-btn-ver" onclick="ActividadCampana\.responder/.test(camp) && /Catalogo\.abrirChat\(id\)/.test(camp), 'desde la campana, «Responder» abre la conversación');
     const as = E.leerReal('cliente/tienda-asesor.js');
-    ok(/esc\(m\.t\)\.replace\(\/\(https:/.test(as), '⚠️ la respuesta del equipo se escapa antes de convertir links');
+    const SA = asesor({p: [{c: 'ZZA1', n: 'Sopladora 20V', t: 'https://firebasestorage.googleapis.com/x', k: 'x'}], cats: []});
+    const me = SA._mensajeEquipo('Hola <img src=x onerror=alert(1)> mira https://ejemplo.com/a y https://total-tools-24ce8.web.app/tienda.html?c=total&p=ZZA1');
+    ok(!/<img src=x/.test(me) && /&lt;img/.test(me) && /<a href="https:\/\/ejemplo\.com\/a" target="_blank" rel="noopener">/.test(me), '⚠️ la respuesta del equipo se escapa antes de convertir links');
+    ok(/class="as-prod"/.test(me) && /Sopladora 20V/.test(me) && /data-agregar-c="ZZA1"/.test(me) && !/p=ZZA1/.test(me), 'tu link de producto le llega al cliente como tarjeta, con «Agregar»');
+    ok(/p=NOEXISTE/.test(SA._mensajeEquipo('https://total-tools-24ce8.web.app/tienda.html?c=total&p=NOEXISTE')), 'un link a un producto que no está queda como link');
+    const P3 = [{c: 'TAGLI27153', n: 'Amoladora brushless 20V', k: 'x', f: 'a1'}, {c: 'TAGLI271532', n: 'Amoladora brushless 20V con 2 baterias', k: 'x'}, {c: 'ZZS1', n: 'Sopladora de hojas 20V', k: 'x'}];
+    const S3 = asesor({p: P3, cats: []});
+    ok(S3.productoDe('¿la TAGLI27153 trae batería?', P3).uno.c === 'TAGLI27153' && S3.productoDe('cuanto pesa la sopladora de hojas', P3).uno.c === 'ZZS1' && S3.productoDe('que bateria usa la amoladora', P3).varios.length === 2 && S3.productoDe('cuanto pesa', P3) === null, 'reconoce el producto por código o nombre; si hay varios, pregunta cuál');
+    ok(S3.preguntaFicha('¿trae batería?') && S3.preguntaFicha('cuánto pesa') && S3.preguntaFicha('qué disco usa') && !S3.preguntaFicha('amoladora') && !S3.preguntaFicha('hola'), 'distingue una pregunta de ficha de una búsqueda');
+    const src5 = E.leerReal('cliente/tienda-asesor.js');
+    ok(/if\(enEquipo\(\) && !deBoton\)\{ enviarHumano\(t\);/.test(src5) && /return _a\.humano && Date\.now\(\) - _a\.actividad < EQUIPO_MS;/.test(src5) && /EQUIPO_MS = 30 \* 60000/.test(src5), 'solo va al equipo mientras conversas con él (30 minutos); los botones siempre los responde Toby');
+    ok(/data-volver-toby hidden>Volver con/.test(src5) && /function volverToby\(\)\{\s*_a\.humano = false;/.test(src5) && /eq \? 'Hablando con el equipo Total Tools' : 'Responde al instante'/.test(src5), 'arriba dice quién responde y se puede volver con Toby');
+    ok(/if\(\(m === 'rapido' \|\| m === 'rate_limited'\) && intento < 2\)\{ await _espera\(3000\); continue; \}/.test(src5) && /_a\.cola\.push\(t\);/.test(src5), 'si el servidor pide esperar, reenvía solo; los mensajes rápidos se encolan (ninguno se pierde)');
+    ok(/if\(_a\.id && Date\.now\(\) - reciente < EQUIPO_MS\)/.test(src5) && !/24 \* 3600000\)\{ _a\.humano = true/.test(src5), 'al volver a la tienda, Toby responde (el equipo solo si hablaron hace menos de 30 minutos)');
+    const t5 = E.leerReal('cliente/tienda.js');
+    ok(/\['pointerenter', 'focus', 'touchstart'\]\.forEach/.test(t5) && /setTimeout\(function\(\)\{ ocio\(ya\); \}, 4000\);/.test(t5) && /if\(n\.connection && n\.connection\.saveData\) return;/.test(t5), 'el chat se precarga al acercarse o con el navegador libre (no en modo ahorro de datos)');
     ok(/Date\.now\(\) - _a\.inicioPoll > POLL_MAX_MS \|\| global\.document\.hidden/.test(as), 'deja de preguntar si hay respuesta cuando no hace falta (pestaña oculta o 15 min)');
   }
 };

@@ -2,7 +2,8 @@
   'use strict';
 
   var API = 'https://us-central1-total-tools-24ce8.cloudfunctions.net/formApi?action=';
-  var POLL_MS = 6000, POLL_MAX_MS = 15 * 60000;
+  var POLL_MS = 6000, POLL_MAX_MS = 15 * 60000, EQUIPO_MS = 30 * 60000;
+  var FICHA_Q = /pesa|peso|kilo|inclu|trae |viene|bateria|cargador|compatib|funciona con|sirve con|medida|mide|tamano|dimension|voltaje|voltio|potencia|watt|rpm|velocidad|disco|para que sirve|caudal|presion|capacidad|motor/;
   var SALUDOS = ['hola', 'buenas', 'buenos', 'buen dia', 'hey', 'saludos', 'que tal'];
   var HUMANO = ['persona', 'humano', 'asesor real', 'vendedor', 'atencion', 'hablar con', 'llamar', 'reclamo', 'garantia', 'envio', 'delivery', 'pago', 'yape', 'plin', 'factura', 'boleta', 'precio por mayor', 'mayorista', 'descuento'];
 
@@ -38,6 +39,19 @@
     return lista.length ? {tipo: 'productos', lista: lista} : {tipo: 'nada'};
   }
 
+  var VACIAS = ['que', 'cual', 'cuanto', 'cuanta', 'como', 'la', 'el', 'los', 'las', 'de', 'del', 'esta', 'este', 'esa', 'ese', 'tiene', 'trae', 'viene', 'con', 'sin', 'para', 'por', 'su', 'sus', 'es', 'un', 'una', 'y', 'o', 'a', 'me', 'mi', 'le', 'lo', 'se', 'si', 'no', 'hay', 'necesito', 'usa', 'sirve', 'pesa', 'peso', 'mide', 'incluye', 'bateria', 'cargador', 'compatible', 'compatibles', 'medida', 'voltaje', 'potencia', 'velocidad', 'disco', 'caja', 'cuantos', 'cuantas'];
+  function productoDe(q, productos){
+    var T = global.Tienda;
+    var cods = (String(q).toUpperCase().match(/\b[A-Z]{2,}[A-Z0-9-]{3,}\b/g) || []);
+    for(var i = 0; i < cods.length; i++){ var p = T.porCodigo(productos, cods[i]); if(p) return {uno: p}; }
+    var resto = norm(q).split(' ').filter(function(w){ return w.length > 1 && VACIAS.indexOf(w) < 0; }).join(' ');
+    if(!resto) return null;
+    var lista = T.buscar(productos, resto, 3);
+    if(!lista.length) return null;
+    return lista.length === 1 ? {uno: lista[0]} : {varios: lista};
+  }
+  function preguntaFicha(q){ return FICHA_Q.test(' ' + norm(q) + ' '); }
+
   function parecidos(q, productos){
     var T = global.Tienda;
     var raices = norm(q).split(' ').filter(function(w){ return w.length >= 5; }).map(function(w){ return w.slice(0, 4); });
@@ -51,7 +65,7 @@
     return 'v_' + s + Date.now().toString(36).slice(-4).replace(/[^A-Za-z0-9]/g, '');
   }
 
-  var _a = {abierto: false, humano: false, id: '', desde: 0, timer: 0, inicioPoll: 0, prod: null, enviando: false, fallos: 0, cat: '', noHallado: false};
+  var _a = {abierto: false, humano: false, id: '', desde: 0, timer: 0, inicioPoll: 0, prod: null, enviando: false, fallos: 0, cat: '', noHallado: false, cola: [], actividad: 0, ultimaQ: ''};
   function $(id){ return global.document.getElementById(id); }
   function _ls(k, v){ try{ if(v === undefined) return global.localStorage.getItem(k); global.localStorage.setItem(k, v); }catch(e){} return null; }
   function _datos(){ return global.Tienda && global.Tienda.datos ? global.Tienda.datos() : null; }
@@ -62,7 +76,7 @@
     c = global.document.createElement('div');
     c.id = 'asChat'; c.className = 'as-chat'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Asesor de la tienda');
     var es3d = !!(global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado());
-    c.innerHTML = '<div class="as-cab"><img src="' + (es3d ? 'narrador/delfi.webp?v=1' : 'narrador/toby.webp?v=1') + '" alt="" class="as-ava"><div><b>' + (es3d ? 'Delfi' : 'Toby') + '</b><small id="asEstado">Asesor · responde al instante</small></div><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
+    c.innerHTML = '<div class="as-cab"><img src="' + (es3d ? 'narrador/delfi.webp?v=1' : 'narrador/toby.webp?v=1') + '" alt="" class="as-ava"><div><b id="asQuien">' + (es3d ? 'Delfi' : 'Toby') + '</b><small id="asEstado">Responde al instante</small></div><button type="button" class="as-mini" data-volver-toby hidden>Volver con ' + (es3d ? 'Delfi' : 'Toby') + '</button><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
       '<div class="as-msgs" id="asMsgs" aria-live="polite"></div><div class="as-chips" id="asChips"></div>' +
       '<form class="as-form" id="asForm"><input id="asQ" maxlength="300" autocomplete="off" placeholder="Escribe qué buscas" aria-label="Escribe tu pregunta"><button type="submit" class="td-pildora" aria-label="Enviar">Enviar</button></form>';
     global.document.body.appendChild(c);
@@ -85,26 +99,58 @@
     c.innerHTML = (lista || []).map(function(x){ return '<button type="button" class="as-chip" data-ask="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
   }
 
-  function _tarjeta(p){
+  function _tarjeta(p, extra){
     var enTienda = !!(global.Recorrido && global.Recorrido.estado && global.Recorrido.estado());
-    return '<div class="as-prod">' + (p.t ? '<img src="' + escU(p.t) + '" alt="">' : '<span class="as-sinfoto"></span>') +
+    return '<div class="as-prod">' + (p.t ? '<img src="' + escU(p.t) + '" alt="" loading="lazy">' : '<span class="as-sinfoto"></span>') +
       '<div><b>' + esc(p.n) + '</b><small>' + esc(p.c) + (p.p ? ' · S/ ' + Number(p.p).toFixed(2) : '') + (p.s === 0 ? ' · consultar' : '') + '</small>' +
-      '<div class="as-acc">' + (enTienda ? '<button type="button" class="as-mini pri" data-llevar="' + esc(p.c) + '">Llévame</button>' : '') + '<button type="button" class="as-mini" data-ver="' + esc(p.c) + '">Ver</button></div></div></div>';
+      '<div class="as-acc"><button type="button" class="as-mini pri" data-agregar-c="' + esc(p.c) + '">Agregar</button>' + (enTienda ? '<button type="button" class="as-mini" data-llevar="' + esc(p.c) + '">Llévame</button>' : '') + '<button type="button" class="as-mini" data-ver="' + esc(p.c) + '">Ver</button>' + (extra || '') + '</div></div></div>';
+  }
+  function _escribiendo(){
+    var m = $('asMsgs'); if(!m) return function(){};
+    var d = global.document.createElement('div');
+    d.className = 'as-msg el as-esc'; d.setAttribute('role', 'status'); d.innerHTML = 'Buscando en la ficha<span aria-hidden="true">…</span>';
+    m.appendChild(d); m.scrollTop = m.scrollHeight;
+    return function(){ d.remove(); };
+  }
+  function enEquipo(){ return _a.humano && Date.now() - _a.actividad < EQUIPO_MS; }
+  function _estado(){
+    var e = $('asEstado'), v = global.document.querySelector('[data-volver-toby]');
+    var eq = enEquipo();
+    if(e) e.textContent = eq ? 'Hablando con el equipo Total Tools' : 'Responde al instante';
+    if(v) v.hidden = !eq;
+  }
+  function volverToby(){
+    _a.humano = false; _ls('td_chat_ts', '0'); _estado();
+    _burbuja('Listo, sigo yo. Pregúntame por un producto, una categoría o un dato de su ficha.');
+    _chips(_sugerencias());
+  }
+  function responderFicha(t, p){
+    var T = global.Tienda;
+    if(!p.f){ _burbuja('<b>' + esc(p.n) + '</b> aún no tiene ficha técnica.' + _tarjeta(p)); _ofrecerHumano('Te lo confirma una persona del equipo.', t); return; }
+    var listo = _escribiendo();
+    T.fichaCompleta(p).then(function(r){
+      listo();
+      var res = r && r.V.responder(r.f, t);
+      _a.prod = p;
+      if(res){ _a.fallos = 0; _burbuja('Según la ficha de <b>' + esc(p.n) + '</b>: ' + esc(res) + _tarjeta(p)); _chips(['¿Qué incluye?', '¿Cuánto pesa?', '¿Trae batería?', 'Hablar con una persona']); return; }
+      _burbuja('La ficha de <b>' + esc(p.n) + '</b> no dice eso.' + _tarjeta(p));
+      _ofrecerHumano('Te lo confirma una persona del equipo.', t);
+    }, function(){ listo(); _burbuja('No pude abrir la ficha ahora. Revisa tu conexión e inténtalo otra vez.'); });
   }
 
-  function preguntar(texto){
+  function preguntar(texto, deBoton){
     var t = String(texto || '').trim().slice(0, 300);
     if(!t) return;
     _burbuja(esc(t), 'yo');
-    if(_a.humano){ enviarHumano(t); return; }
-    var T = global.Tienda, prod = _a.prod || (T && T.producto && T.producto());
-    if(prod && prod.f && T.fichaCompleta && !/^(hola|buenas|buenos)/i.test(t)){
-      T.fichaCompleta(prod).then(function(r){
-        var res = r && r.V.responder(r.f, t);
-        if(res){ _burbuja('Según la ficha de <b>' + esc(prod.n) + '</b>: ' + esc(res)); _chips(['¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona']); return; }
-        _responder(t);
-      }, function(){ _responder(t); });
-      return;
+    _a.ultimaQ = t;
+    if(enEquipo() && !deBoton){ enviarHumano(t); _a.actividad = Date.now(); return; }
+    var T = global.Tienda, d = _datos();
+    if(T && T.fichaCompleta && preguntaFicha(t)){
+      var actual = _a.prod || (T.producto && T.producto());
+      var r = productoDe(t, d ? d.p : []);
+      if(r && r.uno) return responderFicha(t, r.uno);
+      if(!r && actual) return responderFicha(t, actual);
+      if(r && r.varios){ _burbuja('¿De cuál producto?' + r.varios.map(function(p){ return _tarjeta(p, '<button type="button" class="as-mini" data-sobre="' + esc(p.c) + '">Este</button>'); }).join('')); return; }
     }
     _responder(t);
   }
@@ -173,28 +219,52 @@
     return o;
   }
 
+  function _espera(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
   async function enviarHumano(t){
+    _a.cola.push(t);
     if(_a.enviando) return;
     _a.enviando = true;
-    try{
-      if(!_a.id){ _a.id = nuevoId(); _ls('td_chat', _a.id); }
-      await _api('tchat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(_contexto(t))});
-      _a.noHallado = false;
-      _ls('td_chat_ts', String(Date.now()));
-      _poll(true);
-    }catch(e){
-      var d = _datos() || {};
-      _burbuja('No pude enviar tu mensaje ' + (String(e.message) === 'rapido' ? '(espera un segundo)' : 'ahora') + '.' + (d.tel ? ' <a class="as-mini" target="_blank" rel="noopener" href="' + esc(global.Tienda.linkWA(d.tel, t)) + '">Escríbenos por WhatsApp</a>' : ''));
+    while(_a.cola.length){
+      var x = _a.cola.shift();
+      for(var intento = 0; intento < 3; intento++){
+        try{
+          if(!_a.id){ _a.id = nuevoId(); _ls('td_chat', _a.id); }
+          await _api('tchat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(_contexto(x))});
+          _a.noHallado = false;
+          _a.actividad = Date.now();
+          _ls('td_chat_ts', String(_a.actividad));
+          _poll(true);
+          break;
+        }catch(e){
+          var m = String(e.message);
+          if((m === 'rapido' || m === 'rate_limited') && intento < 2){ await _espera(3000); continue; }
+          var d = _datos() || {};
+          _burbuja('No pude enviar tu mensaje ahora.' + (d.tel ? ' <a class="as-mini" target="_blank" rel="noopener" href="' + esc(global.Tienda.linkWA(d.tel, x)) + '">Escríbenos por WhatsApp</a>' : ''));
+          break;
+        }
+      }
+      if(_a.cola.length) await _espera(2700);
     }
     _a.enviando = false;
   }
 
+  function _mensajeEquipo(t){
+    var d = _datos(), T = global.Tienda, tarjetas = [];
+    var texto = String(t || '').replace(/https:\/\/[^\s]*tienda\.html\?[^\s]*[?&]p=([A-Za-z0-9._-]{2,40})[^\s]*/g, function(u, c){
+      var p = d && T.porCodigo(d.p, c);
+      if(!p) return u;
+      tarjetas.push(p);
+      return '';
+    }).trim();
+    return esc(texto).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>') + tarjetas.map(function(p){ return _tarjeta(p); }).join('');
+  }
+
   function activarHumano(){
-    _a.humano = true;
-    var e = $('asEstado'); if(e) e.textContent = 'Equipo Total Tools · te respondemos aquí';
+    _a.humano = true; _a.actividad = Date.now();
+    _estado();
     _chips([]);
-    _burbuja('Listo. Escribe tu consulta y una persona del equipo te responde aquí (déjanos tu WhatsApp si prefieres).');
-    if(_a.pendiente){ var p = _a.pendiente; _a.pendiente = ''; enviarHumano(p); _burbuja(esc(p), 'yo'); }
+    _burbuja('Listo. Escribe tu consulta y una persona del equipo te responde aquí (déjanos tu WhatsApp si prefieres). Puedes volver conmigo cuando quieras.');
+    if(_a.pendiente){ var p = _a.pendiente; _a.pendiente = ''; enviarHumano(p); }
   }
 
   function _poll(reiniciar){
@@ -206,7 +276,7 @@
         var j = await _api('tleer&id=' + encodeURIComponent(_a.id) + '&desde=' + _a.desde, {method: 'GET'});
         (j.m || []).forEach(function(m){
           _a.desde = Math.max(_a.desde, m.ts);
-          if(m.q === 'a'){ _burbuja('<span class="as-quien">Equipo</span>' + esc(m.t).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')); _a.inicioPoll = Date.now(); if(!_a.abierto) _avisar(); }
+          if(m.q === 'a'){ _burbuja('<span class="as-quien">Equipo</span>' + _mensajeEquipo(m.t)); _a.inicioPoll = Date.now(); _a.humano = true; _a.actividad = Date.now(); _ls('td_chat_ts', String(_a.actividad)); _estado(); if(!_a.abierto) _avisar(); }
         });
       }catch(e){}
       _poll(false);
@@ -223,7 +293,10 @@
       if(R && R.irAGondola && R.estado && R.estado()){ cerrar(); R.irAGondola(id); return; }
       cerrar(); if(global.Tienda.verCategoria) global.Tienda.verCategoria(id); return;
     }
-    if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); return preguntar(q); }
+    if(b.hasAttribute('data-volver-toby')) return volverToby();
+    if(b.hasAttribute('data-agregar-c')){ if(global.Tienda.agregarCodigo) global.Tienda.agregarCodigo(b.getAttribute('data-agregar-c'), 1); return; }
+    if(b.hasAttribute('data-sobre')){ var d0 = _datos(), pp = d0 && global.Tienda.porCodigo(d0.p, b.getAttribute('data-sobre')); if(pp) responderFicha(_a.ultimaQ, pp); return; }
+    if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); return preguntar(q, true); }
     if(b.hasAttribute('data-humano')) return activarHumano();
     if(b.hasAttribute('data-llevar')) return guiar(b.getAttribute('data-llevar'));
     if(b.hasAttribute('data-ver')){ cerrar(); global.Tienda.abrirProducto(b.getAttribute('data-ver'), true); }
@@ -238,7 +311,9 @@
       _a.saludo = true;
       _a.id = _ls('td_chat') || '';
       var reciente = Number(_ls('td_chat_ts') || 0);
-      if(_a.id && Date.now() - reciente < 24 * 3600000){ _a.humano = true; var e = $('asEstado'); if(e) e.textContent = 'Equipo Total Tools · te respondemos aquí'; _poll(true); }
+      if(_a.id && Date.now() - reciente < EQUIPO_MS){ _a.humano = true; _a.actividad = reciente; _poll(true); }
+      else if(_a.id && Date.now() - reciente < 24 * 3600000) _poll(true);
+      _estado();
       _burbuja('¡Hola! Soy ' + (global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado() ? 'Delfi' : 'Toby') + '. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
       _chips(_sugerencias());
     }
@@ -249,5 +324,5 @@
 
   global.document.addEventListener('visibilitychange', function(){ if(!global.document.hidden && _a.id) _poll(true); });
 
-  global.Asesor = {categoriaDe: categoriaDe, destacadosDe: destacadosDe, parecidos: parecidos, abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
+  global.Asesor = {productoDe: productoDe, preguntaFicha: preguntaFicha, enEquipo: enEquipo, volverToby: volverToby, _mensajeEquipo: _mensajeEquipo, categoriaDe: categoriaDe, destacadosDe: destacadosDe, parecidos: parecidos, abrir: abrir, cerrar: cerrar, preguntar: preguntar, entender: entender, nuevoId: nuevoId, activarHumano: activarHumano, guiar: guiar, _a: _a};
 })(window);
