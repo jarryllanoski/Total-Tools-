@@ -9,7 +9,7 @@
   var CAJA = [['me', 'Medida', 80], ['pe', 'Peso', 80], ['em', 'Empaque', 80], ['ma', 'Marca', 40]];
   var ESTILOS = '.fi-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 44px;gap:6px;align-items:center}.fi-fila .ct-in{margin:2px 0;font-size:14px}.fi-meta{font-size:12px;color:var(--text2);font-family:ui-monospace,monospace;margin:4px 0}.fi-est{font-size:11px;font-weight:700;color:var(--text2)}.fi-est svg{width:12px;height:12px}.fi-est.ok{color:var(--accion-texto)}.fi-est.rv{color:var(--amber,var(--texto))}.fi-rv{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--borde-fuerte);font-size:13px;line-height:1.45}.fi-rv ul{margin:4px 0 0;padding-left:18px}.fi-prev{--texto:var(--negro);--texto-2:color-mix(in srgb,var(--negro) 64%,var(--blanco));--g4:color-mix(in srgb,var(--negro) 12%,var(--blanco));--g6:color-mix(in srgb,var(--negro) 24%,var(--blanco));--g1:color-mix(in srgb,var(--negro) 4%,var(--blanco));background:var(--blanco);color:var(--negro);border-radius:14px;padding:14px;margin:8px 0}';
   var MOTIVOS = {simbolo: 'Hay un símbolo «?» que vino mal desde Safari (suele ser ≤ o ≥).', unidad: 'Una cantidad parece estar en la unidad equivocada (por ejemplo «600 l» de aceite en vez de 600 ml).', vacia: 'No tiene especificaciones.', repetido: 'Hay un dato repetido.'};
-  var VISTA = 'cliente/tienda-ficha.js?v=1';
+  var VISTA = 'cliente/tienda-ficha.js?v=2';
 
   var _f = {trayendo: false, parar: false, progreso: '', edit: null, desde: -1, recalculado: false};
 

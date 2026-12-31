@@ -8,8 +8,9 @@ const CAT = {v: 1, slug: 'demo', nombre: 'Tienda Demo', aviso: 'Envíos a todo e
   p: [{c: 'DEMO001', n: 'Taladro de prueba', k: 'electricas', p: 100, t: IMG + '1.svg?alt=media', m: IMG + '1.svg?alt=media', d: 'Ficha de prueba', de: 1},
     {c: 'DEMO002', n: 'Amoladora de prueba', k: 'electricas', p: 90, t: IMG + '2.svg?alt=media', m: IMG + '2.svg?alt=media'},
     {c: 'DEMO003', n: 'Wincha de prueba', k: 'medicion', p: 20, s: 0, f: 'k1', x: '5 m|19 mm'},
-    {c: 'DEMO004', n: 'Martillo de prueba', k: 'manuales'}]};
-const FICHA = {v: 1, c: 'DEMO003', e: [['Largo', '5 m'], ['Ancho de cinta', '19 mm'], ['Material', 'Acero'], ['Bloqueo', 'Sí'], ['Potencia', '1 HP'], ['Peso', '200 g'], ['Color', 'Negro'], ['Uso', 'Hogar'], ['Garantía', '6 meses'], ['Compatibilidad', 'DEMO001 / ZZNOESTA9']], ap: 'Sirve para medir distancias en obra y en casa con precisión. También para marcar cortes en madera.', re: 'Guárdala seca.', ob: 'No la dobles.', ex: [], me: '8x7x4 cm', pe: '200 g', em: 'Blíster', ma: 'TOTAL', mod: 'DEMO003', ac: ['Clip para cinturón']};
+    {c: 'DEMO004', n: 'Martillo de prueba', k: 'manuales'},
+    {c: 'DEMO005', n: 'Batería de prueba 20V', k: 'electricas'}, {c: 'DEMO006', n: 'Cargador de prueba', k: 'electricas'}, {c: 'DEMO007', n: 'Batería grande de prueba', k: 'electricas'}]};
+const FICHA = {v: 1, c: 'DEMO003', e: [['Largo', '5 m'], ['Ancho de cinta', '19 mm'], ['Material', 'Acero'], ['Bloqueo', 'Sí'], ['Potencia', '1 HP'], ['Peso', '200 g'], ['Color', 'Negro'], ['Uso', 'Hogar'], ['Garantía', '6 meses'], ['Compatibilidad', 'DEMO001 / ZZNOESTA9 / DEMO005 / DEMO006 / DEMO007'], ['Motor', 'Sin escobillas de alta eficiencia'], ['Velocidad sin carga', '14000/16000/18000 rpm']], ap: 'Sirve para medir distancias en obra y en casa con precisión. También para marcar cortes en madera.', re: 'Guárdala seca.', ob: 'No la dobles.', ex: [], me: '8x7x4 cm', pe: '200 g', em: 'Blíster', ma: 'TOTAL', mod: 'DEMO003', ac: ['Clip para cinturón']};
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><rect x="40" y="80" width="120" height="40" fill="gray"/></svg>';
 
 async function abrir(nav, vp, modo) {
@@ -34,7 +35,7 @@ module.exports = async ({bloque, ok}) => {
       const p = await abrir(nav, vp);
       await p.goto(nav.base + 'tienda.html?c=demo');
       await p.waitForSelector('.td-celda');
-      ok((await p.$$('.td-celda')).length === 4 && (await p.textContent('#tdAviso')) === 'Envíos a todo el Perú', nom + ': catálogo con sus productos y aviso');
+      ok((await p.$$('.td-celda')).length === 7 && (await p.textContent('#tdAviso')) === 'Envíos a todo el Perú', nom + ': catálogo con sus productos y aviso');
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), nom + ': sin desplazamiento de lado');
       await revisar(nom + ': catálogo accesible', p);
       await p.click('.td-cat[data-cat="medicion"]');
@@ -49,15 +50,16 @@ module.exports = async ({bloque, ok}) => {
       ok(await p.evaluate(() => document.getElementById('tdProducto').hidden), nom + ': «Volver» regresa al catálogo');
       await p.evaluate(() => Tienda.abrirProducto('DEMO003', true));
       await p.waitForSelector('#tdFicha .tf-tabla', {timeout: 5000});
-      ok((await p.$$('#tdFicha .tf-f')).length === 10 && (await p.$$('#tdFicha .tf-f:not([hidden])')).length === 8 && (await p.textContent('#tdChips')).replace(/\s+/g, '') === '5m19mm' && /Clip para cinturón/.test(await p.textContent('#tdFicha')) && /Caja 8x7x4 cm · 200 g · Blíster/.test(await p.textContent('#tdFicha')), nom + ': la ficha técnica se muestra ordenada (datos clave, 8 filas a la vista, incluye y caja)');
+      ok((await p.$$('#tdFicha .tf-f')).length === 12 && (await p.$$('#tdFicha .tf-f:not([hidden])')).length === 8 && (await p.textContent('#tdChips')).replace(/\s+/g, '') === '5m19mm' && /Clip para cinturón/.test(await p.textContent('#tdFicha')) && /Caja 8x7x4 cm · 200 g · Blíster/.test(await p.textContent('#tdFicha')), nom + ': la ficha técnica se muestra ordenada (datos clave, 8 filas a la vista, incluye y caja)');
       ok(/★ 4\.8/.test(await p.textContent('.td-op')) && /23 clientes calificaron la tienda/.test(await p.textContent('.td-op')), nom + ': estrellas reales de la tienda junto al botón Agregar');
       await p.click('#tdFicha [data-tfver]');
-      ok((await p.$$('#tdFicha .tf-f:not([hidden])')).length === 10 && (await p.textContent('#tdFicha [data-tfver]')) === 'Ver menos', nom + ': «Ver las 10» muestra todas');
+      ok((await p.$$('#tdFicha .tf-f:not([hidden])')).length === 12 && (await p.textContent('#tdFicha [data-tfver]')) === 'Ver menos', nom + ': «Ver las 12» muestra todas');
       await p.click('#tdFicha [data-tfterm]');
       ok(/caballos de fuerza/.test(await p.textContent('#tdFicha .tf-def:not([hidden])')) && (await p.getAttribute('#tdFicha [data-tfterm]', 'aria-expanded')) === 'true', nom + ': tocar «Potencia» explica qué es HP');
       await p.click('#tdFicha [data-tfmas]');
       ok(/marcar cortes en madera/.test(await p.textContent('#tdFicha .tf-b')), nom + ': «Leer más» muestra todo el texto');
-      ok((await p.$$('#tdFicha [data-tfir]')).length === 1, nom + ': «Funciona con» solo muestra lo que está en el catálogo');
+      ok((await p.$$('#tdFicha [data-tfir]')).length === 4, nom + ': «Funciona con» solo muestra lo que está en el catálogo');
+      ok(await p.evaluate(() => { const c = document.getElementById('tdFicha'); const caja = c.getBoundingClientRect(); return Array.from(c.querySelectorAll('.tf, .tf-f, .tf-b p')).every((e) => e.getBoundingClientRect().right <= caja.right + 1) && c.scrollWidth <= c.clientWidth; }), nom + ': con muchos compatibles y valores largos nada se sale de la pantalla (los compatibles se deslizan de lado)');
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), nom + ': la ficha abierta no desborda de lado');
       await revisar(nom + ': ficha técnica abierta accesible', p);
       await p.click('#tdFicha [data-tfir="DEMO001"]');
@@ -107,7 +109,7 @@ module.exports = async ({bloque, ok}) => {
     ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');
     await d.waitForSelector('#t3Ficha .tf-tabla', {state: 'attached', timeout: 5000});
     await d.click('#t3Ficha summary');
-    ok((await d.$$('#t3Ficha .tf-f')).length === 10 && (await d.$$('#t3Ficha .tf-chico')).length === 1 && /★ 4\.8/.test(await d.textContent('.t3-vista')) && !(await d.evaluate(() => document.getElementById('t3Chips').hidden)), 'en la tienda 3D el producto muestra su ficha técnica');
+    ok((await d.$$('#t3Ficha .tf-f')).length === 12 && (await d.$$('#t3Ficha .tf-chico')).length === 1 && /★ 4\.8/.test(await d.textContent('.t3-vista')) && !(await d.evaluate(() => document.getElementById('t3Chips').hidden)), 'en la tienda 3D el producto muestra su ficha técnica');
     await revisar('vista del producto en 3D accesible', d);
     await d.click('[data-vagregar]');
     await d.waitForTimeout(600);

@@ -267,7 +267,7 @@ module.exports = async ({bloque, ok}) => {
     const src = E.leerReal('cliente/tienda.js');
     ok(/id="tdFicha" class="td-ficha" aria-label="Ficha técnica" hidden/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(!r \|\| _v\.prod !== p\) return;/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
     ok(/if\(!o \|\| !\(o\.n > 0\) \|\| !\(o\.pr > 0\) \|\| o\.pr > 5\) return '';/.test(src) && /' clientes calificaron'\) \+ ' la tienda<\/span>/.test(src), 'las estrellas solo salen con opiniones reales y dicen que son de la tienda');
-    ok(/tienda-3d\.js\?v=7/.test(src) && /tienda-asesor\.js\?v=3/.test(src) && /tienda-ficha\.js\?v=1/.test(src) && /tienda\.js\?v=3/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=3/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
+    ok(/tienda-3d\.js\?v=7/.test(src) && /tienda-asesor\.js\?v=3/.test(src) && /tienda-ficha\.js\?v=2/.test(src) && /tienda\.js\?v=3/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=3/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
     const t3 = E.leerReal('cliente/tienda-3d.js');
     ok(/Td\.fichaCompleta\(p\)\.then/.test(t3) && /if\(!r \|\| !_r \|\| !_r\.viendo \|\| _r\.viendo\.p !== p\) return;/.test(t3) && /Td\.fichaHtml\(r\.f, p, true\)/.test(t3) && /opinionesHtml/.test(t3), 'la tienda 3D muestra la misma ficha (compacta) y las estrellas');
   }

@@ -97,7 +97,7 @@
     if(global.FichaVista) return global.FichaVista.claves(f);
     return ((f && f.e) || []).filter(function(x){ return x && /\d/.test(x[1]) && String(x[1]).length <= 16; }).slice(0, 3).map(function(x){ return x[1]; });
   }
-  var FICHA = 'cliente/tienda-ficha.js?v=1';
+  var FICHA = 'cliente/tienda-ficha.js?v=2';
   var _cargaFi = null;
   function cargarFichaVista(){
     if(global.FichaVista) return Promise.resolve(global.FichaVista);
