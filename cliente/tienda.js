@@ -88,12 +88,18 @@
     return IMG + ancho + '/' + (fmt || 'webp') + '/' + m[1] + (m[2] ? '?v=' + m[2] : '');
   }
   function fuente(p){ return (p && (p.m || p.t)) || ''; }
-  function imgHtml(p, cls, tam, extra){
-    var u = fuente(p), orig = escU(p.t || p.m);
+  function imgHtml(p, cls, tam, extra, alt, anchos){
+    var u = fuente(p), orig = escU(p.t || p.m), lista = anchos || ANCHOS;
     if(!orig) return '';
-    var ws = function(fmt){ return ANCHOS.map(function(w){ return foto(u, w, fmt) + ' ' + w + 'w'; }).join(', '); };
-    if(!foto(u, 384)) return '<img class="' + cls + '" src="' + orig + '" alt="" ' + (extra || '') + '>';
-    return '<picture class="td-pic"><source type="image/avif" srcset="' + esc(ws('avif')) + '" sizes="' + tam + '"><img class="' + cls + '" src="' + esc(foto(u, 384)) + '" srcset="' + esc(ws('webp')) + '" sizes="' + tam + '" data-orig="' + orig + '" alt="" ' + (extra || '') + '></picture>';
+    var ws = function(fmt){ return lista.map(function(w){ return foto(u, w, fmt) + ' ' + w + 'w'; }).join(', '); };
+    var a = ' alt="' + esc(alt || '') + '" ';
+    if(!foto(u, 384)) return '<img class="' + cls + '" src="' + orig + '"' + a + (extra || '') + '>';
+    return '<picture class="td-pic"><source type="image/avif" srcset="' + esc(ws('avif')) + '" sizes="' + tam + '"><img class="' + cls + '" src="' + esc(foto(u, 384)) + '" srcset="' + esc(ws('webp')) + '" sizes="' + tam + '" data-orig="' + orig + '"' + a + (extra || '') + '></picture>';
+  }
+  function miniHtml(p, ancho, cls){
+    var orig = escU(p.t || p.m); if(!orig) return '';
+    var f = foto(fuente(p), ancho || 128);
+    return '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(f || orig) + '"' + (f ? ' data-orig="' + orig + '"' : '') + ' alt="" loading="lazy" decoding="async">';
   }
   if(global.document && global.document.addEventListener) global.document.addEventListener('error', function(e){
     var i = e.target;
@@ -203,7 +209,7 @@
 
   function celda(p, i){
     var cl = p.x ? String(p.x).split('|')[0] : '';
-    var img = p.t ? '<img class="td-img" src="' + escU(p.t) + '" alt="" ' + (i < 6 && !_v.prod ? 'fetchpriority="' + (i < 2 ? 'high' : 'auto') + '"' : 'loading="lazy"') + ' decoding="async" width="400" height="400">' : '<span class="td-sinfoto td-mono">' + esc(p.c) + '</span>';
+    var img = p.t ? imgHtml(p, 'td-img', '(min-width:1000px) 20vw, (min-width:640px) 33vw, 50vw', (i < 6 && !_v.prod ? 'fetchpriority="' + (i < 2 ? 'high' : 'auto') + '"' : 'loading="lazy"') + ' decoding="async" width="400" height="400"') : '<span class="td-sinfoto td-mono">' + esc(p.c) + '</span>';
     return '<a class="td-celda' + (p.s === 0 ? ' agot' : '') + '" href="?c=' + encodeURIComponent(_v.slug) + '&p=' + encodeURIComponent(p.c) + '" data-p="' + esc(p.c) + '" aria-label="' + esc(p.n + (p.p ? ', ' + soles(p.p) : '') + (p.s === 0 ? ', consultar disponibilidad' : '')) + '">' +
       '<span class="td-halo" aria-hidden="true"></span>' + img + (cl ? '<span class="td-clave td-mono" aria-hidden="true">' + esc(cl) + '</span>' : '') +
       (p.s === 0 ? '<span class="td-agot" aria-hidden="true"></span>' : '') +
@@ -332,7 +338,7 @@
   function vistaProducto(p){
     var rel = relacionados(_c.p, p, 10);
     var precio = p.p ? '<div class="td-precio td-mono">' + esc(soles(p.p)) + '</div>' : '<div class="td-precio td-mono">Precio a consultar</div>';
-    var foto = p.m || p.t ? '<div class="td-foto"><span class="td-halo" aria-hidden="true"></span><img src="' + escU(p.m || p.t) + '" alt="' + esc(p.n) + '" decoding="async"></div>' : '<div class="td-foto"><span class="td-sinfoto td-mono">' + esc(p.c) + '</span></div>';
+    var foto = p.m || p.t ? '<div class="td-foto"><span class="td-halo" aria-hidden="true"></span>' + imgHtml(p, '', '(min-width:1000px) 45vw, 100vw', 'decoding="async" fetchpriority="high" width="640" height="640"', p.n, [384, 512, 640, 1024]) + '</div>' : '<div class="td-foto"><span class="td-sinfoto td-mono">' + esc(p.c) + '</span></div>';
     return '<div class="td-barra-pc" id="tdBarraPc" aria-hidden="true"><button type="button" class="td-ico" data-volver-pc tabindex="-1" aria-label="Volver al catálogo" title="Volver">' + SVG_ATRAS.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button><div><b>' + esc(p.n) + '</b><small class="td-mono">' + esc(p.c) + (p.p ? ' · ' + esc(soles(p.p)) : '') + '</small></div><button type="button" class="td-pildora" data-agregar-pc tabindex="-1">Agregar</button></div>' +
       '<div class="td-prod-cab"><button type="button" class="td-ico" data-volver aria-label="Volver al catálogo" title="Volver">' + SVG_ATRAS.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button>' +
       '<span class="td-marca">' + esc(_c.nombre) + '</span><button type="button" class="td-ico" data-compartir aria-label="Compartir producto" title="Compartir">' + SVG_COMPARTIR.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:1.8"') + '</button></div>' +
@@ -409,7 +415,7 @@
     var tot = totalCarrito(_v.carrito, _c.p);
     var lineas = _v.carrito.map(function(x){
       var p = porCodigo(_c.p, x.c) || {c: x.c, n: x.c};
-      return '<div class="td-linea">' + (p.t ? '<img src="' + escU(p.t) + '" alt="">' : '<span class="td-mini"></span>') + '<div><b>' + esc(p.n) + '</b><small class="td-mono">' + esc(p.c) + ' · ' + x.n + ' und' + (p.p ? ' · ' + esc(soles(p.p * x.n)) : '') + '</small></div><button type="button" class="td-quitar" data-quitar="' + esc(x.c) + '">Quitar</button></div>';
+      return '<div class="td-linea">' + (p.t ? miniHtml(p, 128) : '<span class="td-mini"></span>') + '<div><b>' + esc(p.n) + '</b><small class="td-mono">' + esc(p.c) + ' · ' + x.n + ' und' + (p.p ? ' · ' + esc(soles(p.p * x.n)) : '') + '</small></div><button type="button" class="td-quitar" data-quitar="' + esc(x.c) + '">Quitar</button></div>';
     }).join('');
     d.innerHTML = '<div class="td-carrito-c"><div class="td-carrito-cab"><b>Tu pedido</b><button type="button" class="td-ico" data-cerrar-carrito aria-label="Cerrar" title="Cerrar">' + SVG_X.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button></div>' +
       '<div class="td-carrito-l">' + (lineas || '<div class="td-vacio">Todavía no agregaste productos.</div>') + '</div>' +
@@ -488,7 +494,7 @@
   }
 
   global.Tienda = {buscar: buscar, expandir: expandir, deCategoria: deCategoria, relacionados: relacionados, porCodigo: porCodigo, agregar: agregar, quitar: quitar, totalCarrito: totalCarrito,
-    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, foto: foto, imgHtml: imgHtml, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
+    mensajeWA: mensajeWA, linkWA: linkWA, abrirCarrito: abrirCarrito, entrarTienda: entrarTienda, abrirAsesor: abrirAsesor, agregarCodigo: agregarCodigo, carrito: function(){ return _v.carrito.slice(); }, toast: toast, urlCatalogo: urlCatalogo, urlPublica: urlPublica, leerCatalogo: leerCatalogo, slugDe: slugDe, norm: norm, abrirProducto: abrirProducto, cerrarProducto: cerrarProducto, urlFicha: urlFicha, leerFicha: leerFicha, fichaHtml: fichaHtml, datosClave: datosClave, fichaCompleta: fichaCompleta, foto: foto, imgHtml: imgHtml, miniHtml: miniHtml, verCategoria: verCategoria, cargarFichaVista: cargarFichaVista, opinionesHtml: opinionesHtml, chipsHtml: chipsHtml, producto: function(){ return _v.prod; }, _v: _v, datos: function(){ return _c; }};
   if(global.document && global.document.getElementById('tdMain')){
     if(global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   }

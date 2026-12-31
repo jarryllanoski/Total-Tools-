@@ -101,7 +101,7 @@
 
   function _tarjeta(p, extra){
     var enTienda = !!(global.Recorrido && global.Recorrido.estado && global.Recorrido.estado());
-    return '<div class="as-prod">' + (p.t ? '<img src="' + escU(p.t) + '" alt="" loading="lazy">' : '<span class="as-sinfoto"></span>') +
+    return '<div class="as-prod">' + (p.t ? (global.Tienda.miniHtml ? global.Tienda.miniHtml(p, 128) : '<img src="' + escU(p.t) + '" alt="" loading="lazy">') : '<span class="as-sinfoto"></span>') +
       '<div><b>' + esc(p.n) + '</b><small>' + esc(p.c) + (p.p ? ' · S/ ' + Number(p.p).toFixed(2) : '') + (p.s === 0 ? ' · consultar' : '') + '</small>' +
       '<div class="as-acc"><button type="button" class="as-mini pri" data-agregar-c="' + esc(p.c) + '">Agregar</button>' + (enTienda ? '<button type="button" class="as-mini" data-llevar="' + esc(p.c) + '">Llévame</button>' : '') + '<button type="button" class="as-mini" data-ver="' + esc(p.c) + '">Ver</button>' + (extra || '') + '</div></div></div>';
   }

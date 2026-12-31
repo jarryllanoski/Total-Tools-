@@ -6,7 +6,7 @@ const IMG = 'https://firebasestorage.googleapis.com/v0/b/total-tools-24ce8.fireb
 const CAT = {v: 1, slug: 'demo', nombre: 'Tienda Demo', aviso: 'Envíos a todo el Perú', tel: '900000000', ts: 1, op: {pr: 4.8, n: 23},
   cats: [{id: 'electricas', n: 'Eléctricas'}, {id: 'medicion', n: 'Medición'}, {id: 'manuales', n: 'Manuales'}],
   p: [{c: 'DEMO001', n: 'Taladro de prueba', k: 'electricas', p: 100, t: IMG + '1.svg?alt=media', m: IMG + '1.svg?alt=media', d: 'Ficha de prueba', de: 1},
-    {c: 'DEMO002', n: 'Amoladora de prueba', k: 'electricas', p: 90, t: IMG + '2.svg?alt=media', m: IMG + '2.svg?alt=media'},
+    {c: 'DEMO002', n: 'Amoladora de prueba', k: 'electricas', p: 90, t: IMG + 'DEMO002-t.png?alt=media&v=a1', m: IMG + 'DEMO002-m.png?alt=media&v=a1'},
     {c: 'DEMO003', n: 'Wincha de prueba', k: 'medicion', p: 20, s: 0, f: 'k1', x: '5 m|19 mm'},
     {c: 'DEMO004', n: 'Martillo de prueba', k: 'manuales'},
     {c: 'DEMO005', n: 'Batería de prueba 20V', k: 'electricas'}, {c: 'DEMO006', n: 'Cargador de prueba', k: 'electricas'}, {c: 'DEMO007', n: 'Batería grande de prueba', k: 'electricas'}]};
@@ -17,6 +17,7 @@ async function abrir(nav, vp, modo) {
   const p = await nav.pagina({viewport: vp, reloj: false});
   await p.context().addInitScript((m) => { try { localStorage.setItem('td_modo', m); } catch (e) {} }, modo || 'catalogo');
   await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? r.fulfill({json: CAT}) : /catalogo%2Ffichas%2FDEMO003\.json\?alt=media&v=k1/.test(r.request().url()) ? r.fulfill({json: FICHA}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
+  await p.context().route(/total-tools-24ce8\.web\.app\/img\//, (r) => (p.sinServicio ? r.fulfill({status: 404, body: ''}) : r.fulfill({contentType: 'image/svg+xml', body: SVG})));
   await p.context().route(/cloudfunctions\.net/, (r) => r.fulfill({json: {ok: true, otros: [], chat: [], gente: 1, sala: 1, yo: 'x', status: 'ok', m: []}}));
   return p;
 }
@@ -141,6 +142,20 @@ module.exports = async ({bloque, ok}) => {
     await nv.waitForSelector('#asChat:not([hidden])');
     ok(await nv.evaluate(() => getComputedStyle(document.getElementById('asChat')).position === 'fixed') && pedidos3d.some((u) => /tienda-extra\.css/.test(u)) && !pedidos3d.some((u) => /three/.test(u)), 'el chat trae sus estilos al abrirse, sin el motor 3D');
     await nv.close();
+    const sv = await abrir(nav, {width: 390, height: 844});
+    const pedidosImg = [];
+    sv.on('request', (rq) => { if (/web\.app\/img\//.test(rq.url())) pedidosImg.push(rq.url()); });
+    await sv.goto(nav.base + 'tienda.html?c=demo');
+    await sv.waitForSelector('.td-celda[data-p="DEMO002"] img');
+    await sv.waitForFunction(() => { const i = document.querySelector('.td-celda[data-p="DEMO002"] img'); return i && i.complete && i.naturalWidth > 0; });
+    ok(pedidosImg.length >= 1 && pedidosImg.every((u) => /\/img\/(256|384|512|640)\/(avif|webp)\/DEMO002-m\.png\?v=a1$/.test(u)) && await sv.evaluate(() => /\/img\//.test(document.querySelector('.td-celda[data-p="DEMO002"] img').currentSrc)), 'celular: la grilla pide al servicio de fotos el tamaño justo para su pantalla');
+    await sv.close();
+    const caido = await abrir(nav, {width: 390, height: 844});
+    caido.sinServicio = true;
+    await caido.goto(nav.base + 'tienda.html?c=demo');
+    await caido.waitForFunction(() => { const i = document.querySelector('.td-celda[data-p="DEMO002"] img'); return i && i.getAttribute('data-respaldo') === '1' && i.complete && i.naturalWidth > 0; }, null, {timeout: 8000});
+    ok(/firebasestorage[^"]*DEMO002-t\.png/.test(await caido.evaluate(() => document.querySelector('.td-celda[data-p="DEMO002"] img').currentSrc)), 'si el servicio de fotos falla, la foto original se muestra igual');
+    await caido.close();
     const t = await abrir(nav, {width: 390, height: 844});
     await t.goto(nav.base + 'tienda.html?c=demo');
     await t.waitForSelector('.td-celda');
