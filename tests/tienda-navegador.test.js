@@ -7,14 +7,15 @@ const CAT = {v: 1, slug: 'demo', nombre: 'Tienda Demo', aviso: 'Envíos a todo e
   cats: [{id: 'electricas', n: 'Eléctricas'}, {id: 'medicion', n: 'Medición'}, {id: 'manuales', n: 'Manuales'}],
   p: [{c: 'DEMO001', n: 'Taladro de prueba', k: 'electricas', p: 100, t: IMG + '1.svg?alt=media', m: IMG + '1.svg?alt=media', d: 'Ficha de prueba', de: 1},
     {c: 'DEMO002', n: 'Amoladora de prueba', k: 'electricas', p: 90, t: IMG + '2.svg?alt=media', m: IMG + '2.svg?alt=media'},
-    {c: 'DEMO003', n: 'Wincha de prueba', k: 'medicion', p: 20, s: 0},
+    {c: 'DEMO003', n: 'Wincha de prueba', k: 'medicion', p: 20, s: 0, f: 'k1'},
     {c: 'DEMO004', n: 'Martillo de prueba', k: 'manuales'}]};
+const FICHA = {v: 1, c: 'DEMO003', e: [['Largo', '5 m'], ['Ancho de cinta', '19 mm'], ['Material', 'Acero'], ['Bloqueo', 'Sí']], ap: 'Sirve para medir distancias.', re: 'Guárdala seca.', ob: 'No la dobles.', ex: [], me: '8x7x4 cm', pe: '200 g', em: 'Blíster', ma: 'TOTAL', mod: 'DEMO003', ac: ['Clip para cinturón']};
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><rect x="40" y="80" width="120" height="40" fill="gray"/></svg>';
 
 async function abrir(nav, vp, modo) {
   const p = await nav.pagina({viewport: vp, reloj: false});
   await p.context().addInitScript((m) => { try { localStorage.setItem('td_modo', m); } catch (e) {} }, modo || 'catalogo');
-  await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? r.fulfill({json: CAT}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
+  await p.context().route(/firebasestorage\.googleapis\.com/, (r) => /catalogo%2Fdemo\.json/.test(r.request().url()) ? r.fulfill({json: CAT}) : /catalogo%2Ffichas%2FDEMO003\.json\?alt=media&v=k1/.test(r.request().url()) ? r.fulfill({json: FICHA}) : r.fulfill({contentType: 'image/svg+xml', body: SVG}));
   await p.context().route(/cloudfunctions\.net/, (r) => r.fulfill({json: {ok: true, otros: [], chat: [], gente: 1, sala: 1, yo: 'x', status: 'ok', m: []}}));
   return p;
 }
@@ -46,6 +47,12 @@ module.exports = async ({bloque, ok}) => {
       await p.click('[data-agregar]');
       await p.click('[data-volver]');
       ok(await p.evaluate(() => document.getElementById('tdProducto').hidden), nom + ': «Volver» regresa al catálogo');
+      await p.evaluate(() => Tienda.abrirProducto('DEMO003', true));
+      await p.waitForSelector('#tdFicha .tf-tabla', {timeout: 5000});
+      ok((await p.$$('#tdFicha .tf-f')).length === 4 && (await p.textContent('#tdChips')).replace(/\s+/g, '') === '5m19mm' && /Clip para cinturón/.test(await p.textContent('#tdFicha')) && /8x7x4 cm · 200 g · Blíster/.test(await p.textContent('#tdFicha')), nom + ': la ficha técnica se muestra ordenada (datos clave, tabla, incluye y caja)');
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), nom + ': la ficha no desborda de lado');
+      await revisar(nom + ': ficha técnica accesible', p);
+      await p.click('[data-volver]');
       await p.click('#tdCarritoBtn');
       await p.waitForSelector('[data-pedir]');
       await revisar(nom + ': carrito accesible', p);
@@ -70,6 +77,9 @@ module.exports = async ({bloque, ok}) => {
     await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
     await d.waitForSelector('.t3-vista', {timeout: 8000});
     ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');
+    await d.waitForSelector('#t3Ficha .tf-tabla', {state: 'attached', timeout: 5000});
+    await d.click('#t3Ficha summary');
+    ok((await d.$$('#t3Ficha .tf-f')).length === 4 && !(await d.evaluate(() => document.getElementById('t3Chips').hidden)), 'en la tienda 3D el producto muestra su ficha técnica');
     await revisar('vista del producto en 3D accesible', d);
     await d.click('[data-vagregar]');
     await d.waitForTimeout(600);

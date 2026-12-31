@@ -203,4 +203,32 @@ module.exports = async ({bloque, ok}) => {
     const fs = E.leerReal('panel/config/fichas.js');
     ok(/catalogoFichas'/.test(fs) && /_N\(\)\.autorizar\(\)/.test(fs) && !/fsPatch|_subirArchivo/.test(fs), 'todo se guarda a través del servidor, que vuelve a limpiar');
   }
+
+  bloque('Fichas en la tienda');
+  {
+    const w = {document: {getElementById: () => null}, localStorage: {getItem: () => ''}};
+    let pedidos = 0;
+    w.fetch = async (u) => { pedidos++; return {ok: true, json: async () => /BAD/.test(u) ? {x: 1} : {e: [['Potencia', '7 HP'], ['Material', 'Acero inoxidable de alta calidad'], ['Caudal', '9.5 l/min'], ['Peso', '29 kg'], ['Voltaje', '220 V']], ap: 'Uso <b>x</b>', ac: ['Pistola', '<i>x</i>'], me: '1x2 cm', re: 'Ten cuidado', ob: '', ex: [['Garantía', '6 meses']], mod: 'M1', ma: 'TOTAL'}}; };
+    vm.runInNewContext(E.leerReal('cliente/tienda.js'), {window: w, Date, setTimeout, clearTimeout, URL, encodeURIComponent});
+    const T = w.Tienda;
+    ok(T.urlFicha({c: 'TGT250206', f: 'mxk1'}) === 'https://firebasestorage.googleapis.com/v0/b/total-tools-24ce8.firebasestorage.app/o/catalogo%2Ffichas%2FTGT250206.json?alt=media&v=mxk1', 'lee la ficha directo de tu almacén, con su versión');
+    ok(T.urlFicha({c: 'TGT250206'}) === '' && T.urlFicha({c: '../x', f: 'a'}) === '' && T.urlFicha({c: 'A1', f: 'a&b=1'}) === '', 'sin ficha o con datos raros no pide nada');
+    const f = await T.leerFicha({c: 'A1', f: 'v1'});
+    await T.leerFicha({c: 'A1', f: 'v1'});
+    ok(f && pedidos === 1, 'cada ficha se baja una sola vez');
+    ok((await T.leerFicha({c: 'BAD1', f: 'v1'})) === null && (await T.leerFicha({c: 'A1'})) === null, 'algo que no es una ficha se ignora');
+    ok(T.datosClave(f).join() === '7 HP,9.5 l/min,29 kg', 'los 3 datos clave: valores cortos con número');
+    const h = T.fichaHtml(f);
+    ok(!/<b>x/.test(h) && /Uso &lt;b&gt;x/.test(h) && !/<i>/.test(h), 'todo el texto de la ficha se escapa');
+    ok(/<h2 class="tf-t">Ficha técnica<\/h2><dl class="tf-tabla">/.test(h) && (h.match(/class="tf-f"/g) || []).length === 5, 'tabla de especificaciones');
+    ok(/<h3>Para qué sirve<\/h3>/.test(h) && /<h3>Incluye<\/h3><ul class="tf-chips"><li>Pistola<\/li>/.test(h) && /<h3>Caja<\/h3><p class="td-mono">1x2 cm<\/p>/.test(h), 'para qué sirve, incluye y caja');
+    ok(/<summary>Recomendaciones<\/summary>/.test(h) && !/<summary>Observaciones/.test(h) && /<summary>Garantía<\/summary>/.test(h), 'recomendaciones y otras secciones plegadas (las vacías no salen)');
+    ok(/Modelo M1 · Marca TOTAL/.test(h) && !/SKU/.test(h), 'abajo modelo y marca; el SKU interno no se muestra');
+    ok(T.fichaHtml(null) === '' && T.fichaHtml({e: []}) === '<div class="tf"></div>', 'sin ficha no muestra nada');
+    const src = E.leerReal('cliente/tienda.js');
+    ok(/id="tdFicha" class="td-ficha" aria-label="Ficha técnica" hidden/.test(src) && /_pintarFicha\(p\);/.test(src) && /if\(!f \|\| _v\.prod !== p\) return;/.test(src), 'la ficha se pinta al abrir el producto, solo si sigue abierto');
+    ok(/tienda-3d\.js\?v=6/.test(src) && /tienda\.js\?v=2/.test(E.leerReal('tienda.html')) && /tienda\.css\?v=2/.test(E.leerReal('tienda.html')), 'versiones nuevas para que el navegador no use las viejas');
+    const t3 = E.leerReal('cliente/tienda-3d.js');
+    ok(/Td\.leerFicha\(p\)\.then/.test(t3) && /if\(!f \|\| !_r\.viendo \|\| _r\.viendo\.p !== p\) return;/.test(t3) && /Td\.fichaHtml\(f\)/.test(t3), 'la tienda 3D muestra la misma ficha en el panel de vidrio');
+  }
 };
