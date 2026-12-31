@@ -40,6 +40,7 @@ const agenciasCerca = require("./agenciasCerca");
 const registroMasivo = require("./registroMasivo");
 const catalogoFotos = require("./catalogoFotos");
 const catalogoFichas = require("./catalogoFichas");
+const comprimir = require("./comprimir");
 const tiendaChat = require("./tiendaChat");
 const tiendaSala = require("./tiendaSala");
 const tiendaRuleta = require("./tiendaRuleta");
@@ -2848,7 +2849,10 @@ exports.catalogoPublico = onRequest({
   }
   res.set("Cache-Control", "public, max-age=60, s-maxage=60");
   res.set("Content-Type", "application/json; charset=utf-8");
-  res.status(200).send(memo.cuerpo);
+  res.set("Vary", "Accept-Encoding");
+  const envio = comprimir.servir(memo, req.headers["accept-encoding"]);
+  if (envio.tipo) res.set("Content-Encoding", envio.tipo);
+  res.status(200).send(envio.cuerpo);
 });
 
 const _salaEstado = tiendaSala.crear();
