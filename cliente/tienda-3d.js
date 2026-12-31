@@ -316,7 +316,7 @@
     return {grupo: g, toby: sp, tocables: [mesa, sp]};
   }
 
-  function tarjetaMat(){ return new T.MeshBasicMaterial({color: col('blanco')}); }
+  function tarjetaMat(){ return new T.MeshBasicMaterial({color: col('g4')}); }
 
   function gondola3d(g, r){
     var grupo = new T.Group();
@@ -328,7 +328,10 @@
     var tablas = [];
     [0.32, 0.82, 1.32].forEach(function(h){ tablas.push([L, 0.035, 0.42, L / 2, h, 0.76], [L, 0.035, 0.42, L / 2, h, 0.24]); });
     grupo.add(fusionar(tablas, estante));
-    grupo.add(fusionar([[L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.975], [L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.025]], borde));
+    var franjas = [[L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.975], [L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.025]];
+    [0.32, 0.82, 1.32].forEach(function(h){ franjas.push([L - 0.02, 0.05, 0.015, L / 2, h + 0.01, 0.975], [L - 0.02, 0.05, 0.015, L / 2, h + 0.01, 0.025]); });
+    [-0.04, L + 0.04].forEach(function(px){ franjas.push([0.03, 0.3, 0.92, px, 1.78, 0.5]); });
+    grupo.add(fusionar(franjas, borde));
     var nombre = g.n.toUpperCase() + (g.partes > 1 ? ' ' + g.parte + '/' + g.partes : '');
     var cartel = etiqueta(nombre, {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006});
     cartel.position.set(L / 2, 2.35, 0.5);
@@ -348,8 +351,68 @@
         cartas.push(m);
       });
     });
+    var cabeza = [];
+    g.caras.forEach(function(cara){ cara.slots.forEach(function(sl){ if(sl.p.t && cabeza.length < 2 && !cabeza.some(function(x){ return x.c === sl.p.c; })) cabeza.push(sl.p); }); });
+    var geoC = new T.PlaneGeometry(0.62, 0.62);
+    cabeza.forEach(function(p, i){
+      var m = new T.Mesh(geoC, blanco);
+      m.position.set(i ? L + 0.06 : -0.06, 1.15, 0.5);
+      m.rotation.y = i ? Math.PI / 2 : -Math.PI / 2;
+      m.userData = {p: p, g: g, lado: 'e', k: -1, cargada: false};
+      grupo.add(m);
+      cartas.push(m);
+    });
     grupo.userData = {g: g, mats: mats, cartas: cartas, transparente: false, cartel: cartel};
     return grupo;
+  }
+
+  var COLGAR = ['manuales', 'accesorios', 'medicion', 'seguridad'];
+  function tableroTex(ancho, alto){
+    var cv = global.document.createElement('canvas'); cv.width = cv.height = 64;
+    var cx = cv.getContext('2d');
+    cx.fillStyle = token('g2'); cx.fillRect(0, 0, 64, 64);
+    cx.fillStyle = token('g6');
+    for(var y = 8; y < 64; y += 16) for(var x = 8; x < 64; x += 16){ cx.beginPath(); cx.arc(x, y, 2.2, 0, Math.PI * 2); cx.fill(); }
+    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(ancho * 2.5, alto * 2.5);
+    return tx;
+  }
+  function colgados(m, productos){
+    var grupo = new T.Group(), cartas = [], ganchos = [];
+    var lista = (productos || []).filter(function(p){ return p.t && COLGAR.indexOf(p.k) >= 0; });
+    lista.sort(function(a, b){ return (b.de || 0) - (a.de || 0); });
+    var blanco = tarjetaMat();
+    var geo = new T.PlaneGeometry(0.46, 0.46);
+    var paneles = [
+      {x0: 1.5, x1: m.W - 1.5, z: 0.02, rot: 0, n: 0, eje: 'x'},
+      {x0: 1.5, x1: m.muro - 4, x: 0.02, rot: Math.PI / 2, n: 0, eje: 'z'},
+      {x0: 1.5, x1: m.muro - 4, x: m.W - 0.02, rot: -Math.PI / 2, n: 0, eje: 'z'}
+    ];
+    var k = 0;
+    paneles.forEach(function(pn){
+      var largo = pn.x1 - pn.x0;
+      if(largo < 2) return;
+      var tablero = new T.Mesh(new T.PlaneGeometry(largo, 1.9), new T.MeshLambertMaterial({map: tableroTex(largo, 1.9)}));
+      var centro = pn.x0 + largo / 2;
+      if(pn.eje === 'x') tablero.position.set(centro, 1.65, pn.z); else tablero.position.set(pn.x, 1.65, centro);
+      tablero.rotation.y = pn.rot;
+      grupo.add(tablero);
+      var porFila = Math.floor(largo / 0.7);
+      [2.25, 1.6, 1.0].forEach(function(y){
+        for(var i = 0; i < porFila && k < lista.length && k < 90; i++){
+          var p = lista[k++];
+          var a = pn.x0 + 0.35 + i * (largo - 0.7) / Math.max(1, porFila - 1);
+          var c = new T.Mesh(geo, blanco);
+          var sep = 0.05;
+          if(pn.eje === 'x'){ c.position.set(a, y - 0.05, pn.z + sep); ganchos.push([0.02, 0.02, 0.1, a, y + 0.22, pn.z + 0.05]); }
+          else { c.position.set(pn.x + (pn.rot > 0 ? sep : -sep), y - 0.05, a); ganchos.push([0.1, 0.02, 0.02, pn.x + (pn.rot > 0 ? 0.05 : -0.05), y + 0.22, a]); }
+          c.rotation.y = pn.rot;
+          c.userData = {p: p, colgado: true, cargada: false};
+          grupo.add(c); cartas.push(c);
+        }
+      });
+    });
+    if(ganchos.length) grupo.add(fusionar(ganchos, mat('g9')));
+    return {grupo: grupo, cartas: cartas};
   }
 
   function mostrador3d(m){
@@ -386,9 +449,12 @@
   function piso(m){
     var cv = global.document.createElement('canvas'); cv.width = cv.height = 128;
     var cx = cv.getContext('2d');
-    cx.fillStyle = token('g4'); cx.fillRect(0, 0, 128, 128);
-    cx.fillStyle = token('g6'); cx.fillRect(0, 0, 64, 64); cx.fillRect(64, 64, 64, 64);
-    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(m.W / 2, m.muro / 2);
+    cx.fillStyle = token('g3'); cx.fillRect(0, 0, 128, 128);
+    var semilla = 7;
+    var azar = function(){ semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+    for(var i = 0; i < 260; i++){ cx.fillStyle = token(azar() > 0.5 ? 'g4' : 'g2'); cx.globalAlpha = 0.5; cx.fillRect(azar() * 128, azar() * 128, 2, 2); }
+    cx.globalAlpha = 1; cx.fillStyle = token('g4'); cx.fillRect(0, 0, 128, 1); cx.fillRect(0, 0, 1, 128);
+    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(m.W / 4, m.muro / 4);
     tx.anisotropy = 4;
     var interior = new T.Mesh(new T.PlaneGeometry(m.W, m.muro), new T.MeshLambertMaterial({map: tx}));
     interior.rotation.x = -Math.PI / 2; interior.position.set(m.W / 2, 0, m.muro / 2);
@@ -482,6 +548,8 @@
       if(Math.sqrt(dx * dx + dz * dz) < (_r.cercaTex || CERCA_TEX)) gr.userData.cartas.forEach(cargarTextura);
     });
     if(_r.mostrador) _r.mostrador.userData.cartas.forEach(cargarTextura);
+    var lim = (_r.cercaTex || CERCA_TEX) * 0.8;
+    (_r.colgados || []).forEach(function(c){ var q = c.position; if(Math.abs(q.x - yo.x) + Math.abs(q.z - yo.y) < lim) cargarTextura(c); });
   }
 
   function libreEn(x, y){
@@ -880,6 +948,7 @@
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
     var most = mostrador3d(mapa.mostrador); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
+    var colg = colgados(mapa, d.p); escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var cj = caja3d(mapa.caja); escena.add(cj); cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
     var pj = personaje(look);
     escena.add(pj);
@@ -888,7 +957,7 @@
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      colgados: colg.cartas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
       cam: {yaw: 0, pitch: 0.6, d: _tactil() ? 6 : 6.5, tx: ini.x + 0.5, ty: ini.y + 0.5 - 3, dd: 14, pp: 0.6}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr, toby: inf.toby};
     _r.estado.r3 = _r;
