@@ -9,7 +9,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
-  var VISTA_EST = 3.4, ALTO_EST = 3.05, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
+  var VISTA_EST = 3.0, ALTO_EST = 2.4, ALTO_SOBRE = 3.0, PASO_ATRAS = 0.9, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -220,9 +220,10 @@
     var yo = _r.yo, rot = yo.rot;
     var atrasX = -Math.sin(rot), atrasZ = -Math.cos(rot), ladoX = Math.cos(rot), ladoZ = -Math.sin(rot);
     if(_r.carro3d){
-      var cx = yo.x + ladoX * 0.6 + atrasX * 0.25, cz = yo.y + ladoZ * 0.6 + atrasZ * 0.25;
+      var es = _r.enEstante && _r.cerca, sgc = es ? (_r.cerca.lado === 's' ? 1 : -1) : 0;
+      var cx = es ? yo.x - sgc * 0.55 : yo.x + ladoX * 0.6 + atrasX * 0.25, cz = es ? yo.y + sgc * 0.4 : yo.y + ladoZ * 0.6 + atrasZ * 0.25;
       seguir(_r.carro3d, cx, cz, dt, 4);
-      _r.carro3d.rotation.y = rot + Math.PI / 2;
+      _r.carro3d.rotation.y = es ? (sgc > 0 ? Math.PI : 0) + Math.PI / 2 : rot + Math.PI / 2;
       var cp = _r.camara.position;
       _r.carro3d.userData.contenido.children.forEach(function(f){ if(f.userData.foto){ f.getWorldPosition(_vf); f.lookAt(cp.x, _vf.y, cp.z); } });
     }
@@ -403,7 +404,7 @@
       (function(c){
         var Td = global.Tienda, p0 = c.userData.p, alta = !!c.userData.pideAlta;
         var url = (Td && Td.foto && Td.foto(p0.m || p0.t, alta ? ladoAlto() : 256)) || '';
-        var listo = function(tx){ tx.anisotropy = alta ? 4 : (_r && _r.calidad > 0 ? 1 : 2); _listos.push({c: c, tx: tx, alta: alta}); _bajando--; _quieto = 0; siguienteTextura(); };
+        var listo = function(tx){ tx.anisotropy = alta ? Math.min(8, _r.render.capabilities.getMaxAnisotropy()) : (_r && _r.calidad > 0 ? 1 : 2); _listos.push({c: c, tx: tx, alta: alta}); _bajando--; _quieto = 0; siguienteTextura(); };
         var l = { load: function(u, ok, x, mal){ bajar(u, ok, mal); } };
         var respaldo = function(){ sobreBlanco(escU(p0.t), alta ? ladoAlto() : 256, listo, fallo); };
         var fallo = function(){
@@ -413,7 +414,7 @@
       })(carta);
     }
   }
-  function ladoAlto(){ return global.innerWidth < 900 ? 512 : 1024; }
+  function ladoAlto(){ return global.innerWidth < 900 && !_r.enEstante ? 512 : 1024; }
   function bajar(url, ok, mal){
     if(T.ImageBitmapLoader && global.createImageBitmap && /Chrome\//.test((global.navigator || {}).userAgent || '')){
       var lb = new T.ImageBitmapLoader(); lb.setCrossOrigin('anonymous'); lb.setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none'});
@@ -535,6 +536,13 @@
     global.Tienda.abrirProducto(codigo, true);
   }
 
+  function acomodar(dt){
+    var yo = _r.yo, c = _r.cerca, sg = c.lado === 's' ? 1 : -1, meta = (sg > 0 ? c.g.y + 1 : c.g.y) + sg * PASO_ATRAS, dy = meta - yo.y;
+    if(Math.abs(dy) > 0.02 && libreEn(yo.x, yo.y + dy * Math.min(1, dt * 3))) yo.y += _reducido() ? dy : dy * Math.min(1, dt * 3);
+    var rot = (sg > 0 ? Math.PI : 0) + sg * 0.3, d = Math.atan2(Math.sin(rot - yo.rot), Math.cos(rot - yo.rot));
+    yo.rot += _reducido() ? d : d * Math.min(1, dt * 5);
+  }
+
   function mover(dt){
     var yo = _r.yo, vel = (_r.rapido || (_r.guia && _r.ruta.length > 6)) ? VEL_RAPIDO * (_r.guia ? 1.4 : 1) : VEL, andando = false;
     var jx = _r.joy.x, jy = _r.joy.y;
@@ -560,6 +568,7 @@
       andando = true;
     }
     _r.andando = andando;
+    if(!andando && _r.cerca && !_r.planta && !_r.viendo) acomodar(dt);
     if(andando && global.Recorrido.alMoverme) global.Recorrido.alMoverme(yo);
     _r.estado.yo.x = yo.x - 0.5; _r.estado.yo.y = yo.y - 0.5; _r.estado.yo.dir = Math.sin(yo.rot) >= 0 ? 1 : -1;
     _r.estado.ruta = andando ? [1] : [];
@@ -588,8 +597,9 @@
     if(est){
       var g = _r.cerca.g, sg = _r.cerca.lado === 's' ? 1 : -1, cara = sg > 0 ? g.y + 1 : g.y;
       c.yaw += Math.atan2(Math.sin((sg > 0 ? 0 : Math.PI) - c.yaw), Math.cos((sg > 0 ? 0 : Math.PI) - c.yaw)) * Math.min(1, dt * 2.5);
-      px = Math.max(0.4, Math.min(m.W - 0.4, yo.x + sg * 0.9)); pz = cara + sg * VISTA_EST; py = ALTO_EST;
-      lx = yo.x + sg * 0.3; ly = 1.2; lz = cara;
+      var vert = _r.camara.aspect < 1, hom = vert ? 0.25 : 0.45;
+      px = Math.max(0.4, Math.min(m.W - 0.4, yo.x + sg * hom)); pz = cara + sg * VISTA_EST; py = ALTO_EST;
+      lx = yo.x + sg * (hom + (vert ? 0.2 : 0.65)); ly = 1.15; lz = cara;
     } else {
       var h = Math.sin(c.pp) * c.dd, r = Math.cos(c.pp) * c.dd;
       px = c.tx + Math.sin(c.yaw) * r; pz = c.ty + Math.cos(c.yaw) * r; py = h + 0.9;
@@ -603,7 +613,7 @@
         c.kk = k < (c.kk || 1) ? k : (c.kk || 1) + (k - (c.kk || 1)) * Math.min(1, dt * 3); k = c.kk;
         if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.35); }
         c.su = (c.su || 0) + ((sube ? 1 : 0) - (c.su || 0)) * Math.min(1, dt * (sube ? 6 : 2));
-        py += (Math.max(py, ALTO_EST) - py) * c.su;
+        py += (Math.max(py, ALTO_SOBRE) - py) * c.su;
       }
     }
     var cp = _r.camara.position, fc = _reducido() || !c.listo ? 1 : Math.min(1, dt * 5);
@@ -611,12 +621,9 @@
     cp.set(cp.x + (px - cp.x) * fc, cp.y + (Math.min(py, _r.planta ? 99 : 3.9) - cp.y) * fc, cp.z + (pz - cp.z) * fc);
     c.lx = (c.lx === undefined ? lx : c.lx + (lx - c.lx) * fc); c.ly = (c.ly === undefined ? ly : c.ly + (ly - c.ly) * fc); c.lz = (c.lz === undefined ? lz : c.lz + (lz - c.lz) * fc);
     _r.camara.lookAt(c.lx, c.ly, c.lz);
-    var op = est ? 0.4 : 1;
-    _r.pjOp = (_r.pjOp || 1) + (op - (_r.pjOp || 1)) * f;
-    if(Math.abs(_r.pjOp - (_r.pjOpV || 1)) > 0.03 || (op === 1 && _r.pjOp > 0.98 && _r.pjOpV !== 1)){
-      _r.pjOpV = _r.pjOp > 0.98 ? 1 : _r.pjOp;
-      [_r.pj, _r.carro3d].forEach(function(o){ if(o) o.traverse(function(x){ if(x.material && !x.material.map){ x.material.transparent = _r.pjOpV < 1; x.material.opacity = _r.pjOpV; } }); });
-    }
+    var fov = est && _r.camara.aspect < 1 ? 62 : 50;
+    if(Math.abs(_r.camara.fov - fov) > 0.2){ _r.camara.fov += (fov - _r.camara.fov) * fc; _r.camara.updateProjectionMatrix(); }
+    _r.enEstante = est;
   }
 
   function transparencias(){

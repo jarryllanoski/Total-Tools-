@@ -29,7 +29,7 @@
     var g = new T.Group();
     var pj = R.personaje(R.lookDe(o.look));
     g.add(pj);
-    var nombre = R.etiqueta(o.apodo || 'Visitante', {fondo: R.col('g12').getStyle(), fuente: 26, alto: 46, escala: 0.0045});
+    var nombre = R.etiqueta(o.apodo || 'Visitante', {fondo: R.col('t9').getStyle(), fuente: 26, alto: 46, escala: 0.0045});
     nombre.position.y = 1.55;
     nombre.material.userData = {};
     nombre.userData.sinOpacidad = true;
