@@ -96,7 +96,8 @@
   function kiosko(r){
     var R = global.Recorrido, T = global.THREE, k = r.mapa.kiosko;
     var g = new T.Group();
-    var base = R.caja(0.9, 1.0, 0.6, R.mat('g12')); base.position.set(0.5, 0.5, 0.5); g.add(base);
+    var base = R.caja(0.9, 1.0, 0.6, R.mat('t8')); base.position.set(0.5, 0.5, 0.5); g.add(base);
+    var tapa = R.caja(1.0, 0.06, 0.7, R.mat('arte-madera')); tapa.position.set(0.5, 1.03, 0.5); g.add(tapa);
     var cv = global.document.createElement('canvas'); cv.width = cv.height = 256;
     var cx = cv.getContext('2d');
     var n = _j.cfg.premios.length, cols = ['t9', 'g12', 't8', 'g10', 't10', 'g11', 't7', 'g9'];

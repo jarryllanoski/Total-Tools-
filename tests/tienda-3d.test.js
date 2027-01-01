@@ -32,7 +32,8 @@ module.exports = async ({bloque, ok}) => {
     ok(P.armarPlano(cats, muchos).gondolas.length === P.MAX_GONDOLAS_CAT, 'tope de góndolas por categoría (lo demás, en «Ver todo»)');
     ok(m.celdas[m.muro].filter((x) => x === 9).length === m.W - m.puerta.ancho && P.libre(m, m.puerta.x + 1, m.muro), 'la fachada es pared salvo la puerta');
     ok(m.inicio.y > m.muro && m.dentro.y < m.muro, 'se empieza afuera, en la vereda, y se entra caminando');
-    ok(m.mostrador.isla && m.mostrador.x === Math.floor(m.W / 2) - 2 && m.mostrador.y === m.muro - 7 && m.informes.x === 2 && m.kiosko.x === m.W - 3 && m.dentro.y === m.muro - 4, 'Destacados en una isla al centro; informes y ruleta a los costados; se llega con espacio para la cámara');
+    ok(m.mostrador.isla && m.mostrador.x === Math.floor(m.W / 2) - 2 && m.mostrador.y === m.muro - 7 && m.informes.x === 2 && m.dentro.y === m.muro - 4, 'Destacados en una isla al centro; informes al costado; se llega con espacio para la cámara');
+    ok(m.kiosko.x === 2 + P.LARGO + 1 && m.kiosko.y < m.muro - 8, 'la ruleta va en el pasillo central, tierra adentro (para que recorras la tienda)');
     ok(m.celdas[m.mostrador.y][m.mostrador.x] === 2 && m.celdas[m.mostrador.y][m.mostrador.x + 3] === 2, 'la isla no se puede atravesar');
   }
 
@@ -75,7 +76,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/function abrirProducto\(codigo\)\{\s*if\(global\.Recorrido\.verProducto\) return global\.Recorrido\.verProducto\(codigo\);/.test(t3), 'dentro de la tienda 3D, el producto se ve ahí mismo (sin ir a la página formal)');
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
-    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 1\.7, z: mapa\.informes\.y \+ 0\.9\};/.test(t3) && !/'¡Sígueme!'/.test(t3), 'Delfi ya no camina contigo: se queda en informes; al guiarte, un aviso te lo dice');
+    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(t3), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
     ok(/var PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? 4 : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
@@ -88,5 +89,37 @@ module.exports = async ({bloque, ok}) => {
     ok(/esc\(p\.n\)/.test(t3) && !/innerHTML = [^;]*\+ p\.n\b/.test(t3), '⚠️ los textos del catálogo se escapan en los paneles 3D');
     const idx = E.leer('functions/index.js');
     ok(/setCorsConfiguration\(\[\{\s*origin: ALLOWED_ORIGINS,\s*method: \["GET", "HEAD"\]/.test(idx), 'el almacén deja leer fotos solo a tus propias páginas (para los estantes 3D)');
+  }
+
+  bloque('Tienda en circuito para pasear y vender más');
+  {
+    const cats2 = ['inalambricas', 'electricas', 'accesorios', 'seguridad', 'medicion', 'jardin', 'manuales', 'otros', 'soldadura', 'almacenaje'].map((id) => ({id, n: id}));
+    const pr = [];
+    cats2.forEach((c, ci) => { for (let i = 0; i < 60; i++) pr.push({c: 'C' + ci + 'X' + (100 + i), n: c.id + i, k: c.id, t: 'https://firebasestorage.googleapis.com/x', p: 10 + i, de: i === 0 ? 1 : 0}); });
+    const M = P.armarPlano(cats2, pr);
+    const ultimas = M.gondolas.slice(-4).map((g) => g.cat);
+    ok(M.gondolas[0].cat === 'inalambricas' && ultimas.slice(-2).every((c) => c === 'accesorios') && ultimas.includes('seguridad'), 'lo más buscado al fondo; accesorios y seguridad cerca de la caja');
+    const filas = [...new Set(M.gondolas.map((g) => g.y))].sort((a, b) => a - b);
+    const saltos = filas.slice(1).map((y, i) => y - filas[i]);
+    ok(saltos.every((d) => d >= 4) && saltos.some((d) => d === 6), 'pasillos más anchos (cada 4) y un cruce cada 4 góndolas');
+    ok(M.kiosko.x === 2 + P.LARGO + 1 && filas.some((y, i) => filas[i + 1] - y === 6 && M.kiosko.y === y + 3), 'la ruleta queda en un cruce del pasillo central, a mitad del recorrido');
+    ok(M.exhibidor.prods.length === 4 && M.exhibidor.prods.every((p) => p.k === 'accesorios' || p.k === 'seguridad') && M.exhibidor.prods[0].p <= M.exhibidor.prods[3].p && M.celdas[M.exhibidor.y][M.exhibidor.x] === 2, 'junto a la caja, un exhibidor de último momento con los accesorios más baratos');
+    let sin = 0;
+    M.gondolas.forEach((g) => g.caras.forEach((c) => c.slots.forEach((sl) => { const d = P.dondeEsta(M, sl.p.c); if (!d || !P.camino(M, M.dentro, d)) sin++; })));
+    ok(sin === 0 && P.camino(M, M.dentro, {x: M.kiosko.x + 1, y: M.kiosko.y}) && P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y + 1}), 'se llega a todo: cada producto, la ruleta y la caja');
+    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/var fuente = \[lista, lista, nuevos\.length >= 6 \? nuevos : lista\]/.test(mu) && /NOVEDADES Y MÁS VENDIDOS/.test(mu) && /ip === 2 \? pn\.x1 - 0\.35/.test(mu), 'pared derecha: novedades y más vendidos, empezando junto a la entrada');
+    const jg = E.leerReal('cliente/tienda-juegos.js');
+    ok(/var base = R\.caja\(0\.9, 1\.0, 0\.6, R\.mat\('t8'\)\)/.test(jg), 'la ruleta tiene base de kiosko teal (sin bloque negro)');
+  }
+
+  bloque('Delfi con vida en informes');
+  {
+    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/if\(d < 4 && !r\.delfiVio\)\{ r\.delfiVio = true; r\.delfiOla = ahora \+ 1800; \}/.test(mu) && /br\.rotation\.z = -2\.2 \+ Math\.sin\(t \* 12\) \* 0\.45/.test(mu), 'te saluda con la mano cuando te acercas');
+    ok(/if\(d < 2\.6 && quieto && !yaUso && !r\.viendo\)/.test(mu) && /if\(r\.delfiCerca > 2\.5 && !r\.delfiMsg\) r\.delfiMsg = OFRECE;/.test(mu) && /var OFRECE = '¿Te ayudo a encontrar algo\?';/.test(mu), 'si te quedas cerca, ofrece ayuda (si ya la usaste, solo saluda)');
+    const t3 = E.leerReal('cliente/tienda-3d.js');
+    ok(/if\(u\.informes \|\| u\.delfi\)\{ _ls\('td_delfi', '1'\);/.test(t3) && /o\.userData\.delfi = true; tocables\.push\(o\);/.test(t3), 'al tocarla se abre el chat de Toby');
+    ok(/_r\.delfiSenala = \{x: d\.x \+ 0\.5, y: d\.y \+ 0\.5, hasta: Date\.now\(\) \+ 3000\};/.test(t3) && /if\(br\) br\.rotation\.z = -2\.3;/.test(mu), 'cuando buscas un producto, Delfi señala hacia allá');
   }
 };

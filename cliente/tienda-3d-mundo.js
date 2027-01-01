@@ -17,6 +17,8 @@
     var grupo = new T.Group(), cartas = [], ganchos = [];
     var lista = (productos || []).filter(function(p){ return p.t && COLGAR.indexOf(p.k) >= 0; });
     lista.sort(function(a, b){ return (b.de || 0) - (a.de || 0); });
+    var nuevos = (productos || []).filter(function(p){ return p.t && p.de; });
+    var fuente = [lista, lista, nuevos.length >= 6 ? nuevos : lista], usados = {};
     var blanco = tarjetaMat();
     var geo = new T.PlaneGeometry(0.46, 0.46);
     var paneles = [
@@ -25,19 +27,23 @@
       {x0: 1.5, x1: m.muro - 4, x: m.W - 0.02, rot: -Math.PI / 2, n: 0, eje: 'z'}
     ];
     var k = 0;
-    paneles.forEach(function(pn){
+    paneles.forEach(function(pn, ip){
+      var src = fuente[ip], ks = 0;
       var largo = pn.x1 - pn.x0;
       if(largo < 2) return;
       var tablero = new T.Mesh(new T.PlaneGeometry(largo, 1.9), new T.MeshLambertMaterial({map: tableroTex(h, largo, 1.9)}));
+      if(ip === 2 && src === nuevos){ var tit = h.etiqueta('NOVEDADES Y MÁS VENDIDOS', {fondo: h.token('t9'), fuente: 26, alto: 48, escala: 0.0055}); tit.position.set(pn.x - 0.1, 2.85, pn.x1 - 3); tit.rotation.y = pn.rot; grupo.add(tit); }
       var centro = pn.x0 + largo / 2;
       if(pn.eje === 'x') tablero.position.set(centro, 1.65, pn.z); else tablero.position.set(pn.x, 1.65, centro);
       tablero.rotation.y = pn.rot;
       grupo.add(tablero);
       var porFila = Math.floor(largo / 0.7);
       [2.25, 1.6, 1.0].forEach(function(y){
-        for(var i = 0; i < porFila && k < lista.length && k < 90; i++){
-          var p = lista[k++];
-          var a = pn.x0 + 0.35 + i * (largo - 0.7) / Math.max(1, porFila - 1);
+        for(var i = 0; i < porFila && k < 90; i++){
+          while(ks < src.length && usados[src[ks].c]) ks++;
+          var p = src[ks++]; if(!p) break;
+          usados[p.c] = 1; k++;
+          var a = ip === 2 ? pn.x1 - 0.35 - i * (largo - 0.7) / Math.max(1, porFila - 1) : pn.x0 + 0.35 + i * (largo - 0.7) / Math.max(1, porFila - 1);
           var c = new T.Mesh(geo, blanco);
           var sep = 0.05;
           if(pn.eje === 'x'){ c.position.set(a, y - 0.05, pn.z + sep); ganchos.push([0.02, 0.02, 0.1, a, y + 0.22, pn.z + 0.05]); }
@@ -155,6 +161,61 @@
     return luz;
   }
 
+  function exhibidor(e, h){
+    var T = h.T, g = new T.Group(), cartas = [];
+    g.add(h.fusionar([[0.9, 1.1, 0.5, 0.5, 0.55, 0.5]], h.mat('t8')));
+    g.add(h.fusionar([[0.06, 0.7, 0.06, 0.5, 1.45, 0.5]], h.mat('g9')));
+    var cartel = h.etiqueta('ÚLTIMO MOMENTO', {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0045}); cartel.position.set(0.5, 1.95, 0.5); g.add(cartel);
+    var geo = new T.PlaneGeometry(0.36, 0.36), blanco = h.tarjetaMat();
+    e.prods.forEach(function(p, i){
+      var c = new T.Mesh(geo, blanco);
+      c.position.set(0.28 + (i % 2) * 0.44, 1.35 - Math.floor(i / 2) * 0.42, 0.76);
+      c.userData = {p: p, mostrador: true, cargada: false};
+      g.add(c); cartas.push(c);
+    });
+    g.position.set(e.x, 0, e.y);
+    g.userData = {cartas: cartas, mats: []};
+    return g;
+  }
+
+  function delfiVida(r, dm, t, dt){
+    var yo = r.yo, dx = yo.x - dm.position.x, dz = yo.y - dm.position.z, d = Math.sqrt(dx * dx + dz * dz), ahora = Date.now();
+    var br = dm.userData.brazo, quieto = !r.andando && !r.ruta.length;
+    if(r.delfiSenala){
+      if(ahora > r.delfiSenala.hasta) r.delfiSenala = null;
+      else {
+        var ang = Math.atan2(r.delfiSenala.x - dm.position.x, r.delfiSenala.y - dm.position.z), dif = Math.atan2(Math.sin(ang - dm.rotation.y), Math.cos(ang - dm.rotation.y));
+        dm.rotation.y += dif * Math.min(1, dt * 5);
+        if(br) br.rotation.z = -2.3;
+        return;
+      }
+    }
+    if(d < 4 && !r.delfiVio){ r.delfiVio = true; r.delfiOla = ahora + 1800; }
+    if(d > 6){ r.delfiVio = false; r.delfiCerca = 0; if(r.delfiMsg === OFRECE) r.delfiMsg = ''; }
+    if(r.delfiOla){
+      if(ahora > r.delfiOla) r.delfiOla = 0;
+      else if(br) br.rotation.z = -2.2 + Math.sin(t * 12) * 0.45;
+    }
+    var yaUso = false;
+    try{ yaUso = global.localStorage.getItem('td_delfi') === '1'; }catch(e){}
+    if(d < 2.6 && quieto && !yaUso && !r.viendo){
+      r.delfiCerca = (r.delfiCerca || 0) + dt;
+      if(r.delfiCerca > 2.5 && !r.delfiMsg) r.delfiMsg = OFRECE;
+    } else if(!quieto){ r.delfiCerca = 0; if(r.delfiMsg === OFRECE && d > 3.5) r.delfiMsg = ''; }
+  }
+  var OFRECE = '¿Te ayudo a encontrar algo?';
+
+  function caja3d(c, h){
+    var T = h.T, caja = h.caja, mat = h.mat, etiqueta = h.etiqueta, token = h.token;
+    var grupo = new T.Group();
+    var cuerpo = caja(c.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
+    var tapa = caja(c.largo + 0.1, 0.05, 0.9, mat('arte-madera')); tapa.position.set(c.largo / 2, 0.97, 0.5); grupo.add(tapa);
+    var cartel = etiqueta('CAJA', {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(c.largo / 2, 1.9, 0.5); grupo.add(cartel);
+    grupo.position.set(c.x, 0, c.y);
+    cuerpo.userData = {caja: true}; tapa.userData = {caja: true};
+    grupo.userData = {mats: []};
+    return grupo;
+  }
   function sobreBlanco(h, url, lado, ok, mal){
     var T = h.T, token = h.token;
     if(!url){ mal(); return; }
@@ -172,5 +233,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, exhibidor: exhibidor, delfiVida: delfiVida, caja3d: caja3d, OFRECE: OFRECE};
 })(window);

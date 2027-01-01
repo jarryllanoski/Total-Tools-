@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
 
-  var LARGO = 8, ESTANTES = 3, POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 4;
+  var LARGO = 8, ESTANTES = 3, POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 4, PASO = 4, CRUCE = 4, AL_FINAL = ['accesorios', 'seguridad'];
 
   var PERSONAJES = [
     {id: 'maestro', n: 'Maestro de obra', piel: 'piel2', ropa: 'chaleco', gorro: 'casco'},
@@ -32,10 +32,12 @@
       var partes = Math.min(MAX_GONDOLAS_CAT, Math.ceil(o.length / POR_GONDOLA));
       for(var i = 0; i < partes; i++) piezas.push({cat: c.id, n: c.n, parte: i + 1, partes: partes, total: o.length, prods: o.slice(i * POR_GONDOLA, (i + 1) * POR_GONDOLA)});
     });
+    piezas = piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) < 0; }).concat(piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) >= 0; }).sort(function(a, b){ return AL_FINAL.indexOf(b.cat) - AL_FINAL.indexOf(a.cat); }));
     var filas = Math.max(1, Math.ceil(piezas.length / 2));
     var W = 2 * LARGO + 7;
-    var fondo = 2, frente = 7, calle = 5;
-    var interiorH = fondo + filas * 3 + frente;
+    var fondo = 2, frente = 8, calle = 5;
+    var filaY = function(f){ return fondo + 1 + f * PASO + Math.floor(f / CRUCE) * 2; };
+    var interiorH = filaY(filas - 1) + 2 + frente;
     var muro = interiorH;
     var H = interiorH + 1 + calle;
     var celdas = [];
@@ -44,7 +46,7 @@
     for(var mx = 0; mx < W; mx++){ if(mx < puerta.x || mx >= puerta.x + puerta.ancho) celdas[muro][mx] = 9; }
     var gondolas = piezas.map(function(pz, i){
       var col = i % 2, fila = Math.floor(i / 2);
-      var gx = 2 + col * (LARGO + 3), gy = fondo + 1 + fila * 3;
+      var gx = 2 + col * (LARGO + 3), gy = filaY(fila);
       for(var k = 0; k < LARGO; k++) celdas[gy][gx + k] = 1;
       var caras = ['s', 'n'].map(function(lado, li){
         var slots = [];
@@ -61,12 +63,18 @@
     var mostrador = {x: Math.floor(W / 2) - 2, y: muro - 7, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
     var caja = {x: W - 6, y: fy, largo: 3};
-    var kiosko = {x: W - 3, y: muro - 2};
+    var cruces = [];
+    for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
+    var espina = 2 + LARGO + 1;
+    var kiosko = cruces.length ? {x: espina, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: espina, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: W - 3, y: muro - 2};
+    var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 4);
+    var exhibidor = {x: caja.x - 2, y: fy, prods: baratos};
     var informes = {x: 2, y: muro - 2};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
     for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
     celdas[kiosko.y][kiosko.x] = 4;
-    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, informes: informes, puerta: puerta,
+    if(baratos.length) celdas[exhibidor.y][exhibidor.x] = 2;
+    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, exhibidor: exhibidor, informes: informes, puerta: puerta,
       inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 4}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 
