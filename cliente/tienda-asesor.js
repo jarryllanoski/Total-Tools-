@@ -81,6 +81,7 @@
       '<form class="as-form" id="asForm"><input id="asQ" maxlength="300" autocomplete="off" placeholder="Escribe qué buscas" aria-label="Escribe tu pregunta"><button type="submit" class="td-pildora" aria-label="Enviar">Enviar</button></form>';
     global.document.body.appendChild(c);
     c.addEventListener('click', _click);
+    if(global.visualViewport){ global.visualViewport.addEventListener('resize', _ajustarTeclado); global.visualViewport.addEventListener('scroll', _ajustarTeclado); }
     $('asForm').addEventListener('submit', function(e){ e.preventDefault(); var q = $('asQ'); var t = q.value; q.value = ''; preguntar(t); });
     return c;
   }
@@ -138,12 +139,24 @@
     }, function(){ listo(); _burbuja('No pude abrir la ficha ahora. Revisa tu conexión e inténtalo otra vez.'); });
   }
 
+  function _puntos(){
+    var m = $('asMsgs'); if(!m) return function(){};
+    var d = global.document.createElement('div');
+    d.className = 'as-msg el as-puntos'; d.setAttribute('aria-label', 'Escribiendo'); d.innerHTML = '<i></i><i></i><i></i>';
+    m.appendChild(d); m.scrollTop = m.scrollHeight;
+    return function(){ d.remove(); };
+  }
+  function _reducido(){ try{ return global.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
   function preguntar(texto, deBoton){
     var t = String(texto || '').trim().slice(0, 300);
     if(!t) return;
     _burbuja(esc(t), 'yo');
     _a.ultimaQ = t;
     if(enEquipo() && !deBoton){ enviarHumano(t); _a.actividad = Date.now(); return; }
+    var quita = _puntos();
+    setTimeout(function(){ quita(); responder(t, deBoton); }, _reducido() ? 0 : 420);
+  }
+  function responder(t, deBoton){
     var T = global.Tienda, d = _datos();
     if(T && T.fichaCompleta && preguntaFicha(t)){
       var actual = _a.prod || (T.producto && T.producto());
@@ -163,14 +176,14 @@
     if(r.tipo === 'categoria'){
       _a.fallos = 0; _a.cat = r.cat.id;
       var en3d = !!(global.Recorrido && global.Recorrido.irAGondola && global.Recorrido.estado && global.Recorrido.estado());
-      _burbuja('En <b>' + esc(r.cat.n) + '</b> tenemos ' + r.n + (r.n === 1 ? ' producto' : ' productos') + '. Algunos:' + r.lista.map(_tarjeta).join('') +
+      _burbuja('En <b>' + esc(r.cat.n) + '</b> tenemos ' + r.n + (r.n === 1 ? ' producto' : ' productos') + '. Algunos:' + r.lista.map(function(p){ return _tarjeta(p); }).join('') +
         '<div class="as-acc"><button type="button" class="as-mini pri" data-vercat="' + esc(r.cat.id) + '">' + (en3d ? 'Llévame al pasillo' : 'Ver ' + (r.n === 1 ? 'el producto' : 'los ' + r.n)) + '</button></div>');
       _chips(_sugerencias(r.cat.n).slice(0, 2).concat([VER_TODAS, 'Hablar con una persona']));
       return;
     }
     if(r.tipo === 'productos'){
       _a.fallos = 0;
-      _burbuja((r.lista.length === 1 ? '¡Sí, lo tenemos!' : 'Encontré esto:') + r.lista.map(_tarjeta).join(''));
+      _burbuja((r.lista.length === 1 ? '¡Sí, lo tenemos!' : 'Encontré esto:') + r.lista.map(function(p){ return _tarjeta(p); }).join(''));
       if(r.lista.length === 1 && global.Recorrido && global.Recorrido.estado && global.Recorrido.estado()){ setTimeout(function(){ guiar(r.lista[0].c); }, 600); }
       _chips(['Hablar con una persona']);
       return;
@@ -178,7 +191,7 @@
     _a.fallos++;
     if(_a.fallos >= 2){ _a.noHallado = true; _ofrecerHumano('Tampoco lo encuentro.', t); return; }
     var par = parecidos(t, d ? d.p : []);
-    _burbuja('No encontré «' + esc(t) + '».' + (par.length ? ' ¿Quizás buscas esto?' + par.map(_tarjeta).join('') : ' Prueba con otra palabra, un código o elige una categoría.'));
+    _burbuja('No encontré «' + esc(t) + '».' + (par.length ? ' ¿Quizás buscas esto?' + par.map(function(p){ return _tarjeta(p); }).join('') : ' Prueba con otra palabra, un código o elige una categoría.'));
     _chips(_sugerencias());
   }
 
@@ -302,6 +315,7 @@
     if(b.hasAttribute('data-volver-toby')) return volverToby();
     if(b.hasAttribute('data-agregar-c')){ if(global.Tienda.agregarCodigo) global.Tienda.agregarCodigo(b.getAttribute('data-agregar-c'), 1); return; }
     if(b.hasAttribute('data-sobre')){ var d0 = _datos(), pp = d0 && global.Tienda.porCodigo(d0.p, b.getAttribute('data-sobre')); if(pp) responderFicha(_a.ultimaQ, pp); return; }
+    if(b.hasAttribute('data-inicio')){ var qi = b.getAttribute('data-inicio'); if(qi === 'humano') return activarHumano(); if(qi === 'destacados'){ _burbuja('Ver destacados', 'yo'); return _destacados(); } var qq = $('asQ'); if(qq){ qq.placeholder = 'Ej.: taladro, amoladora o un código'; qq.focus(); } return; }
     if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); if(q === VER_TODAS) return _todas(); return preguntar(q, true); }
     if(b.hasAttribute('data-humano')) return activarHumano();
     if(b.hasAttribute('data-llevar')) return guiar(b.getAttribute('data-llevar'));
@@ -320,13 +334,31 @@
       if(_a.id && Date.now() - reciente < EQUIPO_MS){ _a.humano = true; _a.actividad = reciente; _poll(true); }
       else if(_a.id && Date.now() - reciente < 24 * 3600000) _poll(true);
       _estado();
-      _burbuja('¡Hola! Soy ' + (global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado() ? 'Delfi' : 'Toby') + '. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
+      _bienvenida();
+      if(_a.viejo) _burbuja('¡Hola! Soy ' + (global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado() ? 'Delfi' : 'Toby') + '. ¿Qué herramienta buscas? Te digo si la tenemos' + (global.Recorrido && global.Recorrido.estado && global.Recorrido.estado() ? ' y te llevo hasta ella.' : '.'));
       _chips(_sugerencias());
     }
     if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?' + (prod.f ? ' Puedo contarte lo que dice su ficha técnica.' : '')); _chips(prod.f ? ['¿Para qué sirve?', '¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona'] : ['Hablar con una persona']); }
     setTimeout(function(){ var q = $('asQ'); if(q) q.focus(); }, 60);
   }
   function cerrar(){ var c = $('asChat'); if(c) c.hidden = true; _a.abierto = false; }
+  function _bienvenida(){
+    var es3d = !!(global.Recorrido && global.Recorrido.estado && global.Recorrido.estado());
+    _burbuja('<b>¡Hola! Soy ' + (es3d ? 'Delfi' : 'Toby') + '.</b> ¿En qué te ayudo?' +
+      '<div class="as-inicio"><button type="button" data-inicio="buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/></svg>Busco una herramienta</button><button type="button" data-inicio="destacados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s5 4 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-5.5 1-7.5z" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/></svg>Ver destacados</button><button type="button" data-inicio="humano"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/></svg>Hablar con una persona</button></div>');
+  }
+  function _destacados(){
+    var d = _datos(), l = ((d && d.p) || []).filter(function(p){ return p.de; }).slice(0, 4);
+    if(!l.length) l = ((d && d.p) || []).filter(function(p){ return p.t; }).slice(0, 4);
+    _burbuja('Lo más destacado de la tienda:' + l.map(function(p){ return _tarjeta(p); }).join(''));
+    _chips(_sugerencias());
+  }
+  function _ajustarTeclado(){
+    var c = $('asChat'), vv = global.visualViewport;
+    if(!c || !vv || global.innerWidth > 520) return;
+    c.style.height = vv.height + 'px'; c.style.top = vv.offsetTop + 'px';
+    var m = $('asMsgs'); if(m) m.scrollTop = m.scrollHeight;
+  }
 
   global.document.addEventListener('visibilitychange', function(){ if(!global.document.hidden && _a.id) _poll(true); });
 

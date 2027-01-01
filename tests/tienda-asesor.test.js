@@ -117,4 +117,16 @@ module.exports = async ({bloque, ok}) => {
     ok(/if\(q === VER_TODAS\) return _todas\(\);/.test(a) && /class="as-todas"/.test(a) && /\.as-cat\{[^}]*min-height:48px/.test(css), '«Ver todas» muestra todas las categorías como botones grandes');
     ok(/_chips\(_sugerencias\(r\.cat\.n\)\.slice\(0, 2\)\.concat\(\[VER_TODAS, 'Hablar con una persona'\]\)\);/.test(a), 'después de elegir una categoría, los botones cambian según lo que buscaste');
   }
+
+  bloque('Chat en celular como WhatsApp');
+  {
+    const a = E.leerReal('cliente/tienda-asesor.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(/\.as-msgs>:first-child\{margin-top:auto\}/.test(css) && /\.as-msgs\{[^}]*flex-direction:column/.test(css), 'los mensajes empiezan abajo, junto a donde escribes (sin hueco en el medio)');
+    ok(/@media \(max-width:520px\)\{\.as-chat\{[^}]*height:100dvh/.test(css) && /\.as-form input\{font-size:16px\}/.test(css), 'en celular ocupa toda la pantalla y el texto no hace zoom al escribir');
+    ok(/global\.visualViewport\.addEventListener\('resize', _ajustarTeclado\)/.test(a) && /c\.style\.height = vv\.height \+ 'px'/.test(a), 'al abrir el teclado, la caja sube con él y el último mensaje sigue a la vista');
+    ok(/data-inicio="buscar"/.test(a) && /data-inicio="destacados"/.test(a) && /data-inicio="humano"/.test(a) && !/[\u{1F300}-\u{1FAFF}]/u.test(a), 'saludo corto con 3 opciones grandes (Busco, Destacados, Persona), con íconos dibujados');
+    ok(/var quita = _puntos\(\);\n    setTimeout\(function\(\)\{ quita\(\); responder\(t, deBoton\); \}, _reducido\(\) \? 0 : 420\);/.test(a) && /\.as-puntos i\{/.test(css), 'antes de responder aparecen los tres puntitos (al instante con movimiento reducido)');
+    ok(!/map\(_tarjeta\)/.test(a), 'las tarjetas de producto no muestran números sueltos');
+    ok(/if\(qi === 'humano'\) return activarHumano\(\); if\(qi === 'destacados'\)\{ _burbuja\('Ver destacados', 'yo'\); return _destacados\(\); \}/.test(a) && /filter\(function\(p\)\{ return p\.de; \}\)\.slice\(0, 4\)/.test(a), '«Ver destacados» muestra 4 destacados con Agregar');
+  }
 };
