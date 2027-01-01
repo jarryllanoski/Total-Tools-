@@ -340,49 +340,7 @@
     return [interior, vereda, pista, alfombra];
   }
 
-  function paredes(m, nombre){
-    var grupo = new T.Group();
-    var alto = 4.2, mp = mat('g6'), mf = mat('g7');
-    var fondo = caja(m.W, alto, 0.2, mp); fondo.position.set(m.W / 2, alto / 2, -0.1); grupo.add(fondo);
-    var izq = caja(0.2, alto, m.muro, mf); izq.position.set(-0.1, alto / 2, m.muro / 2); grupo.add(izq);
-    var der = caja(0.2, alto, m.muro, mf); der.position.set(m.W + 0.1, alto / 2, m.muro / 2); grupo.add(der);
-    var fachada = mat('g3');
-    var dx = m.puerta.x + m.puerta.ancho;
-    var frente = [[m.puerta.x, alto, m.puerta.x / 2, alto / 2], [m.W - dx, alto, dx + (m.W - dx) / 2, alto / 2], [m.puerta.ancho, alto - 2.6, m.puerta.x + m.puerta.ancho / 2, 2.6 + (alto - 2.6) / 2]];
-    grupo.add(fusionar(frente.map(function(f){ return [f[0], f[1], 0.12, f[2], f[3], m.muro + 0.24]; }), fachada));
-    grupo.add(fusionar(frente.map(function(f){ return [f[0], f[1], 0.18, f[2], f[3], m.muro + 0.09]; }), mp));
-    var franja = caja(m.W + 0.4, 0.5, 0.34, mat('t9')); franja.position.set(m.W / 2, alto - 0.25, m.muro + 0.15); grupo.add(franja);
-    var cartel = texto(String(nombre || 'TOTAL TOOLS').toUpperCase(), {fondo: token('t9'), color: token('blanco'), fuente: 72, alto: 120, pad: 80, radio: 4});
-    var letrero = new T.Mesh(new T.PlaneGeometry(cartel.ancho / 120 * 1.1, 1.1), new T.MeshBasicMaterial({map: cartel.tex}));
-    letrero.position.set(m.W / 2, alto + 0.75, m.muro + 0.31); grupo.add(letrero);
-    var luz = caja(cartel.ancho / 120 * 1.1 + 0.3, 0.06, 0.1, new T.MeshBasicMaterial({color: col('t11')})); luz.position.set(m.W / 2, alto + 0.17, m.muro + 0.35); grupo.add(luz);
-    var vitrinaM = new T.MeshLambertMaterial({color: col('t11'), transparent: true, opacity: 0.22});
-    [[1, m.puerta.x - 2], [dx + 1, m.W - dx - 2]].forEach(function(v){
-      if(v[1] < 1) return;
-      var vit = new T.Mesh(new T.PlaneGeometry(v[1], 1.9), vitrinaM); vit.position.set(v[0] + v[1] / 2, 1.35, m.muro + 0.31); grupo.add(vit);
-    });
-    var marco = mat('g9');
-    var mi = caja(0.08, 2.6, 0.1, marco); mi.position.set(m.puerta.x, 1.3, m.muro + 0.3); grupo.add(mi);
-    var md = caja(0.08, 2.6, 0.1, marco); md.position.set(dx, 1.3, m.muro + 0.3); grupo.add(md);
-    var vidrio = new T.MeshLambertMaterial({color: col('t12'), transparent: true, opacity: 0.32});
-    var hojaI = new T.Group(), hojaD = new T.Group();
-    var ancho = m.puerta.ancho / 2;
-    [hojaI, hojaD].forEach(function(h, i){
-      var v = new T.Mesh(new T.PlaneGeometry(ancho - 0.06, 2.5), vidrio); v.position.set(0, 1.25, 0); h.add(v);
-      var mk = caja(ancho, 0.06, 0.06, marco); mk.position.set(0, 2.5, 0); h.add(mk);
-      var mk2 = caja(ancho, 0.06, 0.06, marco); mk2.position.set(0, 0.03, 0); h.add(mk2);
-      var tir = caja(0.03, 0.6, 0.04, marco); tir.position.set(i ? -ancho / 2 + 0.1 : ancho / 2 - 0.1, 1.1, 0.04); h.add(tir);
-    });
-    hojaI.position.set(m.puerta.x + ancho / 2, 0, m.muro + 0.2);
-    hojaD.position.set(m.puerta.x + ancho * 1.5, 0, m.muro + 0.2);
-    grupo.add(hojaI, hojaD);
-    var focos = [];
-    for(var z = 2; z < m.muro - 1; z += 3){
-      for(var x = 3; x < m.W - 2; x += 6) focos.push([2.4, 0.04, 0.3, x, alto - 0.05, z]);
-    }
-    if(focos.length) grupo.add(fusionar(focos, new T.MeshBasicMaterial({color: col('blanco')})));
-    return {grupo: grupo, hojas: [hojaI, hojaD], anchoHoja: ancho};
-  }
+
 
   function ponerMapa(carta, tx){
     var tapa = carta.material.transparent;
@@ -536,7 +494,19 @@
     global.Tienda.abrirProducto(codigo, true);
   }
 
+  function lateral(n){
+    var c = _r.cerca; if(!c) return;
+    var sg = c.lado === 's' ? 1 : -1, g = c.g, meta = Math.max(g.x + 0.5, Math.min(g.x + g.largo - 0.5, (_r.lat === undefined ? _r.yo.x : _r.lat) + n * sg));
+    _r.lat = meta; _quieto = 0;
+  }
+  function abrirCentro(){
+    var c = _r.cerca; if(!c) return;
+    var sg = c.lado === 's' ? 1 : -1, k = Math.round(_r.yo.x + sg * 0.65 - c.g.x - 0.5), cara = c.g.caras[sg > 0 ? 0 : 1], mejor = null;
+    cara.slots.forEach(function(sl){ var d = Math.abs(sl.k - k) * 3 + Math.abs(sl.estante - 1); if(!mejor || d < mejor.d) mejor = {d: d, p: sl.p}; });
+    if(mejor) verProducto(mejor.p.c);
+  }
   function acomodar(dt){
+    if(_r.lat !== undefined){ var dx = _r.lat - _r.yo.x; if(Math.abs(dx) < 0.02 || !libreEn(_r.yo.x + dx * Math.min(1, dt * 6), _r.yo.y)){ if(Math.abs(dx) < 0.02) _r.yo.x = _r.lat; _r.lat = undefined; } else _r.yo.x += _reducido() ? dx : dx * Math.min(1, dt * 6); }
     var yo = _r.yo, c = _r.cerca, sg = c.lado === 's' ? 1 : -1, meta = (sg > 0 ? c.g.y + 1 : c.g.y) + sg * PASO_ATRAS, dy = meta - yo.y;
     if(Math.abs(dy) > 0.02 && libreEn(yo.x, yo.y + dy * Math.min(1, dt * 3))) yo.y += _reducido() ? dy : dy * Math.min(1, dt * 3);
     var rot = (sg > 0 ? Math.PI : 0) + sg * 0.3, d = Math.atan2(Math.sin(rot - yo.rot), Math.cos(rot - yo.rot));
@@ -568,7 +538,8 @@
       andando = true;
     }
     _r.andando = andando;
-    if(!andando && _r.cerca && !_r.planta && !_r.viendo) acomodar(dt);
+    if(andando) _r.libre = false;
+    if(!andando && _r.cerca && !_r.planta && !_r.viendo && !_r.libre) acomodar(dt);
     if(andando && global.Recorrido.alMoverme) global.Recorrido.alMoverme(yo);
     _r.estado.yo.x = yo.x - 0.5; _r.estado.yo.y = yo.y - 0.5; _r.estado.yo.dir = Math.sin(yo.rot) >= 0 ? 1 : -1;
     _r.estado.ruta = andando ? [1] : [];
@@ -588,7 +559,7 @@
 
   function camara(dt){
     var c = _r.cam, yo = _r.yo, m = _r.mapa;
-    var est = _r.cerca && !_r.planta && !_r.andando;
+    var est = _r.cerca && !_r.planta && !_r.andando && !_r.libre;
     var obj = _r.planta ? {x: m.W / 2, y: m.muro / 2 + 1, d: Math.max(m.W, m.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
     var f = _reducido() ? 1 : Math.min(1, dt * 4);
     c.tx += (obj.x - c.tx) * f; c.ty += (obj.y - c.ty) * f;
@@ -754,25 +725,32 @@
   }
 
   function controles(){
-    var cv = _r.lienzo, punteros = {}, arr = null, pinch = 0;
+    var cv = _r.lienzo, punteros = {}, arr = null, pinch = 0, joyId = null, joy = $('t3Joy'), bola = joy && joy.querySelector('i'), centro = null;
+    var empiezaJoy = function(e){ var rr = cv.getBoundingClientRect(), r = joy.offsetWidth / 2; centro = {x: e.clientX, y: e.clientY, r: r}; joy.style.left = (e.clientX - rr.left - r) + 'px'; joy.style.top = (e.clientY - rr.top - r) + 'px'; joy.style.bottom = 'auto'; joy.classList.add('t3-joy-on'); mueveJoy(e); };
+    var mueveJoy = function(e){ if(!centro) return; var dx = e.clientX - centro.x, dy = e.clientY - centro.y, d = Math.hypot(dx, dy), m = Math.min(1, d / centro.r); var nx = d ? dx / d * m : 0, ny = d ? dy / d * m : 0; _r.joy.x = nx; _r.joy.y = ny; bola.style.transform = 'translate(' + (nx * centro.r * 0.6) + 'px,' + (ny * centro.r * 0.6) + 'px)'; _quieto = 0; };
+    var suelta = function(){ centro = null; _r.joy.x = 0; _r.joy.y = 0; if(bola) bola.style.transform = ''; if(joy){ joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; joy.classList.remove('t3-joy-on'); } };
     cv.addEventListener('pointerdown', function(e){
       punteros[e.pointerId] = {x: e.clientX, y: e.clientY};
       try{ cv.setPointerCapture(e.pointerId); }catch(er){}
       var ids = Object.keys(punteros);
       if(ids.length === 2){ var a = punteros[ids[0]], b = punteros[ids[1]]; pinch = Math.hypot(a.x - b.x, a.y - b.y); arr = null; return; }
+      if(joy && e.pointerType === 'touch' && e.clientX - cv.getBoundingClientRect().left < cv.clientWidth * 0.45 && ids.length === 1){ joyId = e.pointerId; empiezaJoy(e); arr = null; return; }
       arr = {x: e.clientX, y: e.clientY, yaw: _r.cam.yaw, pitch: _r.cam.pitch, mov: false, t: Date.now()};
     });
     cv.addEventListener('pointermove', function(e){
       if(!punteros[e.pointerId]) return;
       punteros[e.pointerId] = {x: e.clientX, y: e.clientY};
+      if(e.pointerId === joyId){ mueveJoy(e); return; }
       var ids = Object.keys(punteros);
       if(ids.length === 2 && pinch){ var a = punteros[ids[0]], b = punteros[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y); zoom((pinch - d) * 0.02); pinch = d; return; }
       if(!arr) return;
       var dx = e.clientX - arr.x, dy = e.clientY - arr.y;
       if(Math.abs(dx) + Math.abs(dy) > 8) arr.mov = true;
-      if(arr.mov){ _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, arr.pitch + dy * 0.004)); _quieto = 0; }
+      if(arr.mov && _r.enEstante && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)){ lateral(dx < 0 ? 1 : -1); arr.x = e.clientX; arr.y = e.clientY; return; }
+      if(arr.mov && !_r.enEstante){ _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, arr.pitch + dy * 0.004)); _quieto = 0; }
     });
     var fin = function(e){
+      if(e.pointerId === joyId){ delete punteros[e.pointerId]; joyId = null; suelta(); return; }
       var a = arr; delete punteros[e.pointerId];
       if(Object.keys(punteros).length < 2) pinch = 0;
       arr = null;
@@ -780,13 +758,18 @@
       _quieto = 0;
     };
     cv.addEventListener('pointerup', fin);
-    cv.addEventListener('pointercancel', function(e){ delete punteros[e.pointerId]; arr = null; pinch = 0; });
+    cv.addEventListener('pointercancel', function(e){ delete punteros[e.pointerId]; arr = null; pinch = 0; if(e.pointerId === joyId){ joyId = null; suelta(); } });
     cv.addEventListener('wheel', function(e){ e.preventDefault(); zoom(e.deltaY > 0 ? 0.8 : -0.8); }, {passive: false});
     _r.onKey = function(e){
       if(!_r) return;
       if(e.target && /input|textarea|select/i.test(e.target.tagName)) return;
       var prod = $('tdProducto'); if(prod && !prod.hidden) return;
       if(e.key === 'Escape' && e.type === 'keydown' && _r.viendo){ _r.viendo.ini = _r.viendo.mesh.position.clone(); cerrarVista(); return; }
+      if(_r.enEstante && !_r.viendo && e.type === 'keydown' && !Object.keys(_r.teclas).some(function(t){ return _r.teclas[t]; })){
+        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); lateral(e.key === 'ArrowRight' ? 1 : -1); return; }
+        if(e.key === 'Enter'){ e.preventDefault(); abrirCentro(); return; }
+        if(e.key === 'Escape'){ _r.libre = true; return; }
+      }
       var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift'].indexOf(k) < 0) return;
       e.preventDefault();
@@ -797,13 +780,9 @@
     global.document.addEventListener('keyup', _r.onKey);
     _r.onResize = ajustar;
     global.addEventListener('resize', ajustar);
-    var joy = $('t3Joy');
     if(joy){
-      var bola = joy.querySelector('i'), centro = null;
       joy.addEventListener('pointerdown', function(e){ var rr = joy.getBoundingClientRect(); centro = {x: rr.left + rr.width / 2, y: rr.top + rr.height / 2, r: rr.width / 2}; try{ joy.setPointerCapture(e.pointerId); }catch(er){} mueveJoy(e); });
-      var mueveJoy = function(e){ if(!centro) return; var dx = e.clientX - centro.x, dy = e.clientY - centro.y, d = Math.hypot(dx, dy), m = Math.min(1, d / centro.r); var nx = d ? dx / d * m : 0, ny = d ? dy / d * m : 0; _r.joy.x = nx; _r.joy.y = ny; bola.style.transform = 'translate(' + (nx * centro.r * 0.6) + 'px,' + (ny * centro.r * 0.6) + 'px)'; _quieto = 0; };
       joy.addEventListener('pointermove', mueveJoy);
-      var suelta = function(){ centro = null; _r.joy.x = 0; _r.joy.y = 0; bola.style.transform = ''; };
       joy.addEventListener('pointerup', suelta); joy.addEventListener('pointercancel', suelta);
     }
   }
@@ -879,7 +858,7 @@
     var e = $('t3Pild'); if(!e) return;
     if(!g || (_r.tira && _r.tira.cat === g.cat)){ e.innerHTML = ''; return; }
     var n = productosDe(g.cat, '').length;
-    e.innerHTML = '<button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button>';
+    e.innerHTML = '<button type="button" class="t3-lat" data-lat="-1" aria-label="Productos a la izquierda" title="Anterior (←)">‹</button><button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button><button type="button" class="t3-lat" data-lat="1" aria-label="Productos a la derecha" title="Siguiente (→)">›</button>';
   }
 
   function abrirTira(g){
@@ -891,6 +870,7 @@
 
   function clickTira(e){
     var b = e.target.closest('button'); if(!b || !_r) return;
+    if(b.hasAttribute('data-lat')){ lateral(Number(b.getAttribute('data-lat'))); return; }
     if(b.hasAttribute('data-abrir-tira')){ var g0 = _r.mapa.gondolas.filter(function(x){ return x.cat === b.getAttribute('data-abrir-tira'); })[0]; if(g0){ _r.tira = null; abrirTira(g0); pildora(null); } return; }
     if(b.hasAttribute('data-tcerrar')){ _r.tira = null; _r.tiraCerrada = _r.cercaClave; pintarTira(); return; }
     if(b.hasAttribute('data-tfil')){ _r.tira.filtro = b.getAttribute('data-tfil'); _r.tira.pag = 1; _r.tira.scroll = 0; pintarTira(); return; }
@@ -919,10 +899,10 @@
     var camara3 = new T.PerspectiveCamera(50, 1, 0.1, 120);
     var tocables = [];
     piso(mapa).forEach(function(p){ escena.add(p); if(p.userData.piso) tocables.push(p); });
-    var pared = paredes(mapa, d.nombre);
+    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P, sombra: sombra};
+    var pared = global.Mundo3d.paredes(mapa, d.nombre, ayudas);
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
-    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P, sombra: sombra};
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most);
     if(global.Mundo3d && global.Mundo3d.fila && mapa.fila && mapa.fila.prods.length){ var ex = global.Mundo3d.fila(mapa.fila, mapa, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); }
     if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas));

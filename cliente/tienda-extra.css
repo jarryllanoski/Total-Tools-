@@ -173,3 +173,6 @@
 .t3-oferta small{grid-column:1;color:var(--texto-2);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.t3-oferta b{grid-column:1;font-size:13px;line-height:1.3}.t3-oferta .td-pildora{grid-column:2;grid-row:1/3;min-height:40px;padding:0 14px}
 @media (prefers-reduced-motion:reduce){.t3-oferta{animation:none}}
 @media (min-width:900px){.t3-vfoto{display:none}}
+.t3-pild-c{display:flex;align-items:center;gap:8px}
+.t3-lat{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--g5);background:color-mix(in srgb,var(--blanco) 92%,transparent);color:var(--texto);font:inherit;font-size:24px;font-weight:700;line-height:1;cursor:pointer;box-shadow:var(--sombra)}
+.t3-joy{opacity:.55;transition:opacity var(--t-rapido)}.t3-joy.t3-joy-on{opacity:1}
