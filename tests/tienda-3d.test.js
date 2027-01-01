@@ -172,10 +172,10 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Foto del producto flotante dentro del espacio visible (PC)');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), css = E.leerReal('cliente/tienda-extra.css');
-    ok(/var fl = !v\.sale && global\.innerWidth >= 900 \? flotante\(\) : null;/.test(t3) && /var tope = fl \? fl\.esc : 0\.55;/.test(t3), 'en PC la foto vuelve a flotar; en celular el producto sobresale en su estante');
-    ok(/var der = pan \? pan\.getBoundingClientRect\(\)\.left - lien\.left - 24 : lien\.width \* 0\.7, izq = 24/.test(t3) && /new T\.Vector3\(nx, ny, 0\.5\)\.unproject\(cam\)/.test(t3) && /Math\.min\(visH \* 0\.62, anchoMundo \* 0\.82\) \/ 1\.08/.test(t3), 'se ubica en el espacio libre entre el borde y el panel y se ajusta para verse completa');
-    ok(/if\(der - izq < 160\) return null;/.test(t3), 'si no hay espacio libre suficiente, no flota');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(/var fl = !v\.sale && global\.innerWidth >= 900 \? global\.Mundo3d\.flotante\(_r\) : null;/.test(t3) && /var tope = fl \? fl\.esc : 0\.55;/.test(t3), 'en PC la foto vuelve a flotar; en celular el producto sobresale en su estante');
+    ok(/var der = pan \? pan\.getBoundingClientRect\(\)\.left - lien\.left - 24 : lien\.width \* 0\.7, izq = 24/.test(mu) && /new T\.Vector3\(nx, ny, 0\.5\)\.unproject\(cam\)/.test(mu) && /Math\.min\(visH \* 0\.62, anchoMundo \* 0\.82\) \/ 1\.08/.test(mu), 'se ubica en el espacio libre entre el borde y el panel y se ajusta para verse completa');
+    ok(/if\(der - izq < 160\) return null;/.test(mu), 'si no hay espacio libre suficiente, no flota');
     ok(/@media \(min-width:900px\)\{\.t3-vfoto\{display:none\}\}/.test(css), 'en PC la foto no se repite dentro del panel');
   }
 
@@ -209,5 +209,16 @@ module.exports = async ({bloque, ok}) => {
     ok(/function cajaCerca\(_r\)/.test(mu) && /if\(_r\.luces && _r\.luces\[ic\]\) _r\.luzCaja = _r\.luces\[ic\];/.test(mu), 'cobra la caja a la que te acercas (su cajero y su escáner)');
     ok(/porZona\[z\]/.test(mu) && /opacity: 0\.2, depthWrite: false/.test(mu) && /'ZONA ' \+ ZONA_NOM\[z\]/.test(mu), 'cada zona con piso de color suave y su cartel');
     ok(/if\(ip < 2 && p\.k !== ultima && i - desde >= 3 && NOM_COLGAR\[p\.k\]\)/.test(mu) && /lim = \[60, 50, 50\]\[ip\]/.test(mu) && /tx\.repeat\.set\(ancho \/ 1\.6, alto \/ 1\.6\)/.test(mu), 'carteles por categoría; los productos se reparten entre las tres paredes y el panel lleva herramientas dibujadas para verse lleno');
+  }
+
+  bloque('Intención: imán, resaltado y siguiente pasillo');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/if\(andando \|\| _r\.cerca \|\| _r\.planta \|\| _r\.viendo \|\| _r\.libre\) _r\.imanT = 0; else global\.Mundo3d\.iman\(_r, dt\);/.test(t3) && /var yo = _r\.yo, cz = Math\.cos\(yo\.rot\), d = cz < -0\.8 \? -1 : cz > 0\.8 \? 1 : 0;/.test(mu) && /if\(!c \|\| c\.lado !== \(d < 0 \? 's' : 'n'\)\)\{ _r\.imanT = 0; return; \}/.test(mu) && /if\(_r\.imanT < 0\.5\) return;/.test(mu), 'imán: si te detienes mirando un estante cercano, a medio segundo te acercas y se encuadra solo');
+    ok(/_r\.h\.libreEn\(yo\.x, yo\.y \+ dy \* f\)/.test(mu), 'el imán no atraviesa nada');
+    ok(/acomodar\(dt\); global\.Mundo3d\.marcar\(_r, centro\(\)\);/.test(t3) && /_r\.marco\.position\.set\(ce\.g\.x \+ ce\.sl\.k \+ 0\.5, 0\.56 \+ ce\.sl\.estante \* 0\.5, ce\.g\.y \+ \(ce\.sg > 0 \? 0\.985 : 0\.015\)\)/.test(mu) && /if\(_r\.marco && \(!est \|\| _r\.viendo\)\) _r\.marco\.visible = false;/.test(t3), 'resaltado: un marco teal muestra el producto al que apuntas (el que abre Enter)');
+    ok(/function abrirCentro\(\)\{ var ce = centro\(\); if\(ce\) verProducto\(ce\.sl\.p\.c\); \}/.test(t3) && /Math\.abs\(sl\.k - k\) \* 3 \+ Math\.abs\(sl\.estante - 2\)/.test(t3), 'Enter abre justo el producto resaltado (el de tu columna, a la altura de los ojos)');
+    ok(/var fin = pos !== meta && n > 0; if\(fin !== !!_r\.finEst\)\{ _r\.finEst = fin; pildora\(g\); \}/.test(t3) && /sig = _r\.finEst && _r\.mapa\.gondolas\[g\.i \+ 1\]/.test(t3) && /'">Siguiente: ' \+ esc\(sig\.n\)/.test(t3), 'al final del estante aparece «Siguiente: <pasillo> ›»');
+    ok(/if\(ng\) irA\(ng\.x \+ 1, ng\.y \+ 1, function\(\)\{ mirarHacia\(\{lado: 's', g: ng\}\); \}\);/.test(t3) && /_r\.cerca = c; _r\.finEst = false;/.test(t3), 'y te lleva al comienzo del siguiente estante');
   }
 };

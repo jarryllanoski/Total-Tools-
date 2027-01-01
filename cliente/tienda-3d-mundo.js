@@ -453,6 +453,30 @@
     if(focos.length) grupo.add(fusionar(focos, new T.MeshBasicMaterial({color: col('blanco')})));
     return {grupo: grupo, hojas: [hojaI, hojaD], anchoHoja: ancho};
   }
+  function flotante(_r){
+    var T = _r.h.T, cam = _r.camara, pan = global.document.querySelector('.t3-vista'), lien = _r.lienzo.getBoundingClientRect();
+    var der = pan ? pan.getBoundingClientRect().left - lien.left - 24 : lien.width * 0.7, izq = 24, alto = lien.height;
+    if(der - izq < 160) return null;
+    var nx = ((izq + der) / 2) / lien.width * 2 - 1, ny = 0.08, D = 1.6;
+    var p = new T.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(D).add(cam.position);
+    var visH = 2 * D * Math.tan(cam.fov * Math.PI / 360), anchoMundo = visH * (der - izq) / alto;
+    return {pos: p, esc: Math.min(visH * 0.62, anchoMundo * 0.82) / 1.08};
+  }
+  function marcar(_r, ce){
+    if(!ce) return;
+    var T = _r.h.T;
+    if(!_r.marco){ _r.marco = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({color: _r.h.col('t9')})); _r.escena.add(_r.marco); }
+    _r.marco.position.set(ce.g.x + ce.sl.k + 0.5, 0.56 + ce.sl.estante * 0.5, ce.g.y + (ce.sg > 0 ? 0.985 : 0.015));
+    _r.marco.rotation.y = ce.sg > 0 ? 0 : Math.PI; _r.marco.visible = true;
+  }
+  function iman(_r, dt){
+    var yo = _r.yo, cz = Math.cos(yo.rot), d = cz < -0.8 ? -1 : cz > 0.8 ? 1 : 0;
+    var c = d && _r.h.P().gondolaCerca(_r.mapa, yo.x - 0.5, yo.y - 0.5 + d);
+    if(!c || c.lado !== (d < 0 ? 's' : 'n')){ _r.imanT = 0; return; }
+    _r.imanT = (_r.imanT || 0) + dt; if(_r.imanT < 0.5) return;
+    var dy = (d < 0 ? c.g.y + 1.5 : c.g.y - 0.5) - yo.y, f = _r.h.reducido() ? 1 : Math.min(1, dt * 4);
+    if(_r.h.libreEn(yo.x, yo.y + dy * f)){ yo.y += dy * f; _r.h.despierta(); }
+  }
   function sobreBlanco(h, url, lado, ok, mal){
     var T = h.T, token = h.token;
     if(!url){ mal(); return; }
@@ -470,5 +494,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, flotante: flotante, marcar: marcar, iman: iman, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

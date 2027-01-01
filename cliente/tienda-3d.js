@@ -501,15 +501,18 @@
 
   function lateral(n){
     var c = _r.cerca; if(!c) return;
-    var sg = c.lado === 's' ? 1 : -1, g = c.g, meta = Math.max(g.x + 0.5, Math.min(g.x + g.largo - 0.5, (_r.lat === undefined ? _r.yo.x : _r.lat) + n * sg));
+    var sg = c.lado === 's' ? 1 : -1, g = c.g, pos = (_r.lat === undefined ? _r.yo.x : _r.lat) + n * sg, meta = Math.max(g.x + 0.5, Math.min(g.x + g.largo - 0.5, pos));
     _r.lat = meta; _quieto = 0;
+    var fin = pos !== meta && n > 0; if(fin !== !!_r.finEst){ _r.finEst = fin; pildora(g); }
   }
-  function abrirCentro(){
-    var c = _r.cerca; if(!c) return;
+  function centro(){
+    var c = _r.cerca; if(!c) return null;
     var sg = c.lado === 's' ? 1 : -1, k = Math.round(_r.yo.x + sg * 0.65 - c.g.x - 0.5), cara = c.g.caras[sg > 0 ? 0 : 1], mejor = null;
-    cara.slots.forEach(function(sl){ var d = Math.abs(sl.k - k) * 3 + Math.abs(sl.estante - 2); if(!mejor || d < mejor.d) mejor = {d: d, p: sl.p}; });
-    if(mejor) verProducto(mejor.p.c);
+    cara.slots.forEach(function(sl){ var d = Math.abs(sl.k - k) * 3 + Math.abs(sl.estante - 2); if(!mejor || d < mejor.d) mejor = {d: d, sl: sl}; });
+    return mejor && {g: c.g, sl: mejor.sl, sg: sg};
   }
+  function abrirCentro(){ var ce = centro(); if(ce) verProducto(ce.sl.p.c); }
+
   function acomodar(dt){
     if(_r.lat !== undefined){ var dx = _r.lat - _r.yo.x; if(Math.abs(dx) < 0.02 || !libreEn(_r.yo.x + dx * Math.min(1, dt * 6), _r.yo.y)){ if(Math.abs(dx) < 0.02) _r.yo.x = _r.lat; _r.lat = undefined; } else _r.yo.x += _reducido() ? dx : dx * Math.min(1, dt * 6); }
     var yo = _r.yo, c = _r.cerca, sg = c.lado === 's' ? 1 : -1, meta = (sg > 0 ? c.g.y + 1 : c.g.y) + sg * PASO_ATRAS, dy = meta - yo.y;
@@ -544,7 +547,8 @@
     }
     _r.andando = andando;
     if(andando) _r.libre = false;
-    if(!andando && _r.cerca && !_r.planta && !_r.viendo && !_r.libre) acomodar(dt);
+    if(!andando && _r.cerca && !_r.planta && !_r.viendo && !_r.libre){ acomodar(dt); global.Mundo3d.marcar(_r, centro()); }
+    if(andando || _r.cerca || _r.planta || _r.viendo || _r.libre) _r.imanT = 0; else global.Mundo3d.iman(_r, dt);
     if(andando && global.Recorrido.alMoverme) global.Recorrido.alMoverme(yo);
     _r.estado.yo.x = yo.x - 0.5; _r.estado.yo.y = yo.y - 0.5; _r.estado.yo.dir = Math.sin(yo.rot) >= 0 ? 1 : -1;
     _r.estado.ruta = andando ? [1] : [];
@@ -600,6 +604,7 @@
     var fov = est && _r.camara.aspect < 1 ? 62 : 50;
     if(Math.abs(_r.camara.fov - fov) > 0.2){ _r.camara.fov += (fov - _r.camara.fov) * fc; _r.camara.updateProjectionMatrix(); }
     _r.enEstante = est;
+    if(_r.marco && (!est || _r.viendo)) _r.marco.visible = false;
   }
 
   function transparencias(){
@@ -622,7 +627,7 @@
     var c = P().gondolaCerca(_r.mapa, _r.yo.x - 0.5, _r.yo.y - 0.5);
     var clave = c ? c.g.i + c.lado : '';
     if(clave !== _r.cercaClave){
-      _r.cercaClave = clave; _r.cerca = c;
+      _r.cercaClave = clave; _r.cerca = c; _r.finEst = false;
       pildora(c ? c.g : null);
       if(!c && _r.tira && !_r.tira.fija){ _r.tira = null; pintarTira(); }
       if(global.Recorrido.alEstante) global.Recorrido.alEstante(c);
@@ -863,8 +868,8 @@
   function pildora(g){
     var e = $('t3Pild'); if(!e) return;
     if(!g || (_r.tira && _r.tira.cat === g.cat)){ e.innerHTML = ''; return; }
-    var n = productosDe(g.cat, '').length;
-    e.innerHTML = '<button type="button" class="t3-lat" data-lat="-1" aria-label="Productos a la izquierda" title="Anterior (←)">‹</button><button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button><button type="button" class="t3-lat" data-lat="1" aria-label="Productos a la derecha" title="Siguiente (→)">›</button>';
+    var n = productosDe(g.cat, '').length, sig = _r.finEst && _r.mapa.gondolas[g.i + 1];
+    e.innerHTML = '<button type="button" class="t3-lat" data-lat="-1" aria-label="Productos a la izquierda" title="Anterior (←)">‹</button><button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button>' + (sig ? '<button type="button" class="t3-pild t3-sig" data-sig="' + (g.i + 1) + '">Siguiente: ' + esc(sig.n) + (sig.partes > 1 ? ' ' + sig.parte + '/' + sig.partes : '') + ' ›</button>' : '<button type="button" class="t3-lat" data-lat="1" aria-label="Productos a la derecha" title="Siguiente (→)">›</button>');
   }
 
   function abrirTira(g){
@@ -877,6 +882,7 @@
   function clickTira(e){
     var b = e.target.closest('button'); if(!b || !_r) return;
     if(b.hasAttribute('data-lat')){ lateral(Number(b.getAttribute('data-lat'))); return; }
+    if(b.hasAttribute('data-sig')){ var ng = _r.mapa.gondolas[Number(b.getAttribute('data-sig'))]; if(ng) irA(ng.x + 1, ng.y + 1, function(){ mirarHacia({lado: 's', g: ng}); }); return; }
     if(b.hasAttribute('data-abrir-tira')){ var g0 = _r.mapa.gondolas.filter(function(x){ return x.cat === b.getAttribute('data-abrir-tira'); })[0]; if(g0){ _r.tira = null; abrirTira(g0); pildora(null); } return; }
     if(b.hasAttribute('data-tcerrar')){ _r.tira = null; _r.tiraCerrada = _r.cercaClave; pintarTira(); return; }
     if(b.hasAttribute('data-tfil')){ _r.tira.filtro = b.getAttribute('data-tfil'); _r.tira.pag = 1; _r.tira.scroll = 0; pintarTira(); return; }
@@ -905,7 +911,7 @@
     var camara3 = new T.PerspectiveCamera(50, 1, 0.1, 120);
     var tocables = [];
     piso(mapa).forEach(function(p){ escena.add(p); if(p.userData.piso) tocables.push(p); });
-    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P, sombra: sombra};
+    var ayudas = {libreEn: libreEn, reducido: _reducido, despierta: function(){ _quieto = 0; }, T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P, sombra: sombra};
     var pared = global.Mundo3d.paredes(mapa, d.nombre, ayudas);
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
@@ -922,7 +928,7 @@
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
       cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr};
     _r.estado.r3 = _r;
@@ -1060,15 +1066,6 @@
     if(_r.tiraAntes){ _r.tira = _r.tiraAntes; _r.tiraAntes = null; pintarTira(); }
   }
 
-  function flotante(){
-    var cam = _r.camara, pan = global.document.querySelector('.t3-vista'), lien = _r.lienzo.getBoundingClientRect();
-    var der = pan ? pan.getBoundingClientRect().left - lien.left - 24 : lien.width * 0.7, izq = 24, alto = lien.height;
-    if(der - izq < 160) return null;
-    var nx = ((izq + der) / 2) / lien.width * 2 - 1, ny = 0.08, D = 1.6;
-    var p = new T.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(D).add(cam.position);
-    var visH = 2 * D * Math.tan(cam.fov * Math.PI / 360), anchoMundo = visH * (der - izq) / alto;
-    return {pos: p, esc: Math.min(visH * 0.62, anchoMundo * 0.82) / 1.08};
-  }
 
   function animarVista(dt){
     var v = _r.viendo; if(!v) return;
@@ -1081,7 +1078,7 @@
       if(v.t >= 1){ var cod = v.p.c, n = v.cant; quitarVista(v); agregarBasico(cod, n); }
       return;
     }
-    var fl = !v.sale && global.innerWidth >= 900 ? flotante() : null;
+    var fl = !v.sale && global.innerWidth >= 900 ? global.Mundo3d.flotante(_r) : null;
     var meta = v.sale ? v.desde : fl ? fl.pos : v.desde.clone().lerp(_r.camara.position, 0.06);
     var ini = v.sale ? (v.ini || meta) : v.desde;
     v.mesh.position.lerpVectors(ini, meta, e);
