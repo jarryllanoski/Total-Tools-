@@ -2603,6 +2603,26 @@ exports.catalogoFotos = onRequest({
       res.status(200).json(await _optimizarFotos());
       return;
     }
+    if (req.body && req.body.reparar === true) {
+      const [archivos] = await getStorage().bucket()
+          .getFiles({prefix: "catalogo/img/"});
+      const hay = new Set(archivos.map((f) => f.name));
+      const fotosDoc = db.doc("panel/catalogoFotos");
+      const snap = await fotosDoc.get();
+      const mapa = (snap.exists && snap.data().m) || {};
+      const r = catalogoFotos.reparar(mapa, (ruta) => hay.has(ruta));
+      const cods = Object.keys(r.cambios);
+      for (let i = 0; i < cods.length; i += 200) {
+        const args = [];
+        cods.slice(i, i + 200).forEach((c) => args.push(new FieldPath("m", c),
+            r.cambios[c] === null ? FieldValue.delete() : r.cambios[c]));
+        args.push("ts", Date.now());
+        await fotosDoc.update(...args);
+      }
+      res.status(200).json({ok: true, quitadas: r.quitadas,
+        arregladas: r.arregladas, cambios: r.cambios});
+      return;
+    }
     if (req.body && req.body.borrar === true) {
       const bucket = getStorage().bucket();
       const [archivos] = await bucket.getFiles({prefix: "catalogo/img/"});

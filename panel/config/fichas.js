@@ -126,6 +126,7 @@
     var antes = cuenta(_v().items, _v().fichas).con;
     var fotosAntes = Object.keys(_v().fotos || {}).filter(function(c){ return _v().fotos[c] && _v().fotos[c].t; }).length;
     _toast('✨ Completando catálogo: primero las fotos, luego las fichas…');
+    if(_C().repararFotos) await _C().repararFotos();
     await _C().traerFotos();
     if(_v().parar) return;
     await traer();

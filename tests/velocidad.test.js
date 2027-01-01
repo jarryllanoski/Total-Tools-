@@ -73,11 +73,41 @@ module.exports = async ({bloque, ok}) => {
     ok(maneja('https://total-tools-24ce8.web.app/cliente/tienda.js?v=abc') && maneja('https://total-tools-24ce8.web.app/tienda.html?c=total', {mode: 'navigate'}), 'guarda la página y sus archivos con versión');
     ok(!maneja('https://total-tools-24ce8.web.app/index.html', {mode: 'navigate'}) && !maneja('https://total-tools-24ce8.web.app/panel/config/catalogo.js?v=1') && !maneja('https://us-central1-total-tools-24ce8.cloudfunctions.net/formApi?action=tchat') && !maneja('https://total-tools-24ce8.web.app/cliente/tienda.js') && !maneja('https://total-tools-24ce8.web.app/img/512/webp/A1-m.png', {method: 'POST'}), 'nunca toca el panel, el chat ni los envíos (POST), ni archivos sin versión');
     const sw = E.leerReal('cliente/tienda-sw.js');
-    ok(/var MAX_FOTOS = 400;/.test(sw) && /h\.set\('x-tt-guardado', '1'\);/.test(sw) && /var ESPERA_RED = 3500;/.test(sw) && /n\.indexOf\('tt-tienda-'\) === 0 && n\.indexOf\(VERSION\) !== 0/.test(sw), 'catálogo fresco si hay señal (espera 3,5 s), guardado si no, hasta 400 fotos y limpia versiones viejas');
+    ok(/var MAX_FOTOS = 400;/.test(sw) && /h\.set\('x-tt-guardado', '1'\); h\.set\('Access-Control-Expose-Headers', 'x-tt-guardado'\);/.test(sw) && /var ESPERA_RED = 3500;/.test(sw) && /n\.indexOf\('tt-tienda-'\) === 0 && n\.indexOf\(VERSION\) !== 0/.test(sw), 'catálogo fresco si hay señal (espera 3,5 s), guardado si no (y la página puede leer la marca aunque venga de otro dominio), hasta 400 fotos y limpia versiones viejas');
     const t = E.leerReal('cliente/tienda.js');
-    ok(/n\.serviceWorker\.register\('cliente\/tienda-sw\.js', \{scope: 'tienda'\}\)/.test(t) && /!\/\^https:\$\/\.test\(global\.location\.protocol\)/.test(t) && /if\(_v\.guardado\) toast\('Sin conexión: estás viendo el catálogo guardado/.test(t), 'solo en https y solo para la tienda; avisa cuando muestra lo guardado');
+    ok(/n\.serviceWorker\.register\('cliente\/tienda-sw\.js', \{scope: 'tienda'\}\)/.test(t) && /!\/\^https:\$\/\.test\(global\.location\.protocol\)/.test(t) && /if\(_v\.guardado\) toast\('Sin conexión: estás viendo el catálogo guardado\. Se actualiza solo al volver la señal\.', 7000\);/.test(t), 'solo en https y solo para la tienda; avisa cuando muestra lo guardado');
     const fb = JSON.parse(E.leer('firebase.json'));
     const h = (fb.hosting.headers.find((g) => g.source === 'cliente/tienda-sw.js') || {headers: []}).headers;
     ok(h.some((x) => x.key === 'Cache-Control' && x.value === 'no-cache') && h.some((x) => x.key === 'Service-Worker-Allowed' && x.value === '/'), 'el guardado siempre se actualiza y puede atender la página de la tienda');
+  }
+
+  bloque('Fotos perdidas: se reparan solas al completar el catálogo');
+  {
+    const F2 = require('../functions/catalogoFotos.js');
+    const u = (f) => 'https://firebasestorage.googleapis.com/v0/b/x/o/' + encodeURIComponent('catalogo/img/' + f) + '?alt=media';
+    const mapa = {A1: {t: u('A1-t.png'), m: u('A1-m.png')}, B2: {t: u('B2-t.png'), m: u('B2-m.png'), z: 1}, C3: {t: u('C3-t.png'), m: u('C3-m.png')}, D4: {t: u('D4-t.png'), m: u('D4-m.png')}, E5: {t: 'https://otra.example/x.jpg'}};
+    const hay = new Set(['catalogo/img/A1-t.png', 'catalogo/img/A1-m.png', 'catalogo/img/B2-t.png', 'catalogo/img/D4-m.png']);
+    const r = F2.reparar(mapa, (x) => hay.has(x));
+    ok(!('A1' in r.cambios) && !('E5' in r.cambios), 'las que están completas o no son de Safari no se tocan');
+    ok(r.cambios.B2.m === mapa.B2.t && !('z' in r.cambios.B2) && r.cambios.D4.t === mapa.D4.m, 'si falta una de las dos, se usa la otra');
+    ok(r.cambios.C3 === null && r.quitadas === 1 && r.arregladas === 2, 'si faltan las dos, se quita para volver a traerla');
+    const ix = E.leerReal('functions/index.js'), fi = E.leerReal('panel/config/fichas.js'), t = E.leerReal('cliente/tienda.js');
+    ok(/if \(req\.body && req\.body\.reparar === true\)/.test(ix) && /r\.cambios\[c\] === null \? FieldValue\.delete\(\) : r\.cambios\[c\]/.test(ix), 'el servidor revisa los archivos una vez y corrige el mapa');
+    ok(/if\(_C\(\)\.repararFotos\) await _C\(\)\.repararFotos\(\);\n    await _C\(\)\.traerFotos\(\);/.test(fi), '«Completar catálogo» repara primero y después trae las que faltan');
+    ok(/if\(i\.getAttribute\('data-respaldo'\)\)\{ i\.classList\.add\('td-sinfoto'\); i\.removeAttribute\('src'\); return; \}/.test(t), 'en la tienda, una foto que falta deja un espacio limpio (no una imagen rota)');
+  }
+
+  bloque('Al publicar, las primeras fotos quedan listas en el servidor más cercano');
+  {
+    const w = {document: {getElementById: () => null}, localStorage: {getItem: () => ''}, fetch: (u, o) => { w.pedidas.push([u, o.mode]); return Promise.resolve({}); }, pedidas: []};
+    vm.runInNewContext(E.leerReal('panel/config/catalogo.js'), {window: w, Date, setTimeout, clearTimeout, URL, Promise});
+    const u = (f, v) => 'https://firebasestorage.googleapis.com/v0/b/x/o/' + encodeURIComponent('catalogo/img/' + f) + '?alt=media' + (v ? '&v=' + v : '');
+    const lista = [{m: u('A1-m-abc.webp')}, {t: u('B2-t.png', 'k9')}, {t: 'https://otra.example/x.jpg'}].concat(Array.from({length: 40}, (_, i) => ({m: u('Z' + (100 + i) + '-m.webp')})));
+    const n = w.Catalogo.calentar(lista);
+    await new Promise((ok) => setTimeout(ok, 30));
+    ok(n === 30 * 6 - 6, 'las primeras 30 (menos las que no son del catálogo) en 3 tamaños y 2 formatos: ' + n);
+    ok(w.pedidas.some((x) => x[0] === 'https://total-tools-24ce8.web.app/img/640/avif/B2-t.png?v=k9') && w.pedidas.every((x) => x[1] === 'no-cors' && !/otra\.example/.test(x[0])), 'mismas direcciones que usa la tienda; nunca otros dominios');
+    ok(w.pedidas.length === n, 'de a 3 a la vez, hasta terminar');
+    ok(/calentar\(json\.p\);/.test(E.leerReal('panel/config/catalogo.js')), 'se hace solo después de publicar');
   }
 };

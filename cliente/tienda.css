@@ -138,3 +138,4 @@ body.rc-dentro{overflow:hidden}
 .td-pago{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .td-pago span{display:grid}.td-pago small{color:var(--texto-2);font-size:13px}
 .td-pildora.td-sec{text-transform:none;letter-spacing:0;background:var(--blanco);color:var(--t9);border:1px solid var(--t9);margin-top:6px}
+.td-sinfoto{visibility:hidden}

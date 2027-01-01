@@ -196,6 +196,33 @@ function rutaDe(url) {
   return RUTA_FOTO.test(r) ? r : "";
 }
 
+function reparar(mapa, existe) {
+  const cambios = {};
+  let quitadas = 0;
+  let arregladas = 0;
+  Object.keys(mapa || {}).forEach((c) => {
+    const e = mapa[c];
+    if (!e || (!e.t && !e.m)) return;
+    const rt = rutaDe(e.t);
+    const rm = rutaDe(e.m);
+    const okT = !rt || existe(rt);
+    const okM = !rm || existe(rm);
+    if (okT && okM) return;
+    if (!okT && !okM) {
+      cambios[c] = null;
+      quitadas++;
+      return;
+    }
+    const n = Object.assign({}, e);
+    if (!okT) n.t = e.m;
+    else n.m = e.t;
+    delete n.z;
+    cambios[c] = n;
+    arregladas++;
+  });
+  return {cambios, quitadas, arregladas};
+}
+
 async function liviana(buf, tipo, achicarFn) {
   const fn = achicarFn || achicar;
   try {
@@ -270,5 +297,5 @@ const FOTO_SAFARI =
 module.exports = {codigo, clave, hostPermitido, contieneCodigo, candidatos,
   modeloDe, galeria, buscar, descargar, pendientes, procesar, FOTO_SAFARI,
   achicar, liviana, porOptimizar, rutaDe, TAM, MAX_OPTIMIZAR, deSafari,
-  fotosAlDia,
+  fotosAlDia, reparar,
   MAX_POR_LLAMADA, REINTENTO_MS, BUSCADOR, pedir: _conTiempo};

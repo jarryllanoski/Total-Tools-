@@ -1,6 +1,6 @@
 'use strict';
 
-var VERSION = 'tt-tienda-1';
+var VERSION = 'tt-tienda-2';
 var C_ARCHIVOS = VERSION + '-archivos';
 var C_FOTOS = 'tt-fotos-1';
 var C_DATOS = 'tt-datos-1';
@@ -37,7 +37,7 @@ function primeroRed(nombre, req, marcar){
     return caches.open(nombre).then(function(c){ return c.match(req); }).then(function(g){
       if(!g) return null;
       if(!marcar) return g;
-      return g.blob().then(function(b){ var h = new Headers(g.headers); h.set('x-tt-guardado', '1'); return new Response(b, {status: 200, headers: h}); });
+      return g.blob().then(function(b){ var h = new Headers(g.headers); h.set('x-tt-guardado', '1'); h.set('Access-Control-Expose-Headers', 'x-tt-guardado'); return new Response(b, {status: 200, headers: h}); });
     });
   };
   return Promise.race([red.catch(function(){ return null; }), plazo.then(function(){ return 'plazo'; })]).then(function(r){

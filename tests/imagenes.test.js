@@ -38,6 +38,9 @@ module.exports = async ({bloque, ok}) => {
     ok(/\.file\("catalogo\/img\/" \+ r\.archivo\)\.download\(\)/.test(fn) && /if \(!r\) \{\s*corto\(\);\s*res\.status\(404\)/.test(fn) && /if \(!_imgLimite\(/.test(fn) && !/delete\(/.test(fn), 'solo lee fotos de la carpeta del catálogo y nunca borra nada');
     const fb = JSON.parse(E.leer('firebase.json'));
     ok(JSON.stringify(fb.hosting.rewrites) === JSON.stringify([{source: '/img/**', function: {functionId: 'imagen', region: 'us-central1'}}]), 'tu dominio /img/ lleva al servicio de fotos');
+    const hs = fb.hosting.headers.map((h) => h.source);
+    const ri = hs.indexOf('img/**'), ii = hs.findIndex((x) => x.startsWith('**/*.@(png'));
+    ok(ri > ii && ii >= 0 && fb.hosting.headers[ri].headers[0].value === 'public, max-age=31536000, s-maxage=31536000, immutable', 'las fotos de /img se guardan un año (la regla va después de la de imágenes para ganarle)');
     const wf = E.leer('.github/workflows/firebase.yml');
     ok(wf.indexOf('Publicar el servidor') < wf.indexOf('Publicar la web'), 'al publicar, primero el servidor y después la web');
     ['index.html', 'formulario.html', 'seguimiento.html', 'tienda.html'].forEach((f) => ok(/img-src 'self' data: blob: https:\/\/total-tools-24ce8\.web\.app https:\/\/firebasestorage\.googleapis\.com/.test(E.leerReal(f)), f + ': permite las fotos del servicio (también desde la copia en GitHub Pages)'));

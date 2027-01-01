@@ -103,7 +103,8 @@
   }
   if(global.document && global.document.addEventListener) global.document.addEventListener('error', function(e){
     var i = e.target;
-    if(!i || i.tagName !== 'IMG' || !i.getAttribute('data-orig') || i.getAttribute('data-respaldo')) return;
+    if(!i || i.tagName !== 'IMG' || !i.getAttribute('data-orig')) return;
+    if(i.getAttribute('data-respaldo')){ i.classList.add('td-sinfoto'); i.removeAttribute('src'); return; }
     i.setAttribute('data-respaldo', '1');
     var pic = i.parentNode;
     if(pic && pic.tagName === 'PICTURE') Array.prototype.slice.call(pic.querySelectorAll('source')).forEach(function(x){ x.remove(); });
@@ -233,7 +234,7 @@
   function _reducido(){ try{ return global.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 
   var _tt = 0;
-  function toast(t){ var e = $('tdToast'); if(!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(_tt); _tt = setTimeout(function(){ e.classList.remove('on'); }, 2200); }
+  function toast(t, ms){ var e = $('tdToast'); if(!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(_tt); _tt = setTimeout(function(){ e.classList.remove('on'); }, ms || 2200); }
 
   var SVG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="1.8"/><path d="M9.5 10h3.6v8h1.9v2H9.5v-2h1.7v-6H9.5z"/></svg>';
   var SVG_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -531,7 +532,7 @@
     if(r.p) abrirProducto(r.p, false);
     else if(debeEntrar(r)) entrarTienda();
     precargarAsesor();
-    if(_v.guardado) toast('Sin conexión: estás viendo el catálogo guardado. Se actualiza solo al volver la señal.');
+    if(_v.guardado) toast('Sin conexión: estás viendo el catálogo guardado. Se actualiza solo al volver la señal.', 7000);
     registrarGuardado();
   }
 

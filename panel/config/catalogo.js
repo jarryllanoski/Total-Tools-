@@ -432,6 +432,32 @@
     }).map(function(it){ return it.c; });
   }
 
+  function calentar(lista){
+    var urls = [];
+    (lista || []).slice(0, 30).forEach(function(x){
+      var m = /\/o\/catalogo%2Fimg%2F([A-Z0-9][A-Za-z0-9._-]{1,60})(?:\?[^#]*?[?&]v=([a-z0-9]{1,12}))?/.exec(String(x.m || x.t || ''));
+      if(!m || !/^[A-Z0-9][A-Z0-9._-]{1,39}-[tm](-[a-z0-9]{1,12})?\.(jpg|png|webp)$/.test(m[1])) return;
+      [256, 384, 640].forEach(function(w){ ['avif', 'webp'].forEach(function(f){ urls.push('https://total-tools-24ce8.web.app/img/' + w + '/' + f + '/' + m[1] + (m[2] ? '?v=' + m[2] : '')); }); });
+    });
+    var i = 0;
+    var sig = function(){ var u = urls[i++]; if(!u) return; global.fetch(u, {mode: 'no-cors'}).catch(function(){}).then(sig); };
+    for(var k = 0; k < 3; k++) sig();
+    return urls.length;
+  }
+
+  async function repararFotos(){
+    try{
+      var h = await _N().autorizar(); h['Content-Type'] = 'application/json';
+      var r = await global.fetch(FN_FOTOS, {method: 'POST', headers: h, body: JSON.stringify({reparar: true})});
+      var j = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !j.ok) return 0;
+      Object.keys(j.cambios || {}).forEach(function(c){ if(j.cambios[c]) _v.fotos[c] = j.cambios[c]; else delete _v.fotos[c]; });
+      var n = (j.quitadas || 0) + (j.arregladas || 0);
+      if(n) _toast('🛠️ ' + n + ' fotos perdidas se repararon; las que faltan se vuelven a traer ahora');
+      return n;
+    }catch(e){ return 0; }
+  }
+
   function deSafari(){ return Object.keys(_v.fotos || {}).filter(function(c){ return _v.fotos[c] && _v.fotos[c].t; }).length; }
 
   function riesgoHtml(clave, etq, n){
@@ -587,6 +613,7 @@
       await _N().fsPatch(_N().RAIZ + '/catalogo', {slug: slug, nombre: m.nombre, aviso: m.aviso, precios: m.precios, pagos: m.pagos || {}, publicado: m.ts, pubN: json.p.length, url: url});
       m.publicado = m.ts; m.pubN = json.p.length;
       _toast('🚀 Catálogo publicado: ' + json.p.length + ' productos');
+      calentar(json.p);
     }catch(e){ _toast('⚠️ ' + ((e && e.message) || 'No se pudo publicar')); }
     _v.publicando = false;
     pintar();
@@ -846,6 +873,6 @@
   }
   function cerrar(){ clearInterval(_tChats); var h = _el('ctHoja'); if(h) h.classList.remove('on'); if(_v.sucio) guardar().catch(function(){}); }
 
-  global.Catalogo = {riesgoHtml: riesgoHtml, cargarJuegos: cargarJuegos, guardarJuegos: guardarJuegos, abrir: abrir, abrirChat: abrirChat, chatsLista: chatsLista, chatResponder: chatResponder, cerrar: cerrar, leerExcel: leerExcel, categoria: categoria, idCat: idCat, fusionar: fusionar, aTexto: aTexto, deTexto: deTexto, publicable: publicable, filtrar: filtrar,
+  global.Catalogo = {calentar: calentar, riesgoHtml: riesgoHtml, repararFotos: repararFotos, cargarJuegos: cargarJuegos, guardarJuegos: guardarJuegos, abrir: abrir, abrirChat: abrirChat, chatsLista: chatsLista, chatResponder: chatResponder, cerrar: cerrar, leerExcel: leerExcel, categoria: categoria, idCat: idCat, fusionar: fusionar, aTexto: aTexto, deTexto: deTexto, publicable: publicable, filtrar: filtrar,
     sinPublicar: sinPublicar, coincidencias: coincidencias, codigoDeTexto: codigoDeTexto, copiaHtml: copiaHtml, ejecutarCopia: ejecutarCopia, slugValido: slugValido, telefono: telefono, precio: precio, stock: stock, fotoDe: fotoDe, linkTienda: linkTienda, propiasDe: propiasDe, CATS: CATS, cargar: cargar, guardar: guardar, publicar: publicar, pintar: pintar, pintarEditor: pintarEditor, traerFotos: traerFotos, borrarFotos: borrarFotos, _v: _v};
 })(window);
