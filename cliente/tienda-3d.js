@@ -516,6 +516,7 @@
   function acomodar(dt){
     if(_r.lat !== undefined){ var dx = _r.lat - _r.yo.x; if(Math.abs(dx) < 0.02 || !libreEn(_r.yo.x + dx * Math.min(1, dt * 6), _r.yo.y)){ if(Math.abs(dx) < 0.02) _r.yo.x = _r.lat; _r.lat = undefined; } else _r.yo.x += _reducido() ? dx : dx * Math.min(1, dt * 6); }
     var yo = _r.yo, c = _r.cerca, sg = c.lado === 's' ? 1 : -1, meta = (sg > 0 ? c.g.y + 1 : c.g.y) + sg * PASO_ATRAS, dy = meta - yo.y;
+    if(Math.abs(dy) > 1.5) return;
     if(Math.abs(dy) > 0.02 && libreEn(yo.x, yo.y + dy * Math.min(1, dt * 3))) yo.y += _reducido() ? dy : dy * Math.min(1, dt * 3);
     var rot = (sg > 0 ? Math.PI : 0) + sg * 0.3, d = Math.atan2(Math.sin(rot - yo.rot), Math.cos(rot - yo.rot));
     yo.rot += _reducido() ? d : d * Math.min(1, dt * 5);

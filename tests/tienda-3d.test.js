@@ -162,6 +162,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/var est = _r\.cerca && !_r\.planta && !_r\.andando && !_r\.libre;/.test(t3) && /pz = cara \+ sg \* VISTA_EST; py = ALTO_EST;/.test(t3), 'frente a un estante la cámara sube sobre la góndola de atrás y mira el estante desde una distancia cómoda');
     ok(/var vert = _r\.camara\.aspect < 1, hom = vert \? 0\.25 : 0\.45;/.test(t3) && /px = Math\.max\(0\.4, Math\.min\(m\.W - 0\.4, yo\.x \+ sg \* hom\)\)/.test(t3) && /lx = yo\.x \+ sg \* \(hom \+ \(vert \? 0\.2 : 0\.65\)\)/.test(t3), 'cámara sobre el hombro: el personaje queda a un costado y el estante ocupa el resto (más corrida en PC, menos en celular)');
     ok(!/pjOp|x\.material\.opacity = _r\.pjOpV/.test(t3), 'el personaje y el carrito ya no se vuelven transparentes');
+    ok(/dy = meta - yo\.y;\n    if\(Math\.abs\(dy\) > 1\.5\) return;/.test(t3), 'si saltas lejos (guía, entrada) el acomodo no te arrastra hacia el estante anterior');
     ok(/function acomodar\(dt\)/.test(t3) && /meta = \(sg > 0 \? c\.g\.y \+ 1 : c\.g\.y\) \+ sg \* PASO_ATRAS/.test(t3) && /PASO_ATRAS = 0\.9/.test(t3) && /var rot = \(sg > 0 \? Math\.PI : 0\) \+ sg \* 0\.3/.test(t3), 'al detenerte frente al estante das un paso atrás y giras un poco hacia él, como quien mira productos');
     ok(/var cx = es \? yo\.x - sgc \* 0\.55 : yo\.x \+ ladoX \* 0\.6 \+ atrasX \* 0\.25/.test(t3), 'el carrito se estaciona a tu lado, del lado de afuera de la imagen');
     ok(/var fov = est && _r\.camara\.aspect < 1 \? 62 : 50;/.test(t3), 'en celular vertical la cámara abre un poco el ángulo para que entre el estante');
@@ -221,4 +222,13 @@ module.exports = async ({bloque, ok}) => {
     ok(/var fin = pos !== meta && n > 0; if\(fin !== !!_r\.finEst\)\{ _r\.finEst = fin; pildora\(g\); \}/.test(t3) && /sig = _r\.finEst && _r\.mapa\.gondolas\[g\.i \+ 1\]/.test(t3) && /'">Siguiente: ' \+ esc\(sig\.n\)/.test(t3), 'al final del estante aparece «Siguiente: <pasillo> ›»');
     ok(/if\(ng\) irA\(ng\.x \+ 1, ng\.y \+ 1, function\(\)\{ mirarHacia\(\{lado: 's', g: ng\}\); \}\);/.test(t3) && /_r\.cerca = c; _r\.finEst = false;/.test(t3), 'y te lleva al comienzo del siguiente estante');
   }
+
+  bloque('Documentación y ayuda de la tienda nueva');
+  {
+    const doc = E.leerReal('docs/CATALOGO.md'), ay = E.leerReal('panel/pantalla/ayuda.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(/## Cámara: encuadre sobre el hombro/.test(doc) && /## Controles e intención/.test(doc) && /21 góndolas y 57 m de largo \(antes 30 y 75\)/.test(doc), 'la documentación explica el encuadre, los controles y la tienda más corta');
+    ok(/¿Cómo miran los clientes un estante en la tienda 3D\?/.test(ay) && /¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 40;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
+    ok(/@media \(max-width:600px\)\{\.t3-oferta\{max-width:calc\(100vw - 24px\)\}\.t3-ircaja\{top:auto;bottom:calc\(150px/.test(css) && /\.t3-con-tira \.t3-ircaja\{display:none\}/.test(css), 'en celular «Ir a la caja» baja para no chocar con el aviso del pasillo');
+  }
 };
+

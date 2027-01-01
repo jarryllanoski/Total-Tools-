@@ -178,3 +178,5 @@
 .t3-joy{opacity:.55;transition:opacity var(--t-rapido)}.t3-joy.t3-joy-on{opacity:1}
 .t3-ircaja{position:absolute;right:16px;top:76px;z-index:3;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--accion);color:var(--sobre-accion);font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--sombra)}
 .t3-ircaja:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+@media (max-width:600px){.t3-oferta{max-width:calc(100vw - 24px)}.t3-ircaja{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:12px}}
+.t3-con-tira .t3-ircaja{display:none}
