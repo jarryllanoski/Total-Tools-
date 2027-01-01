@@ -9,7 +9,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
-  var MEDIO_GIRO = 0.55, ALTO_SOBRE = 3.5, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
+  var MEDIO_GIRO = 0.55, ALTO_SOBRE = 3.0, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -270,7 +270,7 @@
 
 
 
-  var ALTOS = [0.32, 0.82, 1.32, 1.82];
+  var ALTOS = [0.32, 0.82, 1.32];
   function tarjetaMat(){ return new T.MeshBasicMaterial({color: col('g4')}); }
 
   function gondola3d(g, r){
@@ -279,17 +279,17 @@
     var blanco = tarjetaMat();
     var mats = [base, estante, panel, blanco];
     grupo.add(fusionar([[L, 0.12, 0.92, L / 2, 0.06, 0.5]], base));
-    grupo.add(fusionar([[L, 2.3, 0.06, L / 2, 1.2, 0.5], [0.05, 2.4, 0.92, 0, 1.2, 0.5], [0.05, 2.4, 0.92, L, 1.2, 0.5]], panel));
+    grupo.add(fusionar([[L, 1.85, 0.06, L / 2, 0.98, 0.5], [0.05, 1.9, 0.92, 0, 0.95, 0.5], [0.05, 1.9, 0.92, L, 0.95, 0.5]], panel));
     var tablas = [];
     ALTOS.forEach(function(h){ tablas.push([L, 0.035, 0.42, L / 2, h, 0.76], [L, 0.035, 0.42, L / 2, h, 0.24]); });
     grupo.add(fusionar(tablas, estante));
     var franjas = [[L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.975], [L - 0.1, 0.1, 0.02, L / 2, 0.2, 0.025]];
     ALTOS.forEach(function(h){ franjas.push([L - 0.02, 0.05, 0.015, L / 2, h + 0.01, 0.975], [L - 0.02, 0.05, 0.015, L / 2, h + 0.01, 0.025]); });
-    [-0.04, L + 0.04].forEach(function(px){ franjas.push([0.03, 0.3, 0.92, px, 2.26, 0.5]); });
+    [-0.04, L + 0.04].forEach(function(px){ franjas.push([0.03, 0.3, 0.92, px, 1.78, 0.5]); });
     grupo.add(fusionar(franjas, borde));
     var nombre = g.n.toUpperCase() + (g.partes > 1 ? ' ' + g.parte + '/' + g.partes : '');
     var cartel = etiqueta(nombre, {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006});
-    cartel.position.set(L / 2, 2.8, 0.5);
+    cartel.position.set(L / 2, 2.35, 0.5);
     grupo.add(cartel);
     grupo.position.set(g.x, 0, g.y);
     grupo.userData.cartel = cartel;
@@ -311,7 +311,7 @@
     var geoC = new T.PlaneGeometry(0.62, 0.62);
     cabeza.forEach(function(p, i){
       var m = new T.Mesh(geoC, blanco);
-      m.position.set(i ? L + 0.06 : -0.06, 1.3, 0.5);
+      m.position.set(i ? L + 0.06 : -0.06, 1.15, 0.5);
       m.rotation.y = i ? Math.PI / 2 : -Math.PI / 2;
       m.userData = {p: p, g: g, lado: 'e', k: -1, cargada: false};
       grupo.add(m);
@@ -971,8 +971,6 @@
     var carta = buscarCarta(codigo);
     var geo = new T.PlaneGeometry(1, 1);
     var m = new T.Mesh(geo, new T.MeshBasicMaterial({color: col('blanco')}));
-    var borde = new T.Mesh(new T.PlaneGeometry(1.08, 1.08), new T.MeshBasicMaterial({color: col('t9'), side: T.DoubleSide}));
-    borde.position.z = -0.005; m.add(borde);
     var desde = new T.Vector3(_r.yo.x, 1.2, _r.yo.y);
     if(carta){ carta.getWorldPosition(desde); carta.visible = false; }
     m.position.copy(desde); m.scale.setScalar(0.4);
@@ -1024,7 +1022,9 @@
   }
 
 
+  var _inclina = null;
   function animarVista(dt){
+    if(!_inclina) _inclina = new T.Quaternion().setFromEuler(new T.Euler(-0.1, 0.32, 0));
     var v = _r.viendo; if(!v) return;
     v.t = Math.min(1, v.t + dt * (_reducido() ? 99 : 2.6));
     var e = 1 - Math.pow(1 - v.t, 3);
@@ -1036,13 +1036,14 @@
       return;
     }
     var fl = !v.sale && global.innerWidth >= 900 ? global.Mundo3d.flotante(_r) : null;
-    var meta = v.sale ? v.desde : fl ? fl.pos : v.desde.clone().lerp(_r.camara.position, 0.06);
+    var meta = v.sale ? v.desde : fl ? fl.pos : v.desde.clone().lerp(_r.camara.position, 0.3);
     var ini = v.sale ? (v.ini || meta) : v.desde;
     v.mesh.position.lerpVectors(ini, meta, e);
-    var tope = fl ? fl.esc : 0.55;
+    var tope = fl ? fl.esc : 0.04;
     v.mesh.scale.setScalar(v.sale ? tope - (tope - 0.4) * e : 0.4 + (tope - 0.4) * e);
-    v.mesh.lookAt(_r.camara.position);
-    v.mesh.rotation.z = 0;
+    v.mesh.quaternion.copy(_r.camara.quaternion);
+    if(fl) v.mesh.quaternion.multiply(_inclina);
+    v.mesh.visible = v.sale || !!fl || v.t < 1;
     if(!v.sale && v.t >= 1) v.ini = v.mesh.position.clone();
     if(v.sale && v.t >= 1) quitarVista(v);
   }

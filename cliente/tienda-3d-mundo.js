@@ -453,13 +453,14 @@
   }
   function flotante(_r){
     var T = _r.h.T, cam = _r.camara, pan = global.document.querySelector('.t3-vista'), lien = _r.lienzo.getBoundingClientRect();
-    var der = pan ? pan.getBoundingClientRect().left - lien.left - 24 : lien.width * 0.7, izq = 24, alto = lien.height;
+    var der = Math.min(pan ? pan.getBoundingClientRect().left - lien.left - 24 : lien.width * 0.7, lien.width * 0.5 - 70), izq = 24, alto = lien.height;
     if(der - izq < 160) return null;
-    var nx = ((izq + der) / 2) / lien.width * 2 - 1, ny = 0.08, D = 1.6;
+    var nx = ((izq + der) / 2) / lien.width * 2 - 1, ny = 0.06, D = 1.6;
     var p = new T.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(D).add(cam.position);
     var visH = 2 * D * Math.tan(cam.fov * Math.PI / 360), anchoMundo = visH * (der - izq) / alto;
-    return {pos: p, esc: Math.min(visH * 0.62, anchoMundo * 0.82) / 1.08};
+    return {pos: p, esc: Math.min(visH * 0.4, anchoMundo * 0.8)};
   }
+
 
 
   function sobreBlanco(h, url, lado, ok, mal){

@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
 
-  var LARGO = 10, ESTANTES = 4, ORDEN_EST = [2, 1, 3, 0], ZONAS = ['taller', 'electricidad', 'soldadura', 'jardin'], POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 3, PASO = 4, CRUCE = 4, AL_FINAL = ['accesorios', 'seguridad'];
+  var LARGO = 10, ESTANTES = 3, ORDEN_EST = [1, 2, 0], ZONAS = ['taller', 'electricidad', 'soldadura', 'jardin'], POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 3, PASO = 4, CRUCE = 4, AL_FINAL = ['accesorios', 'seguridad'];
 
   var PERSONAJES = [
     {id: 'maestro', n: 'Maestro de obra', piel: 'piel2', ropa: 'chaleco', gorro: 'casco'},

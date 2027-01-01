@@ -116,6 +116,7 @@ module.exports = async ({bloque, ok}) => {
     await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
     await d.waitForSelector('.t3-vista', {timeout: 8000});
     ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');
+    ok(await d.evaluate(() => { const r = Recorrido.interno(), v = r.viendo, T = THREE, up = new T.Vector3(0, 1, 0).applyQuaternion(v.mesh.quaternion), n = new T.Vector3(0, 0, 1).applyQuaternion(v.mesh.quaternion), hacia = r.camara.position.clone().sub(v.mesh.position).normalize(); return up.y > 0.8 && n.dot(hacia) > 0.5; }), 'la foto del producto queda derecha y de frente a la cámara (nunca volteada)');
     await d.waitForSelector('#t3Ficha .tf-tabla', {state: 'attached', timeout: 5000});
     await d.click('#t3Ficha summary');
     ok((await d.$$('#t3Ficha .tf-f')).length === 12 && (await d.$$('#t3Ficha .tf-chico')).length === 1 && /★ 4\.8/.test(await d.textContent('.t3-vista')) && !(await d.evaluate(() => document.getElementById('t3Chips').hidden)), 'en la tienda 3D el producto muestra su ficha técnica');
