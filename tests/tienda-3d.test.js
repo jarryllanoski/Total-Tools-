@@ -76,7 +76,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/function abrirProducto\(codigo\)\{\s*if\(global\.Recorrido\.verProducto\) return global\.Recorrido\.verProducto\(codigo\);/.test(t3), 'dentro de la tienda 3D, el producto se ve ahí mismo (sin ir a la página formal)');
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
-    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(t3), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
+    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
     ok(/var PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? 4 : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
@@ -121,5 +121,15 @@ module.exports = async ({bloque, ok}) => {
     const t3 = E.leerReal('cliente/tienda-3d.js');
     ok(/if\(u\.informes \|\| u\.delfi\)\{ _ls\('td_delfi', '1'\);/.test(t3) && /o\.userData\.delfi = true; tocables\.push\(o\);/.test(t3), 'al tocarla se abre el chat de Toby');
     ok(/_r\.delfiSenala = \{x: d\.x \+ 0\.5, y: d\.y \+ 0\.5, hasta: Date\.now\(\) \+ 3000\};/.test(t3) && /if\(br\) br\.rotation\.z = -2\.3;/.test(mu), 'cuando buscas un producto, Delfi señala hacia allá');
+  }
+
+  bloque('Fotos derechas, cámara que no atraviesa y panel del producto');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(!/PlaneGeometry\(0\.17, 0\.17\), new T\.MeshBasicMaterial\(\{color: col\('blanco'\), side/.test(mu) && /m\.userData\.foto = true;/.test(mu) && /f\.lookAt\(cp\.x, _vf\.y, cp\.z\)/.test(t3), 'las fotos del carrito miran siempre hacia ti y nunca se ven volteadas');
+    ok(/var m = new T\.Mesh\(geo, new T\.MeshBasicMaterial\(\{color: col\('blanco'\)\}\)\);/.test(t3) && /else \{ var t = texto\(p\.c, \{fondo: token\('blanco'\), color: token\('g9'\), fuente: 40, alto: 256\}\); m\.material\.map = t\.tex; m\.material\.needsUpdate = true; \}\n    if\(global\.innerWidth < 900\) m\.visible = false;/.test(t3), 'la foto grande del producto solo se ve de frente; el código solo aparece si no hay foto');
+    ok(/fila\[gx\] && fila\[gx\] !== 9\)\{ k = Math\.min\(k, Math\.max\(0\.15, fq - 0\.14\)\); break; \}/.test(t3) && /c\.kk = k < \(c\.kk \|\| 1\) \? k :/.test(t3), 'la cámara choca con góndolas, mostradores y caja: se acerca sin meterse adentro (y vuelve suave)');
+    ok(/if\(_r\.viendo\)\{ var vx = global\.document\.querySelector\('\.t3-vx'\);/.test(t3) && /Cierra el producto para seguir paseando/.test(t3) && /\.t3-vx\.t3-avisa\{animation:t3-avisa/.test(css), 'si tocas fuera del producto, la X parpadea y te avisa que cierres para seguir');
+    ok(/\.t3-vista\{max-height:calc\(100% - 100px\);overflow:auto;/.test(css) && /\.t3-vista \.t3-vacc\{position:sticky;/.test(css) && /class="t3-vfila t3-vacc"/.test(t3), 'en PC la ficha larga se desplaza y «Agregar» queda fijo abajo');
   }
 };

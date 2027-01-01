@@ -216,6 +216,35 @@
     grupo.userData = {mats: []};
     return grupo;
   }
+  function llenarCarro(_r, lista, h){
+    var T = h.T, col = h.col, escU = h.escU, etiqueta = h.etiqueta, token = h.token, $ = h.$;
+    var cont = _r.carro3d.userData.contenido;
+    while(cont.children.length) cont.remove(cont.children[0]);
+    var d = global.Tienda.datos() || {p: []};
+    var total = 0;
+    (lista || []).forEach(function(x, i){
+      total += x.n;
+      if(i >= 6) return;
+      var p = d.p.filter(function(q){ return q.c === x.c; })[0];
+      var m = new T.Mesh(new T.PlaneGeometry(0.17, 0.17), new T.MeshBasicMaterial({color: col('blanco')}));
+      m.position.set(-0.15 + (i % 3) * 0.15, 0.56 + Math.floor(i / 3) * 0.12, Math.floor(i / 3) ? -0.06 : 0.06);
+      m.userData.foto = true;
+      var url = p && ((global.Tienda.foto && global.Tienda.foto(p.m || p.t, 256)) || escU(p.t));
+      if(url){ var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(url, function(tx){ m.material.map = tx; m.material.needsUpdate = true; }); }
+      cont.add(m);
+    });
+    if(total){ var e = etiqueta(String(total), {fondo: token('t9'), fuente: 30, alto: 48, escala: 0.005}); e.position.set(0, 1.0, 0); cont.add(e); }
+    var n = $('t3CarN'); if(n){ n.hidden = !total; n.textContent = total > 99 ? '99+' : String(total); }
+  }
+  function informes3d(i, h){
+    var T = h.T, caja = h.caja, mat = h.mat, etiqueta = h.etiqueta, token = h.token;
+    var g = new T.Group();
+    var mesa = caja(1.2, 0.9, 0.6, mat('g10')); mesa.position.set(0.6, 0.45, 0.3); g.add(mesa);
+    var cartel = etiqueta('INFORMES', {fondo: token('t9'), fuente: 28, alto: 52, escala: 0.0055}); cartel.position.set(0.6, 2.2, 0.3); g.add(cartel);
+    mesa.userData = {informes: true};
+    g.position.set(i.x, 0, i.y);
+    return {grupo: g, tocables: [mesa]};
+  }
   function sobreBlanco(h, url, lado, ok, mal){
     var T = h.T, token = h.token;
     if(!url){ mal(); return; }
@@ -233,5 +262,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, exhibidor: exhibidor, delfiVida: delfiVida, caja3d: caja3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, exhibidor: exhibidor, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

@@ -228,26 +228,11 @@
   }
 
   function llenarCarro(lista){
-    if(!_r || !_r.carro3d) return;
-    var cont = _r.carro3d.userData.contenido;
-    while(cont.children.length) cont.remove(cont.children[0]);
-    var d = global.Tienda.datos() || {p: []};
-    var total = 0;
-    (lista || []).forEach(function(x, i){
-      total += x.n;
-      if(i >= 6) return;
-      var p = d.p.filter(function(q){ return q.c === x.c; })[0];
-      var m = new T.Mesh(new T.PlaneGeometry(0.18, 0.18), new T.MeshBasicMaterial({color: col('blanco'), side: T.DoubleSide}));
-      m.position.set(-0.14 + (i % 3) * 0.14, 0.52 + Math.floor(i / 3) * 0.1, (i % 2 ? 0.05 : -0.05));
-      m.rotation.y = Math.PI / 2;
-      var url = p && escU(p.t);
-      if(url){ var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(url, function(tx){ m.material.map = tx; m.material.needsUpdate = true; }); }
-      cont.add(m);
-    });
-    if(total){ var e = etiqueta(String(total), {fondo: token('t9'), fuente: 30, alto: 48, escala: 0.005}); e.position.set(0, 1.0, 0); cont.add(e); }
-    var n = $('t3CarN'); if(n){ n.hidden = !total; n.textContent = total > 99 ? '99+' : String(total); }
+    if(_r && _r.carro3d && global.Mundo3d && global.Mundo3d.llenarCarro) global.Mundo3d.llenarCarro(_r, lista, {T: T, col: col, escU: escU, etiqueta: etiqueta, token: token, $: $});
   }
 
+
+  var _vf = null;
   function seguir(obj, metaX, metaZ, dt, vel){
     var dx = metaX - obj.position.x, dz = metaZ - obj.position.z, d = Math.sqrt(dx * dx + dz * dz);
     if(d < 0.02) return false;
@@ -265,6 +250,8 @@
       var cx = yo.x + atrasX * 0.75, cz = yo.y + atrasZ * 0.75;
       seguir(_r.carro3d, cx, cz, dt, 4);
       _r.carro3d.rotation.y = rot + Math.PI / 2;
+      var cp = _r.camara.position;
+      _r.carro3d.userData.contenido.children.forEach(function(f){ if(f.userData.foto){ f.getWorldPosition(_vf); f.lookAt(cp.x, _vf.y, cp.z); } });
     }
     if(_r.delfi){
       var dm = _r.delfi, meta;
@@ -316,14 +303,7 @@
     else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y - 1}); cobrar(); }
   }
 
-  function informes3d(i){
-    var g = new T.Group();
-    var mesa = caja(1.2, 0.9, 0.6, mat('g10')); mesa.position.set(0.6, 0.45, 0.3); g.add(mesa);
-    var cartel = etiqueta('INFORMES', {fondo: token('t9'), fuente: 28, alto: 52, escala: 0.0055}); cartel.position.set(0.6, 2.2, 0.3); g.add(cartel);
-    mesa.userData = {informes: true};
-    g.position.set(i.x, 0, i.y);
-    return {grupo: g, tocables: [mesa]};
-  }
+
 
   function tarjetaMat(){ return new T.MeshBasicMaterial({color: col('g4')}); }
 
@@ -652,6 +632,8 @@
       if(px > lim[1]) k = Math.min(k, (lim[1] - c.tx) / (px - c.tx));
       if(pz < lim[2]) k = Math.min(k, (c.ty - lim[2]) / (c.ty - pz));
       if(pz > lim[3]) k = Math.min(k, (lim[3] - c.ty) / (pz - c.ty));
+      for(var q = 1; q <= 14; q++){ var fq = q / 14, gx = Math.floor(c.tx + (px - c.tx) * fq), gz = Math.floor(c.ty + (pz - c.ty) * fq), fila = m.celdas[gz]; if(fila && fila[gx] && fila[gx] !== 9){ k = Math.min(k, Math.max(0.15, fq - 0.14)); break; } }
+      c.kk = k < (c.kk || 1) ? k : (c.kk || 1) + (k - (c.kk || 1)) * Math.min(1, dt * 3); k = c.kk;
       if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.35); }
     }
     _r.camara.position.set(px, Math.min(py, _r.planta ? 99 : 3.9), pz);
@@ -758,6 +740,7 @@
   }
 
   function tocar(e){
+    if(_r.viendo){ var vx = global.document.querySelector('.t3-vx'); if(vx){ vx.classList.remove('t3-avisa'); void vx.offsetWidth; vx.classList.add('t3-avisa'); try{ vx.focus({preventScroll: true}); }catch(x){} } global.Tienda.toast('Cierra el producto para seguir paseando'); return; }
     var ray = rayo(e);
     var hits = ray.intersectObjects(_r.tocables, true);
     for(var i = 0; i < hits.length; i++){
@@ -961,7 +944,7 @@
     var luzCaja = global.Mundo3d && global.Mundo3d.cajero ? global.Mundo3d.cajero(cj, mapa.caja, ayudas) : null; cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
     var pj = personaje(look);
     escena.add(pj);
-    var inf = informes3d(mapa.informes); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
+    var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
     var dl = delfi(); dl.traverse(function(o){ if(o.isMesh){ o.userData.delfi = true; tocables.push(o); } }); var casa = {x: mapa.informes.x + 0.6, z: mapa.informes.y - 0.35}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
@@ -1029,7 +1012,7 @@
 
   async function preparar(){
     if(!global.THREE) await cargarScript(THREE_URL);
-    T = global.THREE;
+    T = global.THREE; _vf = new T.Vector3();
     if(!global.Mundo3d) await cargarScript(MUNDO_URL).catch(function(){});
     return true;
   }
@@ -1058,7 +1041,7 @@
     cerrarVista(true);
     var carta = buscarCarta(codigo);
     var geo = new T.PlaneGeometry(1, 1);
-    var m = new T.Mesh(geo, new T.MeshBasicMaterial({color: col('blanco'), side: T.DoubleSide}));
+    var m = new T.Mesh(geo, new T.MeshBasicMaterial({color: col('blanco')}));
     var borde = new T.Mesh(new T.PlaneGeometry(1.08, 1.08), new T.MeshBasicMaterial({color: col('t9'), side: T.DoubleSide}));
     borde.position.z = -0.005; m.add(borde);
     var desde = new T.Vector3(_r.yo.x, 1.2, _r.yo.y);
@@ -1067,8 +1050,8 @@
     _r.escena.add(m);
     var url = (global.Tienda.foto && global.Tienda.foto(p.m || p.t, 1024)) || escU(p.m || p.t);
     if(url){ var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(url, function(tx){ tx.anisotropy = 8; m.material.map = tx; m.material.needsUpdate = true; }); }
-    if(global.innerWidth < 900) m.visible = false;
     else { var t = texto(p.c, {fondo: token('blanco'), color: token('g9'), fuente: 40, alto: 256}); m.material.map = t.tex; m.material.needsUpdate = true; }
+    if(global.innerWidth < 900) m.visible = false;
     _r.viendo = {p: p, mesh: m, carta: carta, desde: desde.clone(), t: 0, sale: false, cant: 1};
     _r.ruta = []; _r.animando++;
     if(_r.tira){ _r.tiraAntes = _r.tira; _r.tira = null; pintarTira(); }
@@ -1085,7 +1068,7 @@
       '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' +
       (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
       (p.d || p.f ? '<details class="t3-ficha"' + (p.f ? ' id="t3Ficha"' : '') + '><summary>' + (p.f ? 'Ficha técnica' : 'Descripción') + '</summary>' + (p.d ? '<div class="td-texto">' + esc(p.d) + '</div>' : '') + '<div class="t3-fi"></div></details>' : '') +
-      '<div class="t3-vfila"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +
+      '<div class="t3-vfila t3-vacc"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +
       '<button type="button" class="td-pildora" data-vagregar>Agregar al carrito</button></div>' +
       '<div class="t3-vfila"><button type="button" class="td-pildora sec" data-vpreguntar>Preguntar a Delfi</button><button type="button" class="td-pildora sec" data-vcompartir>Compartir</button></div></aside>';
     var b = capa.querySelector('[data-vagregar]'); if(b) setTimeout(function(){ try{ b.focus({preventScroll: true}); }catch(e){} }, 60);
