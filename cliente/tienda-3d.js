@@ -292,15 +292,15 @@
     _r.enCaja = true;
     Td.abrirCarrito({cobrar: true, alPaso: function(){
       var l = _r && _r.luzCaja; if(!l) return;
-      l.visible = true; var pj = l.userData.pj; if(pj) pj.rotation.y = -0.5;
+      l.visible = true; var pj = l.userData.pj; if(pj) pj.rotation.y = Math.PI - 0.5;
       _quieto = 0;
-      setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = 0; _quieto = 0; }, 170);
+      setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = Math.PI; _quieto = 0; }, 170);
     }});
   }
   function vigilaCaja(){
-    var c = _r.mapa.caja, dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y + 1.5), d = Math.sqrt(dx * dx + dy * dy);
+    var c = _r.mapa.caja, dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y - 0.5), d = Math.sqrt(dx * dx + dy * dy);
     if(d > 2.6) _r.enCaja = false;
-    else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y - 1}); cobrar(); }
+    else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); }
   }
 
 
@@ -426,6 +426,13 @@
   function ponerMapa(carta, tx){
     var tapa = carta.material.transparent;
     carta.material = new T.MeshBasicMaterial({map: tx, transparent: tapa, opacity: tapa ? 0.25 : 1});
+    var u = carta.userData;
+    if(u.p && u.p.s === 0 && !u.agotado){
+      u.agotado = true;
+      if(!_r.agotMat) _r.agotMat = new T.MeshBasicMaterial({map: texto('AGOTADO', {fondo: token('g7'), color: token('g12'), fuente: 30, alto: 64, pad: 24}).tex});
+      var w = (carta.geometry.parameters && carta.geometry.parameters.width) || 0.4, b = new T.Mesh(new T.PlaneGeometry(w * 0.8, w * 0.22), _r.agotMat);
+      b.position.set(0, -w * 0.36, 0.003); carta.add(b);
+    }
   }
   var _listos = [], _cola = [], _bajando = 0, _red = (global.navigator && global.navigator.connection) || {}, MAX_BAJANDO = (_red.saveData || /2g|3g/.test(_red.effectiveType || '')) ? 3 : 6;
   function siguienteTextura(){
@@ -748,7 +755,7 @@
       if(typeof u.accion === 'function'){ u.accion(); return; }
       if(u.p){ irAProducto(u.p.c); return; }
       if(o === _r.delfi || (o.parent && o.parent === _r.delfi)){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
-      if(u.caja){ var c = _r.mapa.caja; irA(c.x + 1, c.y + 1, function(){ mirarHacia({x: c.x + 1, y: c.y - 1}); cobrar(); }); return; }
+      if(u.caja){ var c = _r.mapa.caja; irA(c.x + 1, c.y - 1, function(){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); }); return; }
       if(u.informes || u.delfi){ _ls('td_delfi', '1'); _r.delfiMsg = ''; if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
       if(u.kiosko){ if(global.Recorrido.abrirRuleta) global.Recorrido.abrirRuleta(); return; }
       if(u.piso){
@@ -938,7 +945,8 @@
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
     var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P};
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most);
-    if(global.Mundo3d && global.Mundo3d.exhibidor && mapa.exhibidor && mapa.exhibidor.prods.length){ var ex = global.Mundo3d.exhibidor(mapa.exhibidor, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); } tocables.push.apply(tocables, most.userData.cartas);
+    if(global.Mundo3d && global.Mundo3d.fila && mapa.fila && mapa.fila.prods.length){ var ex = global.Mundo3d.fila(mapa.fila, mapa, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); }
+    if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas)); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var cj = global.Mundo3d ? global.Mundo3d.caja3d(mapa.caja, ayudas) : new T.Group(); escena.add(cj);
     var luzCaja = global.Mundo3d && global.Mundo3d.cajero ? global.Mundo3d.cajero(cj, mapa.caja, ayudas) : null; cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
@@ -1065,7 +1073,7 @@
     capa.innerHTML = '<aside class="t3-vista" role="dialog" aria-label="' + esc(p.n) + '"><button type="button" class="td-ico t3-vx" data-vcerrar aria-label="Volver al estante" title="Volver al estante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button>' +
       (global.innerWidth < 900 && global.Tienda.imgHtml && (p.t || p.m) ? '<div class="t3-vfoto">' + global.Tienda.imgHtml(p, '', '80vw', 'decoding="async"', p.n, [384, 512, 640]) + '</div>' : '') +
       '<h2 class="td-nom">' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' +
-      '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' +
+      '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Agotado por ahora' : 'Disponible') + '</div>' +
       (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
       (p.d || p.f ? '<details class="t3-ficha"' + (p.f ? ' id="t3Ficha"' : '') + '><summary>' + (p.f ? 'Ficha técnica' : 'Descripción') + '</summary>' + (p.d ? '<div class="td-texto">' + esc(p.d) + '</div>' : '') + '<div class="t3-fi"></div></details>' : '') +
       '<div class="t3-vfila t3-vacc"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +

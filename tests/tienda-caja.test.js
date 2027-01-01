@@ -67,7 +67,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/Tu carrito está vacío: agrega productos desde los estantes/.test(t3) && !/function cobrar\(h\)|t3-caja/.test(mu + E.leerReal('cliente/tienda-extra.css')), 'carrito vacío lo dice; ya no hay una segunda ventana de caja');
     ok(/esc\(tot\.total \? soles\(tot\.total\) : 'A consultar'\)/.test(t), 'sin precios: «A consultar» en vez de S/ 0.00');
     ok(/if\(d < 1\.3 && !_r\.enCaja && !_r\.viendo && global\.Tienda\.carrito\(\)\.length\)/.test(t3) && /if\(d > 2\.6\) _r\.enCaja = false;/.test(t3) && /luz\.userData\.pj = pj;/.test(mu), 'al acercarte a la caja con productos, se cobra una vez; el cajero gira y la luz del escáner parpadea con cada producto');
-    ok(/irA\(c\.x \+ 1, c\.y \+ 1, function\(\)\{ mirarHacia\(\{x: c\.x \+ 1, y: c\.y - 1\}\); cobrar\(\); \}\);/.test(t3), 'tocar la caja te lleva al mostrador y empieza a cobrar');
+    ok(/irA\(c\.x \+ 1, c\.y - 1, function\(\)\{ mirarHacia\(\{x: c\.x \+ 1, y: c\.y \+ 1\}\); cobrar\(\); \}\);/.test(t3), 'tocar la caja te lleva al mostrador y empieza a cobrar');
     ok(!/mat\('g12'\)\); tapa/.test(mu) && /etiqueta\('CAJA', \{fondo: token\('t9'\)/.test(mu) && /global\.Mundo3d\.caja3d\(mapa\.caja, ayudas\)/.test(t3), 'mostrador claro con letrero teal');
   }
 

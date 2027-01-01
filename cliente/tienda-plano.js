@@ -67,14 +67,14 @@
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
     var espina = 2 + LARGO + 1;
     var kiosko = cruces.length ? {x: espina, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: espina, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: W - 3, y: muro - 2};
-    var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 4);
-    var exhibidor = {x: caja.x - 2, y: fy, prods: baratos};
+    var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0 && p.s !== 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 12);
+    var fila = {izq: caja.x - 1, der: caja.x + caja.largo, y0: fy - 3, y1: fy - 1, prods: baratos};
     var informes = {x: 2, y: muro - 2};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
     for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
     celdas[kiosko.y][kiosko.x] = 4;
-    if(baratos.length) celdas[exhibidor.y][exhibidor.x] = 2;
-    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, exhibidor: exhibidor, informes: informes, puerta: puerta,
+    if(baratos.length) for(var fr = fila.y0; fr <= fila.y1; fr++){ celdas[fr][fila.izq] = 2; if(fila.der < W - 1) celdas[fr][fila.der] = 2; }
+    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
       inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 4}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 

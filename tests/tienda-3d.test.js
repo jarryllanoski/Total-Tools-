@@ -69,7 +69,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/'<section class="t3-hola" id="t3Hola" role="status"><b>Bienvenido a '/.test(mu) && /<span>¿Qué buscas hoy\?<\/span>/.test(mu) && /data-hola="' \+ h\.esc\(c\.id\)/.test(mu) && /setTimeout\(fuera, 9000\);/.test(mu), 'bienvenida con categorías para ir directo; se va sola');
     ok(/if\(_reducido\(\)\)\{ _r\.yo\.x = mapa\.dentro\.x \+ 0\.5; _r\.yo\.y = mapa\.dentro\.y \+ 0\.5; adentro\(\); \}/.test(t3) && /class="t3-saltar" id="t3Saltar">Saltar entrada<\/button>/.test(t3) && /irA\(mapa\.dentro\.x, mapa\.dentro\.y, adentro\)/.test(t3), 'se entra caminando desde la vereda; «Saltar entrada»; con movimiento reducido, adentro al instante');
     ok(/var fachada = mat\('g3'\);/.test(t3) && /texto\(String\(nombre \|\| 'TOTAL TOOLS'\)\.toUpperCase\(\), \{fondo: token\('t9'\)/.test(t3), 'fachada clara con letrero teal (ya no el rectángulo negro)');
-    ok(/var COLGAR = \['manuales', 'accesorios', 'medicion', 'seguridad'\];/.test(mu) && /function colgados\(m, productos, h\)/.test(mu) && /var colg = global\.Mundo3d \? global\.Mundo3d\.colgados\(mapa, d\.p, ayudas\)/.test(t3) && /tocables\.push\.apply\(tocables, colg\.cartas\);/.test(t3) && /k < 90/.test(mu) && /if\(!global\.Mundo3d\) await cargarScript\(MUNDO_URL\)/.test(t3), 'paredes con panel perforado y herramientas colgadas que se pueden tocar (máximo 90)');
+    ok(/var COLGAR = \['manuales', 'accesorios', 'medicion', 'seguridad'\];/.test(mu) && /function colgados\(m, productos, h\)/.test(mu) && /var colg = global\.Mundo3d \? global\.Mundo3d\.colgados\(mapa, d\.p, ayudas\)/.test(t3) && /tocables\.push\.apply\(tocables, colg\.cartas\);/.test(t3) && /k < 140/.test(mu) && /if\(!global\.Mundo3d\) await cargarScript\(MUNDO_URL\)/.test(t3), 'paredes con panel perforado y herramientas colgadas que se pueden tocar (máximo 140)');
     ok(/m\.userData = \{p: p, g: g, lado: 'e', k: -1, cargada: false\};/.test(t3) && /cabeza\.length < 2/.test(t3), 'cabeceras de góndola con sus productos destacados');
     ok(/franjas\.push\(\[L - 0\.02, 0\.05, 0\.015/.test(t3) && /function tarjetaMat\(\)\{ return new T\.MeshBasicMaterial\(\{color: col\('g4'\)\}\); \}/.test(t3), 'franja de precio en cada repisa y tarjetas grises mientras baja la foto');
     ok(/function escU\(u\)\{ var s = String\(u \|\| ''\); return \/\^https:\\\/\\\/firebasestorage\\\.googleapis\\\.com\\\/\/\.test\(s\)/.test(t3), '⚠️ las fotos de los estantes solo vienen de tu Firebase');
@@ -103,10 +103,11 @@ module.exports = async ({bloque, ok}) => {
     const saltos = filas.slice(1).map((y, i) => y - filas[i]);
     ok(saltos.every((d) => d >= 4) && saltos.some((d) => d === 6), 'pasillos más anchos (cada 4) y un cruce cada 4 góndolas');
     ok(M.kiosko.x === 2 + P.LARGO + 1 && filas.some((y, i) => filas[i + 1] - y === 6 && M.kiosko.y === y + 3), 'la ruleta queda en un cruce del pasillo central, a mitad del recorrido');
-    ok(M.exhibidor.prods.length === 4 && M.exhibidor.prods.every((p) => p.k === 'accesorios' || p.k === 'seguridad') && M.exhibidor.prods[0].p <= M.exhibidor.prods[3].p && M.celdas[M.exhibidor.y][M.exhibidor.x] === 2, 'junto a la caja, un exhibidor de último momento con los accesorios más baratos');
+    ok(M.fila.prods.length === 12 && M.fila.prods.every((p) => p.k === 'accesorios' || p.k === 'seguridad') && M.fila.prods[0].p <= M.fila.prods[11].p && M.celdas[M.fila.y0][M.fila.izq] === 2 && M.celdas[M.fila.y1][M.fila.der] === 2, 'fila guiada hacia la caja con dos exhibidores bajos de accesorios baratos');
+    ok(P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y - 1}) && M.fila.y1 === M.caja.y - 1, 'la fila desemboca en la caja (el cliente llega desde la tienda, por el lado del pasillo)');
     let sin = 0;
     M.gondolas.forEach((g) => g.caras.forEach((c) => c.slots.forEach((sl) => { const d = P.dondeEsta(M, sl.p.c); if (!d || !P.camino(M, M.dentro, d)) sin++; })));
-    ok(sin === 0 && P.camino(M, M.dentro, {x: M.kiosko.x + 1, y: M.kiosko.y}) && P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y + 1}), 'se llega a todo: cada producto, la ruleta y la caja');
+    ok(sin === 0 && P.camino(M, M.dentro, {x: M.kiosko.x + 1, y: M.kiosko.y}) && P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y - 1}), 'se llega a todo: cada producto, la ruleta y la caja');
     const mu = E.leerReal('cliente/tienda-3d-mundo.js');
     ok(/var fuente = \[lista, lista, nuevos\.length >= 6 \? nuevos : lista\]/.test(mu) && /NOVEDADES Y MÁS VENDIDOS/.test(mu) && /ip === 2 \? pn\.x1 - 0\.35/.test(mu), 'pared derecha: novedades y más vendidos, empezando junto a la entrada');
     const jg = E.leerReal('cliente/tienda-juegos.js');
@@ -131,5 +132,16 @@ module.exports = async ({bloque, ok}) => {
     ok(/fila\[gx\] && fila\[gx\] !== 9\)\{ k = Math\.min\(k, Math\.max\(0\.15, fq - 0\.14\)\); break; \}/.test(t3) && /c\.kk = k < \(c\.kk \|\| 1\) \? k :/.test(t3), 'la cámara choca con góndolas, mostradores y caja: se acerca sin meterse adentro (y vuelve suave)');
     ok(/if\(_r\.viendo\)\{ var vx = global\.document\.querySelector\('\.t3-vx'\);/.test(t3) && /Cierra el producto para seguir paseando/.test(t3) && /\.t3-vx\.t3-avisa\{animation:t3-avisa/.test(css), 'si tocas fuera del producto, la X parpadea y te avisa que cierres para seguir');
     ok(/\.t3-vista\{max-height:calc\(100% - 100px\);overflow:auto;/.test(css) && /\.t3-vista \.t3-vacc\{position:sticky;/.test(css) && /class="t3-vfila t3-vacc"/.test(t3), 'en PC la ficha larga se desplaza y «Agregar» queda fijo abajo');
+  }
+
+  bloque('Tienda con ambiente: piso guía, carteles, paredes llenas y agotados');
+  {
+    const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), t = E.leerReal('cliente/tienda.js');
+    ok(/function ambiente\(mp, h\)/.test(mu) && /h\.mat\('t2'\)/.test(mu) && /if\(global\.Mundo3d && global\.Mundo3d\.ambiente\) escena\.add\(global\.Mundo3d\.ambiente\(mapa, ayudas\)\);/.test(t3), 'un piso de color marca el recorrido principal');
+    ok(/if\(vistos\[gd\.cat\]\) return; vistos\[gd\.cat\] = 1;/.test(mu) && /e\.position\.set\(esp \+ 0\.5, 3\.55, gd\.y \+ 0\.5\)/.test(mu), 'carteles colgados del techo con el nombre de cada sección');
+    ok(/tramo\(1, 0\.05, mp\.W - 1, 0\.05, 0, 1\);/.test(mu) && /\[2\.75, 3\.45\]\.forEach/.test(mu), 'paredes llenas: repisas altas con cajas de stock en fondo y costados');
+    ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(t3), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
+    ok(/if\(u\.p && u\.p\.s === 0 && !u\.agotado\)/.test(t3) && /texto\('AGOTADO'/.test(t3) && /p\.s !== 0; \}\)\)\.sort/.test(E.leerReal('cliente/tienda-plano.js')), 'sin stock: etiqueta «AGOTADO» suave en el estante (y no sale en la fila de la caja)');
+    ok(/p\.s === 0 \? 'Agotado por ahora' : 'Disponible'/.test(t) && /\(p\.s === 0 \? '<button type="button" class="td-pildora sec" data-avisame>Avísame cuando llegue<\/button>' : ''\)/.test(t) && /avísenme cuando llegue \*' \+ _v\.prod\.c/.test(t), 'en el catálogo, un agotado ofrece «Avísame cuando llegue» por WhatsApp');
   }
 };

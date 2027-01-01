@@ -399,7 +399,7 @@
       '<div class="td-prod-g">' + (p.f ? '<button type="button" class="td-info-btn" data-info aria-label="Ir a la ficha técnica" title="Ficha técnica">' + SVG_I + '</button>' : '<span class="td-info-btn td-info-vacio" aria-hidden="true"></span>') +
       '<div class="td-galeria">' + foto + '</div>' +
       '<section class="td-compra" aria-label="Comprar"><h1 class="td-nom">' + esc(p.n) + '</h1><div class="td-cod td-mono">' + esc(p.c) + '</div><div id="tdChips" class="td-chips"' + (p.x ? '>' + chipsHtml(p) : ' hidden>') + '</div><p id="tdNoInc" class="td-noinc" hidden></p>' + precio +
-      '<div class="td-disp">' + (p.s === 0 ? 'Consultar disponibilidad' : 'Disponible') + '</div>' + opinionesHtml() +
+      '<div class="td-disp">' + (p.s === 0 ? 'Agotado por ahora' : 'Disponible') + '</div>' + (p.s === 0 ? '<button type="button" class="td-pildora sec" data-avisame>Avísame cuando llegue</button>' : '') + opinionesHtml() +
       '<div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-cant="-1" aria-label="Menos" title="Menos">−</button><output id="tdCant">' + _v.cant + '</output><button type="button" data-cant="1" aria-label="Más" title="Más">+</button></div>' +
       '<div class="td-barra">' + precio.replace('td-precio', 'td-precio td-solo-cel') + '<button type="button" class="td-pildora" data-agregar>Agregar</button></div>' +
       '<button type="button" class="td-pildora sec" data-preguntar>Preguntar a un asesor</button>' +
@@ -519,6 +519,7 @@
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
     if(b.hasAttribute('data-copiar-pago')){ var cv = b.getAttribute('data-copiar-pago'); var ok = function(){ toast('Copiado: ' + cv); }; try{ global.navigator.clipboard.writeText(cv).then(ok, function(){ toast('Mantén presionado el número para copiarlo'); }); }catch(e){ toast('Mantén presionado el número para copiarlo'); } return; }
+    if(b.hasAttribute('data-avisame') && _v.prod){ global.open(linkWA(_c.tel, 'Hola ' + (_c.nombre || 'Total Tools') + ', avísenme cuando llegue *' + _v.prod.c + '* ' + _v.prod.n + '. Gracias.'), '_blank', 'noopener'); return; }
     if(b.hasAttribute('data-pague')){ global.open(linkWA(_c.tel, mensajePague(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.hasAttribute('data-pedir')){ global.open(linkWA(_c.tel, mensajeWA(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
     if(b.id === 'tdCarritoBtn') return abrirCarrito();
