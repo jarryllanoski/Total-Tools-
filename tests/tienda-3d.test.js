@@ -166,7 +166,16 @@ module.exports = async ({bloque, ok}) => {
     ok(/var cx = es \? yo\.x - sgc \* 0\.55 : yo\.x \+ ladoX \* 0\.6 \+ atrasX \* 0\.25/.test(t3), 'el carrito se estaciona a tu lado, del lado de afuera de la imagen');
     ok(/var fov = est && _r\.camara\.aspect < 1 \? 62 : 50;/.test(t3), 'en celular vertical la cámara abre un poco el ángulo para que entre el estante');
     ok(/function ladoAlto\(\)\{ return global\.innerWidth < 900 && !_r\.enEstante \? 512 : 1024; \}/.test(t3) && /Math\.min\(8, _r\.render\.capabilities\.getMaxAnisotropy\(\)\)/.test(t3), 'frente al estante las fotos cercanas cargan en alta (1024) también en celular, con la máxima nitidez');
-    ok(/var meta = v\.sale \? v\.desde : v\.desde\.clone\(\)\.lerp\(_r\.camara\.position, 0\.06\);/.test(t3) && /var tope = 0\.55;/.test(t3) && !/function posVista/.test(t3), 'al ver un producto ya no aparece la foto gigante: el producto sobresale un poco en su estante con borde teal');
+    ok(/var meta = v\.sale \? v\.desde : fl \? fl\.pos : v\.desde\.clone\(\)\.lerp\(_r\.camara\.position, 0\.06\);/.test(t3) && !/function posVista/.test(t3), 'en celular el producto sobresale un poco en su estante con borde teal (la foto va en el panel)');
     ok(/cp\.set\(cp\.x \+ \(px - cp\.x\) \* fc,/.test(t3) && /fc = _reducido\(\) \|\| !c\.listo \? 1 :/.test(t3), 'la cámara se mueve suave entre vistas (al instante con movimiento reducido)');
+  }
+
+  bloque('Foto del producto flotante dentro del espacio visible (PC)');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(/var fl = !v\.sale && global\.innerWidth >= 900 \? flotante\(\) : null;/.test(t3) && /var tope = fl \? fl\.esc : 0\.55;/.test(t3), 'en PC la foto vuelve a flotar; en celular el producto sobresale en su estante');
+    ok(/var der = pan \? pan\.getBoundingClientRect\(\)\.left - lien\.left - 24 : lien\.width \* 0\.7, izq = 24/.test(t3) && /new T\.Vector3\(nx, ny, 0\.5\)\.unproject\(cam\)/.test(t3) && /Math\.min\(visH \* 0\.62, anchoMundo \* 0\.82\) \/ 1\.08/.test(t3), 'se ubica en el espacio libre entre el borde y el panel y se ajusta para verse completa');
+    ok(/if\(der - izq < 160\) return null;/.test(t3), 'si no hay espacio libre suficiente, no flota');
+    ok(/@media \(min-width:900px\)\{\.t3-vfoto\{display:none\}\}/.test(css), 'en PC la foto no se repite dentro del panel');
   }
 };

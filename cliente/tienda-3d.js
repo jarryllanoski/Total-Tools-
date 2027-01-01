@@ -1075,6 +1075,16 @@
     if(_r.tiraAntes){ _r.tira = _r.tiraAntes; _r.tiraAntes = null; pintarTira(); }
   }
 
+  function flotante(){
+    var cam = _r.camara, pan = global.document.querySelector('.t3-vista'), lien = _r.lienzo.getBoundingClientRect();
+    var der = pan ? pan.getBoundingClientRect().left - lien.left - 24 : lien.width * 0.7, izq = 24, alto = lien.height;
+    if(der - izq < 160) return null;
+    var nx = ((izq + der) / 2) / lien.width * 2 - 1, ny = 0.08, D = 1.6;
+    var p = new T.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(D).add(cam.position);
+    var visH = 2 * D * Math.tan(cam.fov * Math.PI / 360), anchoMundo = visH * (der - izq) / alto;
+    return {pos: p, esc: Math.min(visH * 0.62, anchoMundo * 0.82) / 1.08};
+  }
+
   function animarVista(dt){
     var v = _r.viendo; if(!v) return;
     v.t = Math.min(1, v.t + dt * (_reducido() ? 99 : 2.6));
@@ -1086,10 +1096,11 @@
       if(v.t >= 1){ var cod = v.p.c, n = v.cant; quitarVista(v); agregarBasico(cod, n); }
       return;
     }
-    var meta = v.sale ? v.desde : v.desde.clone().lerp(_r.camara.position, 0.06);
+    var fl = !v.sale && global.innerWidth >= 900 ? flotante() : null;
+    var meta = v.sale ? v.desde : fl ? fl.pos : v.desde.clone().lerp(_r.camara.position, 0.06);
     var ini = v.sale ? (v.ini || meta) : v.desde;
     v.mesh.position.lerpVectors(ini, meta, e);
-    var tope = 0.55;
+    var tope = fl ? fl.esc : 0.55;
     v.mesh.scale.setScalar(v.sale ? tope - (tope - 0.4) * e : 0.4 + (tope - 0.4) * e);
     v.mesh.lookAt(_r.camara.position);
     v.mesh.rotation.z = 0;
