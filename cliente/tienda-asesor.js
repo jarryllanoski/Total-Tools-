@@ -165,7 +165,7 @@
       var en3d = !!(global.Recorrido && global.Recorrido.irAGondola && global.Recorrido.estado && global.Recorrido.estado());
       _burbuja('En <b>' + esc(r.cat.n) + '</b> tenemos ' + r.n + (r.n === 1 ? ' producto' : ' productos') + '. Algunos:' + r.lista.map(_tarjeta).join('') +
         '<div class="as-acc"><button type="button" class="as-mini pri" data-vercat="' + esc(r.cat.id) + '">' + (en3d ? 'Llévame al pasillo' : 'Ver ' + (r.n === 1 ? 'el producto' : 'los ' + r.n)) + '</button></div>');
-      _chips(_sugerencias().filter(function(x){ return x !== r.cat.n; }));
+      _chips(_sugerencias(r.cat.n).slice(0, 2).concat([VER_TODAS, 'Hablar con una persona']));
       return;
     }
     if(r.tipo === 'productos'){
@@ -182,9 +182,15 @@
     _chips(_sugerencias());
   }
 
-  function _sugerencias(){
-    var d = _datos();
-    return ((d && d.cats) || []).slice(0, 4).map(function(c){ return c.n; }).concat(['Hablar con una persona']);
+  var VER_TODAS = 'Ver todas';
+  function _sugerencias(sin){
+    var d = _datos(), cats = ((d && d.cats) || []).filter(function(c){ return c.n !== sin; });
+    return cats.slice(0, 3).map(function(c){ return c.n; }).concat(cats.length > 3 ? [VER_TODAS] : []);
+  }
+  function _todas(){
+    var d = _datos(), cats = (d && d.cats) || [];
+    _burbuja('Estas son todas nuestras categorías:<div class="as-todas">' + cats.map(function(c){ return '<button type="button" class="as-cat" data-ask="' + esc(c.n) + '">' + esc(c.n) + (c.q ? '<small>' + c.q + '</small>' : '') + '</button>'; }).join('') + '</div>');
+    _chips(['Hablar con una persona']);
   }
 
   function _ofrecerHumano(intro, pregunta){
@@ -296,7 +302,7 @@
     if(b.hasAttribute('data-volver-toby')) return volverToby();
     if(b.hasAttribute('data-agregar-c')){ if(global.Tienda.agregarCodigo) global.Tienda.agregarCodigo(b.getAttribute('data-agregar-c'), 1); return; }
     if(b.hasAttribute('data-sobre')){ var d0 = _datos(), pp = d0 && global.Tienda.porCodigo(d0.p, b.getAttribute('data-sobre')); if(pp) responderFicha(_a.ultimaQ, pp); return; }
-    if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); return preguntar(q, true); }
+    if(b.hasAttribute('data-ask')){ var q = b.getAttribute('data-ask'); if(q === 'Hablar con una persona') return activarHumano(); if(q === VER_TODAS) return _todas(); return preguntar(q, true); }
     if(b.hasAttribute('data-humano')) return activarHumano();
     if(b.hasAttribute('data-llevar')) return guiar(b.getAttribute('data-llevar'));
     if(b.hasAttribute('data-ver')){ cerrar(); global.Tienda.abrirProducto(b.getAttribute('data-ver'), true); }

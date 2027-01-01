@@ -108,4 +108,13 @@ module.exports = async ({bloque, ok}) => {
     ok(/\['pointerenter', 'focus', 'touchstart'\]\.forEach/.test(t5) && /setTimeout\(function\(\)\{ ocio\(ya\); \}, 4000\);/.test(t5) && /if\(n\.connection && n\.connection\.saveData\) return;/.test(t5), 'el chat se precarga al acercarse o con el navegador libre (no en modo ahorro de datos)');
     ok(/Date\.now\(\) - _a\.inicioPoll > POLL_MAX_MS \|\| global\.document\.hidden/.test(as), 'deja de preguntar si hay respuesta cuando no hace falta (pestaña oculta o 15 min)');
   }
+
+  bloque('Chat: botones de categorías cómodos');
+  {
+    const a = E.leerReal('cliente/tienda-asesor.js'), css = E.leerReal('cliente/tienda-extra.css');
+    ok(/return cats\.slice\(0, 3\)\.map\(function\(c\)\{ return c\.n; \}\)\.concat\(cats\.length > 3 \? \[VER_TODAS\] : \[\]\);/.test(a), 'al abrir: 3 categorías y «Ver todas» (máximo 4 botones)');
+    ok(/\.as-chips\{display:flex;flex-wrap:wrap;/.test(css) && !/\.as-chips\{[^}]*overflow-x:auto/.test(css), 'los botones bajan a otra línea: no hay que deslizar de costado (ni en PC ni en celular)');
+    ok(/if\(q === VER_TODAS\) return _todas\(\);/.test(a) && /class="as-todas"/.test(a) && /\.as-cat\{[^}]*min-height:48px/.test(css), '«Ver todas» muestra todas las categorías como botones grandes');
+    ok(/_chips\(_sugerencias\(r\.cat\.n\)\.slice\(0, 2\)\.concat\(\[VER_TODAS, 'Hablar con una persona'\]\)\);/.test(a), 'después de elegir una categoría, los botones cambian según lo que buscaste');
+  }
 };

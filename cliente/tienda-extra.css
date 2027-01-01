@@ -50,8 +50,8 @@
 .as-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .as-mini{min-height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--g6);background:var(--blanco);color:var(--texto);font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .as-mini.pri{background:var(--accion);color:var(--sobre-accion);border-color:transparent}
-.as-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 12px 8px}
-.as-chip{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--g6);background:var(--blanco);color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.as-chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 10px}
+.as-chip{flex:0 1 auto;max-width:100%;min-height:40px;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:99px;border:1px solid var(--g6);background:var(--blanco);color:var(--texto);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .as-form{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--g4)}
 .as-form input{min-height:46px;border-radius:99px;border:1px solid var(--g6);padding:0 16px;font:inherit;font-size:16px;background:var(--g1);color:var(--texto)}
 .as-form .td-pildora{min-height:46px;width:auto;padding:0 18px;font-size:14px}
@@ -154,3 +154,8 @@
 .t3-caja-tot{display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--g5);font-size:16px}
 @media (prefers-reduced-motion:reduce){.t3-caja{animation:none}}
 @media (max-width:600px){.t3-caja{left:12px;right:12px;width:auto;top:auto;bottom:calc(160px + env(safe-area-inset-bottom));max-height:55vh}}
+.as-chip[data-ask="Ver todas"]::after{content:" ▾"}
+.as-todas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.as-cat{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--g5);background:var(--blanco);color:var(--texto);font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.as-cat small{flex:none;color:var(--texto-2);font-weight:400}
+.as-cat:hover,.as-chip:hover{border-color:var(--t9)}

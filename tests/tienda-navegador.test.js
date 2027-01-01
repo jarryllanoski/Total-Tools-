@@ -203,6 +203,21 @@ module.exports = async ({bloque, ok}) => {
     ok(true, 'después de hablar con el equipo, Toby sigue respondiendo');
     await revisar('chat con categorías accesible', t);
     await t.close();
+    const ch = await abrir(nav, {width: 390, height: 844});
+    await ch.goto(nav.base + 'tienda.html?c=demo');
+    await ch.waitForSelector('.td-celda');
+    await ch.click('#tdAsesorBtn');
+    await ch.waitForSelector('#asChips .as-chip');
+    const chipsIni = await ch.evaluate(() => { const c = document.getElementById('asChips'); return {n: c.querySelectorAll('.as-chip').length, desborda: c.scrollWidth > c.clientWidth + 1, textos: [...c.querySelectorAll('.as-chip')].map((x) => x.textContent)}; });
+    ok(chipsIni.n <= 4 && !chipsIni.desborda, 'chat: como máximo 4 botones, todos a la vista sin deslizar (' + chipsIni.textos.join(', ') + ')');
+    if (chipsIni.textos.includes('Ver todas')) {
+      await ch.click('#asChips [data-ask="Ver todas"]');
+      await ch.waitForSelector('.as-todas .as-cat');
+      const todas = await ch.evaluate(() => [...document.querySelectorAll('.as-todas .as-cat')].map((x) => x.getBoundingClientRect().height));
+      ok(todas.length >= 4 && todas.every((h) => h >= 44), '«Ver todas» muestra todas las categorías como botones grandes');
+    }
+    await revisar('chat con botones en dos líneas accesible', ch);
+    await ch.close();
     const h = await abrir(nav, {width: 1440, height: 800});
     await h.goto(nav.base + 'tienda.html?c=demo&p=DEMO003');
     await h.waitForSelector('#tdFicha .tf-tabla');
