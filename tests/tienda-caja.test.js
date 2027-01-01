@@ -68,7 +68,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/esc\(tot\.total \? soles\(tot\.total\) : 'A consultar'\)/.test(t), 'sin precios: «A consultar» en vez de S/ 0.00');
     ok(/if\(d < 1\.3 && !_r\.enCaja && !_r\.viendo && global\.Tienda\.carrito\(\)\.length\)/.test(mu) && /if\(d > 2\.6\) _r\.enCaja = false;/.test(mu) && /luz\.userData\.pj = pj;/.test(mu), 'al acercarte a la caja con productos, se cobra una vez; el cajero gira y la luz del escáner parpadea con cada producto');
     ok(/irA\(c\.x \+ 1, c\.y - 1, function\(\)\{ mirarHacia\(\{x: c\.x \+ 1, y: c\.y \+ 1\}\); cobrar\(\); \}\);/.test(t3) && /if\(u\.caja\)\{ irCaja\(u\.n\); return; \}/.test(t3), 'tocar una caja te lleva a esa caja y empieza a cobrar');
-    ok(!/mat\('g12'\)\); tapa/.test(mu) && /etiqueta\('CAJA ' \+ \(\(n \|\| 0\) \+ 1\), \{fondo: token\('t9'\)/.test(mu) && /global\.Mundo3d\.caja3d\(c, ayudas, i\)/.test(t3), 'mostradores claros con letrero teal (CAJA 1 y CAJA 2)');
+    ok(!/mat\('g12'\)\); tapa/.test(mu) && /etiqueta\('CAJA' \+ \(n \? ' ' \+ \(n \+ 1\) : ''\), \{fondo: token\('t9'\)/.test(mu) && /global\.Mundo3d\.caja3d\(c, ayudas, i\)/.test(t3), 'mostrador claro con letrero teal CAJA');
   }
 
   bloque('Caja: el panel guarda los medios de pago');

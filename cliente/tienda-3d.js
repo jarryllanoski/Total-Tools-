@@ -331,17 +331,17 @@
     var azar = function(){ semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
     for(var i = 0; i < 260; i++){ cx.fillStyle = token(azar() > 0.5 ? 'g4' : 'g2'); cx.globalAlpha = 0.5; cx.fillRect(azar() * 128, azar() * 128, 2, 2); }
     cx.globalAlpha = 1; cx.fillStyle = token('g4'); cx.fillRect(0, 0, 128, 1); cx.fillRect(0, 0, 1, 128);
-    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(m.W / 4, m.muro / 4);
+    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(m.mx / 4, m.muro / 4);
     tx.anisotropy = 4;
-    var interior = new T.Mesh(new T.PlaneGeometry(m.W, m.muro), new T.MeshLambertMaterial({map: tx}));
-    interior.rotation.x = -Math.PI / 2; interior.position.set(m.W / 2, 0, m.muro / 2);
+    var interior = new T.Mesh(new T.PlaneGeometry(m.mx, m.muro), new T.MeshLambertMaterial({map: tx}));
+    interior.rotation.x = -Math.PI / 2; interior.position.set(m.mx / 2, 0, m.muro / 2);
     interior.userData = {piso: true};
-    var vereda = new T.Mesh(new T.PlaneGeometry(m.W + 20, 3), mat('g7'));
-    vereda.rotation.x = -Math.PI / 2; vereda.position.set(m.W / 2, 0, m.muro + 2.5); vereda.userData = {piso: true};
-    var pista = new T.Mesh(new T.PlaneGeometry(m.W + 40, 30), mat('g10'));
-    pista.rotation.x = -Math.PI / 2; pista.position.set(m.W / 2, -0.02, m.muro + 19);
-    var alfombra = new T.Mesh(new T.PlaneGeometry(3, 1.4), mat('t9'));
-    alfombra.rotation.x = -Math.PI / 2; alfombra.position.set(m.puerta.x + 1.5, 0.012, m.muro + 1.4);
+    var vereda = new T.Mesh(new T.PlaneGeometry(3, m.muro + 20), mat('g7'));
+    vereda.rotation.x = -Math.PI / 2; vereda.position.set(m.mx + 2.5, 0, m.muro / 2); vereda.userData = {piso: true};
+    var pista = new T.Mesh(new T.PlaneGeometry(30, m.muro + 40), mat('g10'));
+    pista.rotation.x = -Math.PI / 2; pista.position.set(m.mx + 19, -0.02, m.muro / 2);
+    var alfombra = new T.Mesh(new T.PlaneGeometry(1.4, 3), mat('t9'));
+    alfombra.rotation.x = -Math.PI / 2; alfombra.position.set(m.mx + 1.4, 0.012, m.puerta.y + 1.5);
     return [interior, vereda, pista, alfombra];
   }
 
@@ -531,20 +531,20 @@
 
   function actualizarPuertas(dt){
     var m = _r.mapa, yo = _r.yo;
-    var cx = m.puerta.x + m.puerta.ancho / 2, cz = m.muro + 0.5;
-    var cerca = Math.abs(yo.x - cx) < 2.2 && Math.abs(yo.y - cz) < 3;
-    (_r.otros3d || []).forEach(function(o){ if(Math.abs(o.x - cx) < 2 && Math.abs(o.z - cz) < 2.5) cerca = true; });
+    var cx = m.mx + 0.5, cz = m.puerta.y + m.puerta.ancho / 2;
+    var cerca = Math.abs(yo.x - cx) < 3 && Math.abs(yo.y - cz) < 2.2;
+    (_r.otros3d || []).forEach(function(o){ if(Math.abs(o.x - cx) < 2.5 && Math.abs(o.z - cz) < 2) cerca = true; });
     var meta = cerca ? 1 : 0;
     _r.puertaA += (meta - _r.puertaA) * Math.min(1, dt * (_reducido() ? 60 : 5));
     var a = _r.anchoHoja * _r.puertaA * 0.95;
-    _r.hojas[0].position.x = m.puerta.x + _r.anchoHoja / 2 - a;
-    _r.hojas[1].position.x = m.puerta.x + _r.anchoHoja * 1.5 + a;
+    _r.hojas[0].position.z = m.puerta.y + _r.anchoHoja / 2 - a;
+    _r.hojas[1].position.z = m.puerta.y + _r.anchoHoja * 1.5 + a;
   }
 
   function camara(dt){
     var c = _r.cam, yo = _r.yo, m = _r.mapa;
     var est = _r.cerca && !_r.planta && !_r.andando;
-    var obj = _r.planta ? {x: m.W / 2, y: m.muro / 2 + 1, d: Math.max(m.W, m.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
+    var obj = _r.planta ? {x: m.mx / 2, y: m.muro / 2, d: Math.max(m.mx, m.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
     if(est){ obj.d = Math.min(obj.d, 4.2); obj.pitch = 0.5; var N = _r.cerca.lado === 's' ? 0 : Math.PI, mt = c.base + Math.atan2(Math.sin(N - c.base), Math.cos(N - c.base)) * MEDIO_GIRO; c.yaw += Math.atan2(Math.sin(mt - c.yaw), Math.cos(mt - c.yaw)) * Math.min(1, dt * 2.5); }
     else if(!_r.planta) c.yaw += Math.atan2(Math.sin(c.base - c.yaw), Math.cos(c.base - c.yaw)) * Math.min(1, dt * 3);
     var f = _reducido() ? 1 : Math.min(1, dt * 4);
@@ -554,8 +554,8 @@
     {
       var h = Math.sin(c.pp) * c.dd, r = Math.cos(c.pp) * c.dd;
       px = c.tx + Math.sin(c.yaw) * r; pz = c.ty + Math.cos(c.yaw) * r; py = h + 0.9;
-      if(!_r.planta && yo.y < m.muro){
-        var lim = [0.25, m.W - 0.25, 0.25, m.muro - 0.25], k = 1, sube = false;
+      if(!_r.planta && yo.x < m.mx){
+        var lim = [0.25, m.mx - 0.25, 0.25, m.muro - 0.25], k = 1, sube = false;
         if(px < lim[0]) k = Math.min(k, (c.tx - lim[0]) / (c.tx - px));
         if(px > lim[1]) k = Math.min(k, (lim[1] - c.tx) / (px - c.tx));
         if(pz < lim[2]) k = Math.min(k, (c.ty - lim[2]) / (c.ty - pz));
@@ -608,7 +608,7 @@
   var _ult = 0, _quieto = 0, _med = {n: 0, t: 0};
   function vistaPlanta(){
     if(!_r.planta) return aplicarCalidad();
-    var lejos = Math.max(_r.mapa.W, _r.mapa.muro) * 1.3 + 20;
+    var lejos = Math.max(_r.mapa.mx, _r.mapa.muro) * 1.3 + 20;
     _r.escena.fog.near = lejos; _r.escena.fog.far = lejos * 2; _r.camara.far = lejos * 2; _r.camara.updateProjectionMatrix();
     _r.cercaTex = 4;
   }
@@ -882,11 +882,11 @@
     escena.add(pj);
     var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
     var dl = global.Mundo3d ? global.Mundo3d.delfi(ayudas) : new T.Group(); dl.userData.fase = 0; dl.traverse(function(o){ if(o.isMesh){ o.userData.delfi = true; tocables.push(o); } }); var casa = {x: mapa.informes.x + 0.6, z: mapa.informes.y - 0.35}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
-    var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
+    var cr = carro(); cr.position.set(mapa.inicio.x + 1.3, 0, mapa.inicio.y + 0.5); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
-      cam: {yaw: 0, base: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
+      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: -Math.PI / 2}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      cam: {yaw: Math.PI / 2, base: Math.PI / 2, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr};
     _r.estado.r3 = _r;
     _r.calidad = Math.min(2, Number(_ls('td_3dq')) || 0);

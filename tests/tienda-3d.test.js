@@ -30,9 +30,10 @@ module.exports = async ({bloque, ok}) => {
     const muchos = [];
     for (let i = 0; i < 1000; i++) muchos.push({c: 'X' + i + 'A', n: 'x', k: 'manuales'});
     ok(P.armarPlano(cats, muchos).gondolas.length === P.MAX_GONDOLAS_CAT, 'tope de góndolas por categoría (lo demás, en «Ver todo»)');
-    ok(m.celdas[m.muro].filter((x) => x === 9).length === m.W - m.puerta.ancho && P.libre(m, m.puerta.x + 1, m.muro), 'la fachada es pared salvo la puerta');
-    ok(m.inicio.y > m.muro && m.dentro.y < m.muro, 'se empieza afuera, en la vereda, y se entra caminando');
-    ok(m.mostrador.isla && m.mostrador.x === Math.floor(m.W / 2) - 2 && m.mostrador.y === m.muro - 7 && m.informes.x === 2 && m.dentro.y === m.muro - 4, 'Destacados en una isla al centro; informes al costado; se llega con espacio para la cámara');
+    ok(m.celdas.filter((f) => f[m.mx] === 9).length === m.H - m.puerta.ancho && P.libre(m, m.mx, m.puerta.y + 1) && m.celdas[m.muro].slice(0, m.mx + 1).every((x) => x === 9), 'la fachada (lado de la entrada) es pared salvo la puerta, y el fondo del local está cerrado');
+    ok(m.inicio.x > m.mx && m.dentro.x < m.mx && m.dentro.y === m.puerta.y + 1, 'se empieza afuera, en la vereda, y se entra caminando derecho por la puerta');
+    ok(m.mostrador.isla && m.mostrador.x === m.mx - 7 && m.mostrador.y === m.dentro.y && m.dentro.x === m.mx - 3, 'Destacados en una isla frente a la entrada, pasando 3 m libres para mirar alrededor');
+    ok(m.informes.x === m.mx - 2 && m.informes.y < m.dentro.y && m.caja.y > m.dentro.y && m.caja.x > m.pasillo, 'Delfi a la derecha de la entrada; la caja adelante a la izquierda, junto a la salida');
     ok(m.kiosko.x === 2 + P.LARGO + 1 && m.kiosko.y < m.muro - 8, 'la ruleta va en el pasillo central, tierra adentro (para que recorras la tienda)');
     ok(m.celdas[m.mostrador.y][m.mostrador.x] === 2 && m.celdas[m.mostrador.y][m.mostrador.x + 3] === 2, 'la isla no se puede atravesar');
   }
@@ -40,7 +41,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('Tienda 3D: caminar y ubicar productos');
   {
     const r = P.camino(m, m.inicio, m.dentro);
-    ok(r && r.every((p) => P.libre(m, p.x, p.y)) && r.some((p) => p.y === m.muro), 'de la vereda al interior, por la puerta');
+    ok(r && r.every((p) => P.libre(m, p.x, p.y)) && r.some((p) => p.x === m.mx), 'de la vereda al interior, por la puerta');
     const d = P.dondeEsta(m, 'THX1003');
     ok(d && P.libre(m, d.x, d.y) && Math.abs(d.y - d.g.y) === 1, 'sabe en qué góndola y cara está cada producto, y dónde pararse');
     ok(P.camino(m, m.dentro, d) !== null, 'se puede llegar a cualquier producto');
@@ -77,7 +78,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
     ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
-    ok(/var MEDIO_GIRO = 0\.55, ALTO_SOBRE = 3\.0, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, base: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
+    ok(/var MEDIO_GIRO = 0\.55, ALTO_SOBRE = 3\.0, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: Math\.PI \/ 2, base: Math\.PI \/ 2, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 && !_r\.enEstante \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? Math\.min\(8, _r\.render\.capabilities\.getMaxAnisotropy\(\)\) : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
     ok(/if\(_listos\.length\) aplicarListo\(\);/.test(t3) && /try\{ _r\.render\.initTexture\(x\.tx\); \}catch\(e\)\{\}/.test(t3) && /if\(viejo && viejo !== x\.tx && viejo\.dispose\) viejo\.dispose\(\);/.test(t3), 'las fotos se suben a la tarjeta gráfica de a una por cuadro (sin tirones) y la anterior se libera');
@@ -138,7 +139,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), t = E.leerReal('cliente/tienda.js');
     ok(/function ambiente\(mp, h\)/.test(mu) && /h\.mat\('t2'\)/.test(mu) && /if\(global\.Mundo3d && global\.Mundo3d\.ambiente\) escena\.add\(global\.Mundo3d\.ambiente\(mapa, ayudas\)\);/.test(t3), 'un piso de color marca el recorrido principal');
-    ok(/if\(vistos\[gd\.cat\]\) return; vistos\[gd\.cat\] = 1;/.test(mu) && /e\.position\.set\(esp \+ 0\.5, 3\.9, gd\.y \+ 0\.5\)/.test(mu), 'carteles colgados del techo con el nombre de cada sección');
+    ok(/h\.etiqueta\(\(n \+ 1\) \+ ' · ' \+ String\(gd\.n\)\.toUpperCase\(\)/.test(mu) && /e\.position\.set\(gd\.x \+ gd\.largo \+ 0\.6, 3\.2, gd\.y \+ 0\.5\)/.test(mu), 'cada pasillo con su número y sección colgado en la cabecera, visible desde el pasillo principal');
     ok(!/tramo\(/.test(mu) && /new T\.PlaneGeometry\(largo, 3\.9\)/.test(mu) && /\[3\.4, 2\.8, 2\.2, 1\.6, 1\.0\]\.forEach/.test(mu), 'paredes llenas: panel perforado del piso al techo con cinco filas de productos (sin cajas que tapen las pantallas)');
     ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(mu), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
     ok(/if\(u\.p && u\.p\.s === 0 && !u\.agotado\)/.test(t3) && /texto\('AGOTADO'/.test(t3) && /p\.s !== 0; \}\)\)\.sort/.test(E.leerReal('cliente/tienda-plano.js')), 'sin stock: etiqueta «AGOTADO» suave en el estante (y no sale en la fila de la caja)');
@@ -189,10 +190,12 @@ module.exports = async ({bloque, ok}) => {
     ok(P.zona({id: 'x', n: 'Jardinería'}) === 'jardin' && P.zona({id: 'inalambricas', n: 'Inalámbricas'}) === 'electricidad' && P.zona({id: 'soldadura', n: 'Soldadura'}) === 'soldadura' && P.zona({id: 'manuales', n: 'Manuales'}) === 'taller', 'cada categoría cae en su zona');
     const g0 = M.gondolas[0], prim = g0.caras[0].slots.slice(0, 10);
     ok(P.ORDEN_EST[0] === 1 && prim.every((s) => s.estante === 1) && g0.caras[0].slots[0].p.de === 1, 'lo destacado va en la repisa del medio, a la altura de los ojos');
-    ok(M.cajas.length === 2 && M.cajas[1].y === M.caja.y && M.celdas[M.cajas[1].y][M.cajas[1].x] === 3 && P.camino(M, M.dentro, {x: M.cajas[1].x + 1, y: M.cajas[1].y - 1}), 'dos cajas junto a la salida y se llega a ambas');
+    ok(M.cajas.length === 1 && M.celdas[M.caja.y][M.caja.x] === 3 && P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y - 1}), 'una sola caja, junto a la salida, y se llega');
+    const fr = [...new Set(M.gondolas.map((g) => g.y))], ancho = M.pasillo;
+    ok(M.gondolas.every((g) => g.x + g.largo <= ancho) && M.celdas.every((f, y) => y === M.muro || [0, 1, 2, 3].every((k) => f[ancho + k] === 0)) && fr.length >= 2, 'pasillos largos que nacen de un pasillo principal libre de 4 m junto a la entrada');
     ok(/var ALTOS = \[0\.32, 0\.82, 1\.32\];/.test(t3) && /\[L, 1\.85, 0\.06, L \/ 2, 0\.98, 0\.5\]/.test(t3) && /cartel\.position\.set\(L \/ 2, 2\.35, 0\.5\)/.test(t3), 'la góndola 3D vuelve a 3 repisas');
-    ok(/var sitios = \[\{x: esp, z: 2 \+ \(fin - 2\) \* 0\.3, r: 0, dos: true\}/.test(mu) && /return \{x: c\.x \+ c\.largo \/ 2, z: c\.y \+ 0\.5, r: Math\.PI, y: 3\.35\}/.test(mu) && /varas\.push\(/.test(mu), 'pantallas colgadas del techo sobre el pasillo central (de dos caras) y sobre cada caja, a la vista');
-    ok(/for\(var t = 0\.15; t < 0\.95; t \+= 0\.2\)/.test(mu) && /f\.rotation\.set\(-Math\.PI \/ 2, 0, Math\.atan2\(-ux \/ l, -uz \/ l\)\)/.test(mu) && /'‹  CAJAS  ›'/.test(mu), 'flechas en el piso hacia las cajas y un cartel CAJAS visible desde el pasillo central');
+    ok(/var sitios = \[\{x: esp, z: 1 \+ \(fin - 1\) \* 0\.25, r: -Math\.PI \/ 2, dos: true\}/.test(mu) && /return \{x: c\.x \+ c\.largo \/ 2, z: c\.y \+ 0\.5, r: Math\.PI, y: 3\.35\}/.test(mu) && /varas\.push\(/.test(mu), 'pantallas colgadas del techo sobre el pasillo principal (de dos caras) y sobre la caja, a la vista');
+    ok(/for\(var t = 0\.15; t < 0\.95; t \+= 0\.2\)/.test(mu) && /f\.rotation\.set\(-Math\.PI \/ 2, 0, Math\.atan2\(-ux \/ l, -uz \/ l\)\)/.test(mu) && /'CAJA  ›'/.test(mu) && /var ax = pa, az = c\.y - 4,/.test(mu), 'flechas en el piso desde el pasillo principal hasta la caja y un cartel CAJA colgado');
     ok(/function cajaCerca\(_r\)/.test(mu) && /if\(_r\.luces && _r\.luces\[ic\]\) _r\.luzCaja = _r\.luces\[ic\];/.test(mu), 'cobra la caja a la que te acercas (su cajero y su escáner)');
     ok(/porZona\[z\]/.test(mu) && /opacity: 0\.2, depthWrite: false/.test(mu) && /'ZONA ' \+ ZONA_NOM\[z\]/.test(mu), 'cada zona con piso de color suave y su cartel');
     ok(/if\(ip < 2 && p\.k !== ultima && i - desde >= 3 && NOM_COLGAR\[p\.k\]\)/.test(mu) && /lim = \[60, 50, 50\]\[ip\]/.test(mu) && /tx\.repeat\.set\(ancho \/ 1\.6, alto \/ 1\.6\)/.test(mu), 'carteles por categoría; los productos se reparten entre las tres paredes y el panel lleva herramientas dibujadas para verse lleno');
@@ -216,6 +219,14 @@ module.exports = async ({bloque, ok}) => {
     ok(/e\.innerHTML = '<button type="button" class="t3-pild" data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && !/t3-lat|data-sig/.test(t3) && !/\.t3-lat\{/.test(css), 'pastilla simple: solo «Ver los N de …»');
     ok(!/t3IrCaja|t3-ircaja/.test(t3 + mu + css) && /data-ircaja>Ir a la caja de la tienda</.test(td) && /if\(b\.hasAttribute\('data-ircaja'\)\)\{ cerrarCarrito\(\); if\(global\.Recorrido && global\.Recorrido\.irCaja\) global\.Recorrido\.irCaja\(\); return; \}/.test(td) && /irCaja: function\(\)\{ if\(_r\) irCaja\(\); \}/.test(t3), '«Ir a la caja» va dentro del carrito (solo en la tienda 3D) y no tapa la pantalla');
     ok(/var ic = op && op\.cobrar && d\.querySelector\('\[data-ircaja\]'\); if\(ic\) ic\.remove\(\);/.test(td), 'mientras cobra la caja no aparece «Ir a la caja»');
+  }
+
+  bloque('Entrada por el frente de la ferretería');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/_r\.hojas\[0\]\.position\.z = m\.puerta\.y \+ _r\.anchoHoja \/ 2 - a;/.test(t3) && /_r\.hojas\[1\]\.position\.z = m\.puerta\.y \+ _r\.anchoHoja \* 1\.5 \+ a;/.test(t3) && /var cx = m\.mx \+ 0\.5, cz = m\.puerta\.y \+ m\.puerta\.ancho \/ 2;/.test(t3), 'las puertas de vidrio se abren a los lados al acercarte');
+    ok(/yo: \{x: ini\.x \+ 0\.5, y: ini\.y \+ 0\.5, rot: -Math\.PI \/ 2\}/.test(t3) && /if\(!_r\.planta && yo\.x < m\.mx\)/.test(t3), 'entras mirando hacia los pasillos y la cámara no atraviesa las paredes');
+    ok(/letrero\.position\.set\(X \+ 0\.31, alto \+ 0\.75, Z \/ 2\); letrero\.rotation\.y = Math\.PI \/ 2;/.test(mu), 'la fachada con el letrero queda del lado de la entrada');
   }
 };
 

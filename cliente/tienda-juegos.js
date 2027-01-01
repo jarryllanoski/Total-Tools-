@@ -20,7 +20,7 @@
   function lugaresToby(mapa, dia){
     var r = semilla('toby|' + dia), out = [], intentos = 0;
     while(out.length < 3 && intentos++ < 500){
-      var x = 1 + Math.floor(r() * (mapa.W - 2)), y = 1 + Math.floor(r() * Math.max(1, mapa.muro - 6));
+      var x = 1 + Math.floor(r() * ((mapa.mx || mapa.W) - 2)), y = 1 + Math.floor(r() * Math.max(1, mapa.muro - 2));
       if(!global.Plano.libre(mapa, x, y)) continue;
       if(out.some(function(p){ return Math.abs(p.x - x) + Math.abs(p.y - y) < 5; })) continue;
       out.push({x: x, y: y});

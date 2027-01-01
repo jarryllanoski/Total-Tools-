@@ -40,16 +40,16 @@
     var rango = []; piezas.forEach(function(p){ if(AL_FINAL.indexOf(p.cat) < 0 && rango.indexOf(p.zona) < 0) rango.push(p.zona); });
     piezas = piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) < 0; }).map(function(p, i){ return [p, i]; }).sort(function(a, b){ return rango.indexOf(a[0].zona) - rango.indexOf(b[0].zona) || a[1] - b[1]; }).map(function(x){ return x[0]; }).concat(piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) >= 0; }).sort(function(a, b){ return AL_FINAL.indexOf(b.cat) - AL_FINAL.indexOf(a.cat); }));
     var filas = Math.max(1, Math.ceil(piezas.length / 2));
-    var W = 2 * LARGO + 7;
-    var fondo = 2, frente = 8, calle = 5;
+    var fondo = 2, calle = 6;
     var filaY = function(f){ return fondo + 1 + f * PASO + Math.floor(f / CRUCE) * 2; };
-    var interiorH = filaY(filas - 1) + 2 + frente;
-    var muro = interiorH;
-    var H = interiorH + 1 + calle;
+    var esp = 2 + LARGO + 1, pasillo = 2 * LARGO + 5, mx = pasillo + 4 + 7;
+    var muro = Math.max(filaY(filas - 1) + 3, 18);
+    var W = mx + 1 + calle, H = muro + 1, zc = Math.floor(muro / 2);
     var celdas = [];
     for(var y = 0; y < H; y++){ celdas.push([]); for(var x = 0; x < W; x++) celdas[y].push(0); }
-    var puerta = {x: Math.floor(W / 2) - 1, y: muro, ancho: 3};
-    for(var mx = 0; mx < W; mx++){ if(mx < puerta.x || mx >= puerta.x + puerta.ancho) celdas[muro][mx] = 9; }
+    var puerta = {x: mx, y: zc - 1, ancho: 3};
+    for(var my = 0; my < H; my++){ if(my < puerta.y || my >= puerta.y + puerta.ancho) celdas[my][mx] = 9; }
+    for(var mz = 0; mz <= mx; mz++) celdas[muro][mz] = 9;
     var gondolas = piezas.map(function(pz, i){
       var col = i % 2, fila = Math.floor(i / 2);
       var gx = 2 + col * (LARGO + 3), gy = filaY(fila);
@@ -65,23 +65,21 @@
       });
       return {cat: pz.cat, n: pz.n, zona: pz.zona, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
     });
-    var fy = interiorH - 4;
-    var mostrador = {x: Math.floor(W / 2) - 2, y: muro - 7, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
+    var mostrador = {x: mx - 7, y: zc, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
-    var caja = {x: W - 6, y: fy, largo: 3}, caja2 = {x: 3, y: fy, largo: 3};
+    var caja = {x: mx - 6, y: zc + 5, largo: 3}, fy = caja.y;
     var cruces = [];
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
-    var espina = 2 + LARGO + 1;
-    var kiosko = cruces.length ? {x: espina, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: espina, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: W - 3, y: muro - 2};
+    var kiosko = cruces.length ? {x: esp, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: esp, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: pasillo + 2, y: 1};
     var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0 && p.s !== 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 12);
     var fila = {izq: caja.x - 1, der: caja.x + caja.largo, y0: fy - 3, y1: fy - 1, prods: baratos};
-    var informes = {x: 2, y: muro - 2};
+    var informes = {x: mx - 2, y: zc - 4};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
-    for(var b = 0; b < caja.largo; b++){ celdas[fy][caja.x + b] = 3; celdas[fy][caja2.x + b] = 3; }
+    for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
     celdas[kiosko.y][kiosko.x] = 4;
     if(baratos.length) for(var fr = fila.y0; fr <= fila.y1; fr++){ celdas[fr][fila.izq] = 2; if(fila.der < W - 1) celdas[fr][fila.der] = 2; }
-    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja, caja2], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
-      inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 4}, LARGO: LARGO, ESTANTES: ESTANTES};
+    return {W: W, H: H, muro: muro, mx: mx, pasillo: pasillo, esp: esp, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
+      inicio: {x: mx + 3, y: zc}, dentro: {x: mx - 3, y: zc}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 
   function libre(mapa, x, y){ return x >= 0 && y >= 0 && x < mapa.W && y < mapa.H && !mapa.celdas[y][x]; }
