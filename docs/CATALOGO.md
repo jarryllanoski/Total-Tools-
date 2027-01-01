@@ -134,6 +134,15 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Tienda 3D: caja, ambiente y vida (`cliente/tienda-3d-mundo.js`)
+- Caja al frente junto a la salida: el cajero atiende mirando a la tienda; el cliente llega por una fila guiada con dos exhibidores bajos de accesorios baratos (12, sin los agotados).
+- Piso de color en el recorrido principal, carteles colgados por sección, repisas altas con cajas de stock en las paredes y hasta 140 productos colgados.
+- Sin stock (`s: 0`): «AGOTADO» suave en el estante; en el catálogo «Agotado por ahora» y «Avísame cuando llegue» por WhatsApp.
+- Cámara: choca con góndolas, mostradores y caja (se acerca sin atravesar). Fotos siempre de frente (carrito incluido).
+- Panel del producto en PC: la ficha se desplaza y «Agregar» queda fijo; tocar fuera hace parpadear la X.
+- Vida: música ambiente suave apagada por defecto (en «Pasillos»), destacado al entrar a cada pasillo, pantallas que rotan destacados, la ruleta se abre al hallar los 3 Tobys y «+1» sobre el carrito de otros clientes.
+- Chat en celular: pantalla completa, mensajes desde abajo, caja que sube con el teclado, 3 opciones grandes al inicio y puntitos de «escribiendo».
+
 ## Tienda en circuito (`cliente/tienda-plano.js`)
 - Lo más buscado (primeras categorías) va al fondo; accesorios y seguridad al final, junto a la caja.
 - Pasillos cada 4 celdas y un cruce cada 4 góndolas. La ruleta va en un cruce del pasillo central, a mitad del recorrido.
