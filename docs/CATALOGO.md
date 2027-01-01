@@ -134,6 +134,19 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Tienda en circuito (`cliente/tienda-plano.js`)
+- Lo más buscado (primeras categorías) va al fondo; accesorios y seguridad al final, junto a la caja.
+- Pasillos cada 4 celdas y un cruce cada 4 góndolas. La ruleta va en un cruce del pasillo central, a mitad del recorrido.
+- Pared derecha: «Novedades y más vendidos» (productos destacados), empezando junto a la entrada.
+- Junto a la caja, exhibidor «Último momento» con los 4 accesorios más baratos.
+- Informes: solo Delfi. Saluda al acercarte, ofrece ayuda si te quedas cerca (solo hasta que la usas), al tocarla abre el chat y señala hacia el producto buscado.
+- Caja: al acercarte con productos (o tocarla) se abre el mismo carrito con el escaneo: ✓ y luz por producto, total que sube, luego «Cómo pagar».
+
+## Tienda (catálogo)
+- PC: la ficha técnica va debajo de la foto y la columna de compra queda fija hasta el final de la ficha.
+- La lupa muestra el buscador arriba sin mover la página; se esconde al seguir bajando.
+- Chat: al abrir, 3 categorías y «Ver todas» (todas como botones grandes).
+
 ## Rendimiento del 3D (medido en celular simulado, CPU 4 veces más lenta)
 - Fotos de estantes: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; máximo 16 nítidas a la vez. Se suben de a una por cuadro; en Chrome/Android se decodifican fuera del hilo principal.
 - Las fotos de estantes lejanos se liberan: la memoria no crece al recorrer toda la tienda.
