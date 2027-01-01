@@ -1,22 +1,30 @@
 (function(global){
   'use strict';
 
-  var COLGAR = ['manuales', 'accesorios', 'medicion', 'seguridad'];
+  var COLGAR = ['manuales', 'accesorios', 'medicion', 'seguridad'], NOM_COLGAR = {manuales: 'MANUALES', accesorios: 'ACCESORIOS', medicion: 'MEDICIÓN', seguridad: 'SEGURIDAD'};
+  var ZONA_COL = {taller: 'ficha-amarillo', electricidad: 'ficha-azul', soldadura: 'ficha-rojo', jardin: 'ficha-verde'}, ZONA_NOM = {taller: 'TALLER', electricidad: 'ELECTRICIDAD', soldadura: 'SOLDADURA', jardin: 'JARDÍN'};
   function tableroTex(h, ancho, alto){
     var T = h.T, token = h.token;
-    var cv = global.document.createElement('canvas'); cv.width = cv.height = 64;
+    var cv = global.document.createElement('canvas'); cv.width = 256; cv.height = 256;
     var cx = cv.getContext('2d');
-    cx.fillStyle = token('g2'); cx.fillRect(0, 0, 64, 64);
+    cx.fillStyle = token('g2'); cx.fillRect(0, 0, 256, 256);
     cx.fillStyle = token('g6');
-    for(var y = 8; y < 64; y += 16) for(var x = 8; x < 64; x += 16){ cx.beginPath(); cx.arc(x, y, 2.2, 0, Math.PI * 2); cx.fill(); }
-    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(ancho * 2.5, alto * 2.5);
+    for(var y = 8; y < 256; y += 16) for(var x = 8; x < 256; x += 16){ cx.beginPath(); cx.arc(x, y, 2.2, 0, Math.PI * 2); cx.fill(); }
+    cx.globalAlpha = 0.5; cx.fillStyle = token('g8');
+    cx.fillRect(28, 40, 10, 80); cx.fillRect(14, 30, 38, 16);
+    cx.fillRect(92, 36, 8, 70); cx.beginPath(); cx.arc(96, 36, 14, 0, Math.PI * 2); cx.arc(96, 112, 11, 0, Math.PI * 2); cx.fill();
+    cx.fillRect(170, 60, 8, 56); cx.fillRect(166, 26, 16, 36);
+    cx.fillRect(40, 160, 70, 10); cx.fillRect(40, 150, 14, 30);
+    cx.beginPath(); cx.moveTo(150, 150); cx.lineTo(210, 150); cx.lineTo(220, 200); cx.lineTo(140, 200); cx.closePath(); cx.fill();
+    cx.globalAlpha = 1;
+    var tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(ancho / 1.6, alto / 1.6);
     return tx;
   }
   function colgados(m, productos, h){
     var T = h.T, token = h.token, mat = h.mat, fusionar = h.fusionar, tarjetaMat = h.tarjetaMat;
     var grupo = new T.Group(), cartas = [], ganchos = [];
     var lista = (productos || []).filter(function(p){ return p.t && COLGAR.indexOf(p.k) >= 0; });
-    lista.sort(function(a, b){ return (b.de || 0) - (a.de || 0); });
+    lista.sort(function(a, b){ return COLGAR.indexOf(a.k) - COLGAR.indexOf(b.k) || (b.de || 0) - (a.de || 0); });
     var nuevos = (productos || []).filter(function(p){ return p.t && p.de; });
     var fuente = [lista, lista, nuevos.length >= 6 ? nuevos : lista], usados = {};
     var blanco = tarjetaMat();
@@ -31,18 +39,19 @@
       var src = fuente[ip], ks = 0;
       var largo = pn.x1 - pn.x0;
       if(largo < 2) return;
-      var tablero = new T.Mesh(new T.PlaneGeometry(largo, 1.9), new T.MeshLambertMaterial({map: tableroTex(h, largo, 1.9)}));
-      if(ip === 2 && src === nuevos){ var tit = h.etiqueta('NOVEDADES Y MÁS VENDIDOS', {fondo: h.token('t9'), fuente: 26, alto: 48, escala: 0.0055}); tit.position.set(pn.x - 0.1, 2.85, pn.x1 - 3); tit.rotation.y = pn.rot; grupo.add(tit); }
+      var tablero = new T.Mesh(new T.PlaneGeometry(largo, 3.9), new T.MeshLambertMaterial({map: tableroTex(h, largo, 3.9)}));
+      if(ip === 2 && src === nuevos){ var tit = h.etiqueta('NOVEDADES Y MÁS VENDIDOS', {fondo: h.token('t9'), fuente: 26, alto: 48, escala: 0.0055}); tit.position.set(pn.x - 0.1, 3.85, pn.x1 - 3); tit.rotation.y = pn.rot; grupo.add(tit); }
       var centro = pn.x0 + largo / 2;
-      if(pn.eje === 'x') tablero.position.set(centro, 1.65, pn.z); else tablero.position.set(pn.x, 1.65, centro);
+      if(pn.eje === 'x') tablero.position.set(centro, 2.0, pn.z); else tablero.position.set(pn.x, 2.0, centro);
       tablero.rotation.y = pn.rot;
       grupo.add(tablero);
       var porFila = Math.floor(largo / 0.7);
-      [2.25, 1.6, 1.0].forEach(function(y){
-        for(var i = 0; i < porFila && k < 140; i++){
+      var ultima = '', desde = -9, kp = 0, lim = [60, 50, 50][ip];
+      for(var i = 0; i < porFila && k < 160; i++){
+        [3.4, 2.8, 2.2, 1.6, 1.0].forEach(function(y){
           while(ks < src.length && usados[src[ks].c]) ks++;
-          var p = src[ks++]; if(!p) break;
-          usados[p.c] = 1; k++;
+          var p = src[ks]; if(!p || k >= 160 || kp >= lim) return;
+          ks++; usados[p.c] = 1; k++; kp++;
           var a = ip === 2 ? pn.x1 - 0.35 - i * (largo - 0.7) / Math.max(1, porFila - 1) : pn.x0 + 0.35 + i * (largo - 0.7) / Math.max(1, porFila - 1);
           var c = new T.Mesh(geo, blanco);
           var sep = 0.05;
@@ -51,8 +60,9 @@
           c.rotation.y = pn.rot;
           c.userData = {p: p, colgado: true, cargada: false};
           grupo.add(c); cartas.push(c);
-        }
-      });
+          if(ip < 2 && p.k !== ultima && i - desde >= 3 && NOM_COLGAR[p.k]){ ultima = p.k; desde = i; var e = h.etiqueta(NOM_COLGAR[p.k], {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0055}); if(pn.eje === 'x') e.position.set(a + 0.4, 3.85, pn.z + 0.2); else e.position.set(pn.x + (pn.rot > 0 ? 0.2 : -0.2), 3.85, a + 0.4); grupo.add(e); }
+        });
+      }
     });
     if(ganchos.length) grupo.add(fusionar(ganchos, mat('g9')));
     return {grupo: grupo, cartas: cartas};
@@ -192,22 +202,24 @@
       var e = h.etiqueta(String(gd.n).toUpperCase(), {fondo: h.token('t9'), fuente: 34, alto: 60, escala: 0.0065});
       e.position.set(esp + 0.5, 3.9, gd.y + 0.5); g.add(e);
     });
-    var rep = [], caj = [], azar = 7, rnd = function(){ azar = (azar * 16807) % 2147483647; return azar / 2147483647; };
-    var tramo = function(x0, z0, x1, z1, fx, fz){
-      var lx = Math.abs(x1 - x0), lz = Math.abs(z1 - z0), l = Math.max(lx, lz);
-      rep.push([lx || 0.5, 0.05, lz || 0.5, (x0 + x1) / 2 + fx * 0.25, 2.72, (z0 + z1) / 2 + fz * 0.25]);
-      rep.push([lx || 0.5, 0.05, lz || 0.5, (x0 + x1) / 2 + fx * 0.25, 3.42, (z0 + z1) / 2 + fz * 0.25]);
-      for(var t = 0.5; t < l - 0.4; t += 0.75){
-        [2.75, 3.45].forEach(function(y){
-          var a = 0.45 + rnd() * 0.25, b = 0.3 + rnd() * 0.3, px = lx ? x0 + t : x0 + fx * 0.25, pz = lz ? z0 + t : z0 + fz * 0.25;
-          caj.push([lx ? a : 0.42, b, lz ? a : 0.42, px, y + b / 2, pz]);
-        });
-      }
-    };
-    tramo(1, 0.05, mp.W - 1, 0.05, 0, 1);
-    tramo(0.05, 1, 0.05, mp.muro - 4, 1, 0);
-    tramo(mp.W - 0.05, 1, mp.W - 0.05, mp.muro - 4, -1, 0);
-    g.add(h.fusionar(rep, h.mat('g7'))); g.add(h.fusionar(caj, h.mat('arte-madera')));
+    var porZona = {}, zonaVista = {};
+    mp.gondolas.forEach(function(gd){
+      var z = gd.zona || 'taller';
+      (porZona[z] = porZona[z] || []).push([gd.largo + 0.5, 0.01, 1.9, gd.x + gd.largo / 2, 0.009, gd.y + 0.5]);
+      var clave = z + (gd.x < mp.W / 2 ? 'i' : 'd');
+      if(zonaVista[clave]) return; zonaVista[clave] = 1;
+      var e = h.etiqueta('ZONA ' + ZONA_NOM[z], {fondo: h.token('g12'), fuente: 30, alto: 54, escala: 0.0062});
+      e.position.set(gd.x < mp.W / 2 ? gd.x - 1 : gd.x + gd.largo + 1, 3.5, gd.y + 0.5); g.add(e);
+    });
+    Object.keys(porZona).forEach(function(z){ g.add(h.fusionar(porZona[z], new T.MeshBasicMaterial({color: h.col(ZONA_COL[z]), transparent: true, opacity: 0.2, depthWrite: false}))); });
+    var cv = global.document.createElement('canvas'); cv.width = cv.height = 64;
+    var cx = cv.getContext('2d'); cx.fillStyle = h.token('t9'); cx.beginPath(); cx.moveTo(32, 6); cx.lineTo(58, 34); cx.lineTo(42, 34); cx.lineTo(42, 58); cx.lineTo(22, 58); cx.lineTo(22, 34); cx.lineTo(6, 34); cx.closePath(); cx.fill();
+    var fm = new T.MeshBasicMaterial({map: new T.CanvasTexture(cv), transparent: true, depthWrite: false}), fg = new T.PlaneGeometry(0.7, 0.7);
+    (mp.cajas || [mp.caja]).forEach(function(c){
+      var ax = esp + 0.5, az = fin + 0.5, bx = c.x + c.largo / 2, bz = c.y - 1, ux = bx - ax, uz = bz - az, l = Math.sqrt(ux * ux + uz * uz) || 1;
+      for(var t = 0.15; t < 0.95; t += 0.2){ var f = new T.Mesh(fg, fm); f.rotation.set(-Math.PI / 2, 0, Math.atan2(-ux / l, -uz / l)); f.position.set(ax + ux * t, 0.015, az + uz * t); g.add(f); }
+    });
+    var sc = h.etiqueta('‹  CAJAS  ›', {fondo: h.token('t9'), fuente: 34, alto: 62, escala: 0.0055}); sc.position.set(esp + 0.5, 3.7, fin + 1.5); g.add(sc);
     return g;
   }
 
@@ -238,14 +250,14 @@
   }
   var OFRECE = '¿Te ayudo a encontrar algo?';
 
-  function caja3d(c, h){
+  function caja3d(c, h, n){
     var T = h.T, caja = h.caja, mat = h.mat, etiqueta = h.etiqueta, token = h.token;
     var grupo = new T.Group();
     var cuerpo = caja(c.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
     var tapa = caja(c.largo + 0.1, 0.05, 0.9, mat('arte-madera')); tapa.position.set(c.largo / 2, 0.97, 0.5); grupo.add(tapa);
-    var cartel = etiqueta('CAJA', {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(c.largo / 2, 1.9, 0.5); grupo.add(cartel);
+    var cartel = etiqueta('CAJA ' + ((n || 0) + 1), {fondo: token('t9'), fuente: 32, alto: 58, escala: 0.007}); cartel.position.set(c.largo / 2, 2.5, 0.5); grupo.add(cartel);
     grupo.position.set(c.x, 0, c.y);
-    cuerpo.userData = {caja: true}; tapa.userData = {caja: true};
+    cuerpo.userData = {caja: true, n: n || 0}; tapa.userData = {caja: true, n: n || 0};
     grupo.userData = {mats: []};
     return grupo;
   }
@@ -318,13 +330,18 @@
     var lista = (productos || []).filter(function(p){ return p.de && p.t; }).slice(0, 12);
     if(lista.length < 2) lista = (productos || []).filter(function(p){ return p.t; }).slice(0, 8);
     if(!lista.length) return g;
-    var sitios = [{x: mp.W / 2, y: 2.9, z: 0.08, r: 0}, {x: mp.W - 0.08, y: 2.9, z: mp.muro - 12, r: -Math.PI / 2}, {x: 0.08, y: 2.9, z: mp.muro - 12, r: Math.PI / 2}];
+    var esp = 2 + mp.LARGO + 1.5, fin = mp.muro - 8;
+    var sitios = [{x: esp, z: 2 + (fin - 2) * 0.3, r: 0, dos: true}, {x: esp, z: 2 + (fin - 2) * 0.7, r: 0, dos: true}].concat((mp.cajas || [mp.caja]).map(function(c){ return {x: c.x + c.largo / 2, z: c.y + 0.5, r: Math.PI, y: 3.35}; }));
+    var marco = [], varas = [];
     var pantallas = sitios.map(function(s, i){
-      g.add(h.fusionar([[s.r ? 0.08 : 2.2, 1.35, s.r ? 2.2 : 0.08, s.x + (s.r > 0 ? 0.02 : s.r < 0 ? -0.02 : 0), s.y, s.z + (s.r ? 0 : 0.02)]], h.mat('g11')));
-      var m = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({color: h.col('blanco')}));
-      m.position.set(s.x + (s.r > 0 ? 0.07 : s.r < 0 ? -0.07 : 0), s.y, s.z + (s.r ? 0 : 0.07)); m.rotation.y = s.r;
-      g.add(m); return {m: m, k: i};
+      var y = s.y || 2.65;
+      marco.push([1.4, 1.25, 0.1, s.x, y, s.z]); varas.push([0.04, 4.2 - y - 0.6, 0.04, s.x - 0.4, (4.2 + y + 0.6) / 2, s.z], [0.04, 4.2 - y - 0.6, 0.04, s.x + 0.4, (4.2 + y + 0.6) / 2, s.z]);
+      var mt = new T.MeshBasicMaterial({color: h.col('blanco')}), m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), mt);
+      m.position.set(s.x, y, s.z + (s.r ? -0.06 : 0.06)); m.rotation.y = s.r; g.add(m);
+      if(s.dos){ var m2 = new T.Mesh(m.geometry, mt); m2.position.set(s.x, y, s.z - 0.06); m2.rotation.y = Math.PI; g.add(m2); }
+      return {m: m, k: i};
     });
+    g.add(h.fusionar(marco, h.mat('g11'))); g.add(h.fusionar(varas, h.mat('g9')));
     var cache = {}, l = new T.TextureLoader(); l.setCrossOrigin('anonymous');
     var poner = function(pn){
       var p = lista[pn.k % lista.length], u = (global.Tienda.foto && global.Tienda.foto(p.m || p.t, 512)) || p.t;
@@ -347,8 +364,16 @@
       setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = Math.PI; pinta(); }, 170);
     }});
   }
+  function cajaCerca(_r){
+    var cs = _r.mapa.cajas || [_r.mapa.caja], mejor = 0, dm = 1e9;
+    cs.forEach(function(c, i){ var d = Math.abs(_r.yo.x - (c.x + c.largo / 2)) + Math.abs(_r.yo.y - c.y); if(d < dm){ dm = d; mejor = i; } });
+    return mejor;
+  }
   function vigilaCaja(_r, mirarHacia, cobrar){
-    var c = _r.mapa.caja, dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y - 0.5), d = Math.sqrt(dx * dx + dy * dy);
+    var n = global.Tienda.carrito().length, b = global.document.getElementById('t3IrCaja');
+    if(b && b.hidden !== (!n || !!_r.enCaja || !!_r.viendo)) b.hidden = !n || !!_r.enCaja || !!_r.viendo;
+    var ic = cajaCerca(_r); if(_r.luces && _r.luces[ic]) _r.luzCaja = _r.luces[ic];
+    var c = (_r.mapa.cajas || [_r.mapa.caja])[ic], dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y - 0.5), d = Math.sqrt(dx * dx + dy * dy);
     if(d > 2.6) _r.enCaja = false;
     else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); }
   }
@@ -445,5 +470,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

@@ -176,3 +176,5 @@
 .t3-pild-c{display:flex;align-items:center;gap:8px}
 .t3-lat{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--g5);background:color-mix(in srgb,var(--blanco) 92%,transparent);color:var(--texto);font:inherit;font-size:24px;font-weight:700;line-height:1;cursor:pointer;box-shadow:var(--sombra)}
 .t3-joy{opacity:.55;transition:opacity var(--t-rapido)}.t3-joy.t3-joy-on{opacity:1}
+.t3-ircaja{position:absolute;right:16px;top:76px;z-index:3;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--accion);color:var(--sobre-accion);font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--sombra)}
+.t3-ircaja:focus-visible{outline:3px solid var(--foco);outline-offset:2px}

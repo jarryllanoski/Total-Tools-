@@ -1,7 +1,7 @@
 (function(global){
   'use strict';
 
-  var LARGO = 8, ESTANTES = 3, POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 4, PASO = 4, CRUCE = 4, AL_FINAL = ['accesorios', 'seguridad'];
+  var LARGO = 10, ESTANTES = 4, ORDEN_EST = [2, 1, 3, 0], ZONAS = ['taller', 'electricidad', 'soldadura', 'jardin'], POR_CARA = LARGO * ESTANTES, POR_GONDOLA = POR_CARA * 2, MAX_GONDOLAS_CAT = 3, PASO = 4, CRUCE = 4, AL_FINAL = ['accesorios', 'seguridad'];
 
   var PERSONAJES = [
     {id: 'maestro', n: 'Maestro de obra', piel: 'piel2', ropa: 'chaleco', gorro: 'casco'},
@@ -15,6 +15,11 @@
   function lookDe(id){ return PERSONAJES.filter(function(p){ return p.id === id; })[0] || PERSONAJES[0]; }
 
   function limpiarApodo(t){ return String(t || '').replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16); }
+
+  function zona(c){
+    var t = String((c.id || '') + ' ' + (c.n || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /jardin|riego|poda|fumig|huerto/.test(t) ? 'jardin' : /sold/.test(t) ? 'soldadura' : /electric|inalambr|ilumin|cable|bateri/.test(t) ? 'electricidad' : 'taller';
+  }
 
   function ordenar(lista){
     return lista.slice().sort(function(a, b){ return (b.de || 0) - (a.de || 0) || (b.t ? 1 : 0) - (a.t ? 1 : 0); });
@@ -30,9 +35,10 @@
       if(!l || !l.length) return;
       var o = ordenar(l);
       var partes = Math.min(MAX_GONDOLAS_CAT, Math.ceil(o.length / POR_GONDOLA));
-      for(var i = 0; i < partes; i++) piezas.push({cat: c.id, n: c.n, parte: i + 1, partes: partes, total: o.length, prods: o.slice(i * POR_GONDOLA, (i + 1) * POR_GONDOLA)});
+      for(var i = 0; i < partes; i++) piezas.push({cat: c.id, n: c.n, zona: zona(c), parte: i + 1, partes: partes, total: o.length, prods: o.slice(i * POR_GONDOLA, (i + 1) * POR_GONDOLA)});
     });
-    piezas = piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) < 0; }).concat(piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) >= 0; }).sort(function(a, b){ return AL_FINAL.indexOf(b.cat) - AL_FINAL.indexOf(a.cat); }));
+    var rango = []; piezas.forEach(function(p){ if(AL_FINAL.indexOf(p.cat) < 0 && rango.indexOf(p.zona) < 0) rango.push(p.zona); });
+    piezas = piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) < 0; }).map(function(p, i){ return [p, i]; }).sort(function(a, b){ return rango.indexOf(a[0].zona) - rango.indexOf(b[0].zona) || a[1] - b[1]; }).map(function(x){ return x[0]; }).concat(piezas.filter(function(p){ return AL_FINAL.indexOf(p.cat) >= 0; }).sort(function(a, b){ return AL_FINAL.indexOf(b.cat) - AL_FINAL.indexOf(a.cat); }));
     var filas = Math.max(1, Math.ceil(piezas.length / 2));
     var W = 2 * LARGO + 7;
     var fondo = 2, frente = 8, calle = 5;
@@ -53,16 +59,16 @@
         for(var s = 0; s < POR_CARA; s++){
           var p = pz.prods[li * POR_CARA + s];
           if(!p) break;
-          slots.push({p: p, k: s % LARGO, estante: Math.floor(s / LARGO)});
+          slots.push({p: p, k: s % LARGO, estante: ORDEN_EST[Math.floor(s / LARGO)]});
         }
         return {lado: lado, slots: slots};
       });
-      return {cat: pz.cat, n: pz.n, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
+      return {cat: pz.cat, n: pz.n, zona: pz.zona, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
     });
     var fy = interiorH - 4;
     var mostrador = {x: Math.floor(W / 2) - 2, y: muro - 7, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
-    var caja = {x: W - 6, y: fy, largo: 3};
+    var caja = {x: W - 6, y: fy, largo: 3}, caja2 = {x: 3, y: fy, largo: 3};
     var cruces = [];
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
     var espina = 2 + LARGO + 1;
@@ -71,10 +77,10 @@
     var fila = {izq: caja.x - 1, der: caja.x + caja.largo, y0: fy - 3, y1: fy - 1, prods: baratos};
     var informes = {x: 2, y: muro - 2};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
-    for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
+    for(var b = 0; b < caja.largo; b++){ celdas[fy][caja.x + b] = 3; celdas[fy][caja2.x + b] = 3; }
     celdas[kiosko.y][kiosko.x] = 4;
     if(baratos.length) for(var fr = fila.y0; fr <= fila.y1; fr++){ celdas[fr][fila.izq] = 2; if(fila.der < W - 1) celdas[fr][fila.der] = 2; }
-    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
+    return {W: W, H: H, muro: muro, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja, caja2], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
       inicio: {x: Math.floor(W / 2), y: H - 2}, dentro: {x: Math.floor(W / 2), y: muro - 4}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 
@@ -136,5 +142,5 @@
     return null;
   }
 
-  global.Plano = {PERSONAJES: PERSONAJES, lookDe: lookDe, limpiarApodo: limpiarApodo, armarPlano: armarPlano, libre: libre, camino: camino, dondeEsta: dondeEsta, gondolaCerca: gondolaCerca, POR_GONDOLA: POR_GONDOLA, MAX_GONDOLAS_CAT: MAX_GONDOLAS_CAT, LARGO: LARGO};
+  global.Plano = {PERSONAJES: PERSONAJES, lookDe: lookDe, limpiarApodo: limpiarApodo, armarPlano: armarPlano, libre: libre, camino: camino, dondeEsta: dondeEsta, gondolaCerca: gondolaCerca, zona: zona, ZONAS: ZONAS, ORDEN_EST: ORDEN_EST, POR_GONDOLA: POR_GONDOLA, MAX_GONDOLAS_CAT: MAX_GONDOLAS_CAT, LARGO: LARGO};
 })(window);
