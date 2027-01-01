@@ -184,5 +184,22 @@
     else { var x0 = e.querySelector('[data-caja-x]'); try{ x0.focus({preventScroll: true}); }catch(z){} }
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, cobrar: cobrar};
+  function sobreBlanco(h, url, lado, ok, mal){
+    var T = h.T, token = h.token;
+    if(!url){ mal(); return; }
+    var img = new global.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      var cv = global.document.createElement('canvas'); cv.width = cv.height = lado;
+      var cx = cv.getContext('2d');
+      cx.fillStyle = token('blanco'); cx.fillRect(0, 0, lado, lado);
+      var e = Math.min(lado / img.width, lado / img.height) * 0.94, w = img.width * e, h = img.height * e;
+      cx.drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h);
+      ok(new T.CanvasTexture(cv));
+    };
+    img.onerror = mal;
+    img.src = url;
+  }
+
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, cobrar: cobrar, sobreBlanco: sobreBlanco};
 })(window);

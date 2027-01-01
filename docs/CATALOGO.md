@@ -134,6 +134,12 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Rendimiento del 3D (medido en celular simulado, CPU 4 veces más lenta)
+- Fotos de estantes: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; máximo 16 nítidas a la vez. Se suben de a una por cuadro; en Chrome/Android se decodifican fuera del hilo principal.
+- Las fotos de estantes lejanos se liberan: la memoria no crece al recorrer toda la tienda.
+- La calidad automática se ajusta apenas se entra (mientras cargan las fotos). Sin calidad guardada: 41 a 48 cuadros por segundo (antes 28 a 33).
+- Sin WebGL2 (equipos viejos) el 3D funciona con WebGL1.
+
 ## Panel a prueba de errores
 - Cada pestaña tiene un solo botón principal («✨ Completar catálogo»); lo demás va en «Más opciones».
 - Borrar fotos o fichas traídas de Safari vive en «Zona de riesgo»: el botón dice cuántas se borran, hay que escribir BORRAR y esperar 10 segundos con «Cancelar» a mano. Si se cierra la hoja durante la cuenta, no borra.

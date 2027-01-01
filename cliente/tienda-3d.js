@@ -9,7 +9,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
-  var PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12;
+  var PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -371,25 +371,6 @@
     return grupo;
   }
 
-  function mostrador3d(m){
-    var grupo = new T.Group();
-    var cuerpo = caja(m.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(m.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
-    var tapa = caja(m.largo + 0.1, 0.06, 0.9, mat('arte-madera')); tapa.position.set(m.largo / 2, 0.98, 0.5); grupo.add(tapa);
-    var cartel = etiqueta('DESTACADOS', {fondo: token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(m.largo / 2, 1.9, 0.5); grupo.add(cartel);
-    grupo.position.set(m.x, 0, m.y);
-    var cartas = [];
-    var geo = new T.PlaneGeometry(0.42, 0.42);
-    m.prods.forEach(function(p, i){
-      var c = new T.Mesh(geo, tarjetaMat());
-      c.position.set(0.3 + (i % 4) * (m.largo - 0.4) / 3.5, 1.24, i < 4 ? 0.7 : 0.35);
-      c.rotation.x = -0.25;
-      c.userData = {p: p, mostrador: true, cargada: false};
-      grupo.add(c); cartas.push(c);
-    });
-    grupo.userData = {cartas: cartas, mats: []};
-    return grupo;
-  }
-
   function caja3d(c){
     var grupo = new T.Group();
     var cuerpo = caja(c.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
@@ -471,19 +452,18 @@
     var tapa = carta.material.transparent;
     carta.material = new T.MeshBasicMaterial({map: tx, transparent: tapa, opacity: tapa ? 0.25 : 1});
   }
-  var _cola = [], _bajando = 0, _red = (global.navigator && global.navigator.connection) || {}, MAX_BAJANDO = (_red.saveData || /2g|3g/.test(_red.effectiveType || '')) ? 3 : 6;
+  var _listos = [], _cola = [], _bajando = 0, _red = (global.navigator && global.navigator.connection) || {}, MAX_BAJANDO = (_red.saveData || /2g|3g/.test(_red.effectiveType || '')) ? 3 : 6;
   function siguienteTextura(){
     while(_bajando < MAX_BAJANDO && _cola.length){
       var carta = _cola.shift();
       if(!_r) { _cola = []; return; }
       _bajando++;
       (function(c){
-        var l = new T.TextureLoader();
-        l.setCrossOrigin('anonymous');
         var Td = global.Tienda, p0 = c.userData.p, alta = !!c.userData.pideAlta;
-        var url = (Td && Td.foto && Td.foto(p0.m || p0.t, alta ? 1024 : 256)) || '';
-        var listo = function(tx){ tx.anisotropy = 4; if(c.material.map && c.material.map.dispose) c.material.map.dispose(); ponerMapa(c, tx); c.userData.alta = alta; _bajando--; _quieto = 0; siguienteTextura(); };
-        var respaldo = function(){ sobreBlanco(escU(p0.t), alta ? 1024 : 256, listo, fallo); };
+        var url = (Td && Td.foto && Td.foto(p0.m || p0.t, alta ? ladoAlto() : 256)) || '';
+        var listo = function(tx){ tx.anisotropy = alta ? 4 : (_r && _r.calidad > 0 ? 1 : 2); _listos.push({c: c, tx: tx, alta: alta}); _bajando--; _quieto = 0; siguienteTextura(); };
+        var l = { load: function(u, ok, x, mal){ bajar(u, ok, mal); } };
+        var respaldo = function(){ sobreBlanco(escU(p0.t), alta ? ladoAlto() : 256, listo, fallo); };
         var fallo = function(){
           ponerMapa(c, texto(c.userData.p.c, {fondo: token('blanco'), color: token('g9'), fuente: 26, alto: 128, pad: 20}).tex); _bajando--; siguienteTextura();
         };
@@ -491,20 +471,28 @@
       })(carta);
     }
   }
+  function ladoAlto(){ return global.innerWidth < 900 ? 512 : 1024; }
+  function bajar(url, ok, mal){
+    if(T.ImageBitmapLoader && global.createImageBitmap && /Chrome\//.test((global.navigator || {}).userAgent || '')){
+      var lb = new T.ImageBitmapLoader(); lb.setCrossOrigin('anonymous'); lb.setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none'});
+      lb.load(url, function(bmp){ var tx = new T.Texture(bmp); tx.flipY = false; tx.needsUpdate = true; ok(tx); }, undefined, mal);
+      return;
+    }
+    var li = new T.TextureLoader(); li.setCrossOrigin('anonymous'); li.load(url, ok, undefined, mal);
+  }
+  function aplicarListo(){
+    var x = _listos.shift(); if(!x || !_r) return;
+    var c = x.c, viejo = c.material.map;
+    if(!c.userData.cargada){ if(x.tx.dispose) x.tx.dispose(); return; }
+    ponerMapa(c, x.tx); c.userData.alta = x.alta;
+    try{ _r.render.initTexture(x.tx); }catch(e){}
+    if(viejo && viejo !== x.tx && viejo.dispose) viejo.dispose();
+    _quieto = 0;
+  }
   function sobreBlanco(url, lado, ok, mal){
     if(!url){ mal(); return; }
-    var img = new global.Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function(){
-      var cv = global.document.createElement('canvas'); cv.width = cv.height = lado;
-      var cx = cv.getContext('2d');
-      cx.fillStyle = token('blanco'); cx.fillRect(0, 0, lado, lado);
-      var e = Math.min(lado / img.width, lado / img.height) * 0.94, w = img.width * e, h = img.height * e;
-      cx.drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h);
-      ok(new T.CanvasTexture(cv));
-    };
-    img.onerror = mal;
-    img.src = url;
+    if(!global.Mundo3d || !global.Mundo3d.sobreBlanco){ var li = new T.TextureLoader(); li.setCrossOrigin('anonymous'); li.load(url, ok, undefined, mal); return; }
+    global.Mundo3d.sobreBlanco({T: T, token: token}, url, lado, ok, mal);
   }
 
   function nitidez(){
@@ -515,8 +503,19 @@
     todas.forEach(function(c){ c.getWorldPosition(v); var d = Math.abs(v.x - yo.x) + Math.abs(v.z - yo.y); if(d < CERCA_ALTA && c.userData.cargada) altas.push({c: c, d: d}); });
     altas.sort(function(a, b){ return a.d - b.d; });
     altas.slice(0, MAX_ALTA).forEach(function(x){ var u = x.c.userData; if(!u.alta && !u.pideAlta && escU(u.p.t)){ u.pideAlta = true; _cola.unshift(x.c); } });
-    _r.estantes.forEach(function(gr){ gr.userData.cartas.forEach(function(c){ var u = c.userData; if(u.alta || u.pideAlta){ c.getWorldPosition(v); if(Math.abs(v.x - yo.x) + Math.abs(v.z - yo.y) > CERCA_ALTA * 2){ u.pideAlta = false; if(u.alta){ u.alta = false; _cola.push(c); } } } }); });
+    var nitidas = [];
+    _r.estantes.forEach(function(gr){ gr.userData.cartas.forEach(function(c){ if(c.userData.alta){ c.getWorldPosition(v); nitidas.push({c: c, d: Math.abs(v.x - yo.x) + Math.abs(v.z - yo.y)}); } }); });
+    nitidas.sort(function(a, b){ return a.d - b.d; }).slice(MAX_NITIDAS).forEach(function(x){ var u = x.c.userData; u.alta = false; u.pideAlta = false; _cola.push(x.c); });
     siguienteTextura();
+  }
+
+  function descargar(c){
+    var u = c.userData;
+    if(!u.cargada || !c.material.map) return;
+    var m = c.material.map;
+    c.material = _r.matVacio || (_r.matVacio = tarjetaMat());
+    if(m.dispose) m.dispose();
+    u.cargada = false; u.alta = false; u.pideAlta = false;
   }
 
   function cargarTextura(carta){
@@ -536,6 +535,12 @@
       if(Math.sqrt(dx * dx + dz * dz) < (_r.cercaTex || CERCA_TEX)) gr.userData.cartas.forEach(cargarTextura);
     });
     if(_r.mostrador) _r.mostrador.userData.cartas.forEach(cargarTextura);
+    var lejos = (_r.cercaTex || CERCA_TEX) * 1.6;
+    _r.estantes.forEach(function(gr){
+      var g = gr.userData.g;
+      var dx = Math.max(g.x - yo.x, 0, yo.x - (g.x + g.largo)), dz = Math.abs(g.y + 0.5 - yo.y);
+      if(Math.sqrt(dx * dx + dz * dz) > lejos) gr.userData.cartas.forEach(descargar);
+    });
     nitidez();
     var lim = (_r.cercaTex || CERCA_TEX) * 0.8;
     (_r.colgados || []).forEach(function(c){ var q = c.position; if(Math.abs(q.x - yo.x) + Math.abs(q.z - yo.y) < lim) cargarTextura(c); });
@@ -708,10 +713,11 @@
     _r.cuadro = global.requestAnimationFrame(cuadro);
     var t = ts / 1000, dt = Math.min(0.05, _ult ? t - _ult : 0.016);
     if(global.document.hidden) return;
-    var ocupado = _r.acomp || _r.viendo || _r.andando || _r.ruta.length || _r.joy.x || _r.joy.y || Object.keys(_r.teclas).some(function(k){ return _r.teclas[k]; }) || (_r.estado.otros || []).length || _r.animando > 0;
+    var ocupado = _r.acomp || _bajando > 0 || _listos.length > 0 || _r.viendo || _r.andando || _r.ruta.length || _r.joy.x || _r.joy.y || Object.keys(_r.teclas).some(function(k){ return _r.teclas[k]; }) || (_r.estado.otros || []).length || _r.animando > 0;
     _quieto = ocupado ? 0 : _quieto + dt;
     if(_quieto > 2 && t - _ult < 0.1) return;
     _ult = t;
+    if(_listos.length) aplicarListo();
     medirCalidad(dt, ocupado);
     if(!_r.viendo) mover(dt); else { _r.andando = false; }
     animarVista(dt);
@@ -946,7 +952,7 @@
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
     var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P};
-    var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : mostrador3d(mapa.mostrador); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
+    var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var cj = caja3d(mapa.caja); escena.add(cj);
     var luzCaja = global.Mundo3d && global.Mundo3d.cajero ? global.Mundo3d.cajero(cj, mapa.caja, ayudas) : null; cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
