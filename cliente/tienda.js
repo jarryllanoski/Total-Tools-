@@ -457,10 +457,43 @@
     }).join('');
     d.innerHTML = '<div class="td-carrito-c"><div class="td-carrito-cab"><b>Tu pedido</b><button type="button" class="td-ico" data-cerrar-carrito aria-label="Cerrar" title="Cerrar">' + SVG_X.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button></div>' +
       '<div class="td-carrito-l">' + (lineas || '<div class="td-vacio">Todavía no agregaste productos.</div>') + '</div>' +
-      (_v.carrito.length ? '<div class="td-carrito-pie"><div class="td-total"><span>Total referencial</span><span class="td-mono">' + esc(soles(tot.total)) + '</span></div>' + (tot.sinPrecio ? '<div class="td-nota">' + tot.sinPrecio + ' producto(s) con precio por consultar.</div>' : '') +
+      (_v.carrito.length ? '<div class="td-carrito-pie"><div class="td-total"><span>Total referencial</span><span class="td-mono">' + esc(tot.total ? soles(tot.total) : 'A consultar') + '</span></div>' + (tot.sinPrecio ? '<div class="td-nota">' + tot.sinPrecio + ' producto(s) con precio por consultar.</div>' : '') +
         (function(){ var pg = pagosLimpios(_c.pg); return pagosHtml(pg) + (pagaAntes(pg) ? '<button type="button" class="td-pildora" data-pague>Ya pagué: enviar comprobante</button><button type="button" class="td-pildora td-sec" data-pedir>Concretar por WhatsApp</button>' : '<button type="button" class="td-pildora" data-pedir>Pedir por WhatsApp</button>'); })() + '<div class="td-nota">Te confirmamos stock y el costo de envío. Luego te enviamos tu link para registrar el pedido.</div></div>' : '') + '</div>';
   }
-  function abrirCarrito(){ var d = $('tdCarrito'); if(!d) return; pintarCarrito(); d.hidden = false; var x = d.querySelector('[data-cerrar-carrito]'); if(x) x.focus(); }
+  function abrirCarrito(op){
+    var d = $('tdCarrito'); if(!d) return;
+    pintarCarrito(); d.hidden = false;
+    var x = d.querySelector('[data-cerrar-carrito]'); if(x) x.focus();
+    if(op && op.cobrar && _v.carrito.length) cobrarEnCarrito(d, op);
+  }
+  function cobrarEnCarrito(d, op){
+    var lineas = Array.prototype.slice.call(d.querySelectorAll('.td-linea')), pie = d.querySelector('.td-carrito-pie'), tot = d.querySelector('.td-total .td-mono');
+    var t = totalCarrito(_v.carrito, _c.p), paso = _reducido() ? 0 : Math.min(260, Math.round(1600 / Math.max(1, lineas.length))), suma = 0, i = 0;
+    var cab = d.querySelector('.td-carrito-cab b'); if(cab) cab.textContent = 'Caja · pasando tus productos';
+    if(pie) pie.classList.add('td-espera');
+    lineas.forEach(function(l){ l.classList.add('td-porpasar'); });
+    if(tot && t.total && paso) tot.textContent = soles(0);
+    var sig = function(){
+      if(d.hidden) return;
+      if(i >= lineas.length){
+        if(tot) tot.textContent = t.total ? soles(t.total) : 'A consultar';
+        if(cab) cab.textContent = 'Tu pedido';
+        if(pie){ pie.classList.remove('td-espera'); pie.classList.add('td-listo'); }
+        var pg = d.querySelector('.td-pagos'); if(pg) try{ pg.scrollIntoView({block: 'nearest', behavior: _reducido() ? 'auto' : 'smooth'}); }catch(e){}
+        return;
+      }
+      var l = lineas[i], x = _v.carrito[i] || {}, p = porCodigo(_c.p, x.c) || {};
+      l.classList.remove('td-porpasar'); l.classList.add('td-pasado');
+      suma += (p.p || 0) * (x.n || 0);
+      if(tot) tot.textContent = t.total ? soles(suma) : 'A consultar';
+      try{ l.scrollIntoView({block: 'nearest'}); }catch(e){}
+      try{ if(global.navigator.vibrate && !_reducido()) global.navigator.vibrate(15); }catch(e){}
+      if(op.alPaso) try{ op.alPaso(i); }catch(e){}
+      i++;
+      setTimeout(sig, paso);
+    };
+    setTimeout(sig, paso ? 350 : 0);
+  }
   function cerrarCarrito(){ var d = $('tdCarrito'); if(d){ d.hidden = true; d.innerHTML = ''; } }
 
   function _compartir(){

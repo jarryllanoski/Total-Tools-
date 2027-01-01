@@ -299,13 +299,20 @@
   }
 
   function cobrar(){
-    var Td = global.Tienda, d = Td.datos();
-    if(!global.Mundo3d || !global.Mundo3d.cobrar || !d){ if(Td.abrirCarrito) Td.abrirCarrito(); return; }
-    var car = Td.carrito(), tot = Td.totalCarrito(car, d.p);
-    global.Mundo3d.cobrar({$: $, esc: esc, reducido: _reducido(), alFin: function(){ if(Td.abrirCarrito) Td.abrirCarrito(); },
-      total: 'S/ ' + Number(tot.total || 0).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (tot.sinPrecio ? ' + ' + tot.sinPrecio + ' por consultar' : ''),
-      items: car.map(function(x){ var p = Td.porCodigo(d.p, x.c) || {n: x.c}; return {c: x.c, n: p.n, k: x.n}; }),
-      luz: function(){ var l = _r && _r.luzCaja; if(!l) return; l.visible = true; _quieto = 0; setTimeout(function(){ l.visible = false; _quieto = 0; }, 160); }});
+    var Td = global.Tienda; if(!Td.abrirCarrito) return;
+    if(!Td.carrito().length){ Td.toast('Tu carrito está vacío: agrega productos desde los estantes'); return; }
+    _r.enCaja = true;
+    Td.abrirCarrito({cobrar: true, alPaso: function(){
+      var l = _r && _r.luzCaja; if(!l) return;
+      l.visible = true; var pj = l.userData.pj; if(pj) pj.rotation.y = -0.5;
+      _quieto = 0;
+      setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = 0; _quieto = 0; }, 170);
+    }});
+  }
+  function vigilaCaja(){
+    var c = _r.mapa.caja, dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y + 1.5), d = Math.sqrt(dx * dx + dy * dy);
+    if(d > 2.6) _r.enCaja = false;
+    else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y - 1}); cobrar(); }
   }
 
   function informes3d(i){
@@ -542,6 +549,7 @@
       if(Math.sqrt(dx * dx + dz * dz) > lejos) gr.userData.cartas.forEach(descargar);
     });
     nitidez();
+    vigilaCaja();
     var lim = (_r.cercaTex || CERCA_TEX) * 0.8;
     (_r.colgados || []).forEach(function(c){ var q = c.position; if(Math.abs(q.x - yo.x) + Math.abs(q.z - yo.y) < lim) cargarTextura(c); });
   }
