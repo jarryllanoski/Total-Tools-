@@ -96,20 +96,25 @@
   function kiosko(r){
     var R = global.Recorrido, T = global.THREE, k = r.mapa.kiosko;
     var g = new T.Group();
-    var base = R.caja(0.9, 1.0, 0.6, R.mat('t8')); base.position.set(0.5, 0.5, 0.5); g.add(base);
-    var tapa = R.caja(1.0, 0.06, 0.7, R.mat('arte-madera')); tapa.position.set(0.5, 1.03, 0.5); g.add(tapa);
+    var base = R.caja(0.9, 1.0, 0.6, R.mat('t8')); base.position.set(0, 0.5, 0); g.add(base);
+    var tapa = R.caja(1.0, 0.06, 0.7, R.mat('arte-madera')); tapa.position.set(0, 1.03, 0); g.add(tapa);
     var cv = global.document.createElement('canvas'); cv.width = cv.height = 256;
     var cx = cv.getContext('2d');
     var n = _j.cfg.premios.length, cols = ['t9', 'g12', 't8', 'g10', 't10', 'g11', 't7', 'g9'];
     for(var i = 0; i < n; i++){ cx.beginPath(); cx.moveTo(128, 128); cx.arc(128, 128, 124, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2); cx.closePath(); cx.fillStyle = R.col(cols[i % cols.length]).getStyle(); cx.fill(); }
     cx.beginPath(); cx.arc(128, 128, 22, 0, Math.PI * 2); cx.fillStyle = R.col('blanco').getStyle(); cx.fill();
-    var disco = new T.Mesh(new T.CircleGeometry(0.55, 40), new T.MeshBasicMaterial({map: new T.CanvasTexture(cv)}));
-    disco.position.set(0.5, 1.65, 0.82); g.add(disco);
-    var aro = new T.Mesh(new T.TorusGeometry(0.56, 0.04, 8, 40), R.mat('arte-casco')); aro.position.copy(disco.position); g.add(aro);
-    var cartel = R.etiqueta('RULETA DEL DÍA', {fondo: R.col('t9').getStyle(), fuente: 28, alto: 52, escala: 0.0055}); cartel.position.set(0.5, 2.45, 0.6); g.add(cartel);
-    g.position.set(k.x, 0, k.y);
+    var disco = new T.Mesh(new T.CircleGeometry(0.62, 40), new T.MeshBasicMaterial({map: new T.CanvasTexture(cv)}));
+    disco.position.set(0, 1.75, 0.32); g.add(disco);
+    var aro = new T.Mesh(new T.TorusGeometry(0.64, 0.045, 8, 40), R.mat('arte-casco')); aro.position.copy(disco.position); g.add(aro);
+    var atras = new T.Mesh(new T.CircleGeometry(0.66, 32), R.mat('g11')); atras.position.set(0, 1.75, 0.3); atras.rotation.y = Math.PI; g.add(atras);
+    var foco = new T.SphereGeometry(0.045, 8, 6), luces = [];
+    for(var q = 0; q < 12; q++){ var f = new T.Mesh(foco, new T.MeshBasicMaterial({color: R.col(q % 2 ? 'blanco' : 'arte-casco')})); f.position.set(Math.cos(q / 12 * Math.PI * 2) * 0.72, 1.75 + Math.sin(q / 12 * Math.PI * 2) * 0.72, 0.34); g.add(f); luces.push(f); }
+    var cartel = R.etiqueta('RULETA DEL DÍA', {fondo: R.col('t9').getStyle(), fuente: 30, alto: 56, escala: 0.0065}); cartel.position.set(0, 2.75, 0); g.add(cartel);
+    g.position.set(k.x + 0.5, 0, k.y + 0.5);
+    g.userData = {disco: disco, luces: luces};
     [base, disco].forEach(function(m){ m.userData = {accion: abrirRuleta}; r.tocables.push(m); });
     r.escena.add(g);
+    r.kioskoG = g;
     _j.disco = disco;
   }
 

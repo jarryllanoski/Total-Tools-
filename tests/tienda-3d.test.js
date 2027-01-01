@@ -240,5 +240,24 @@ module.exports = async ({bloque, ok}) => {
     ok(/\.t3-vx\{position:sticky;top:0;justify-self:end;z-index:2;/.test(css), 'la X del producto queda fija arriba aunque bajes una ficha larga');
     ok(/function alinear\(caja\)/.test(E.leerReal('cliente/tienda-ficha.js')) && /var d = Math\.round\(gb\.bottom - ab - \(q \? cb - q\.getBoundingClientRect\(\)\.bottom : 0\)\);/.test(E.leerReal('cliente/tienda-ficha.js')) && /if\(r\.V\.alinear\) r\.V\.alinear\(\$\('tdProducto'\)\);/.test(td), 'ficha en PC: «Preguntar a un asesor» termina alineado con «Compartir ficha»');
   }
+
+  bloque('Caja que impresiona y vende');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), td = E.leerReal('cliente/tienda.js'), ju = E.leerReal('cliente/tienda-juegos.js'), css = E.leerReal('cliente/tienda-extra.css');
+    const w = {}; vm.runInNewContext(mu, {window: w, Math});
+    const prods = [{c: 'AMO1', n: 'Amoladora 4 1/2 20V', k: 'electricas', t: 'x'}, {c: 'DIS1', n: 'Disco de corte 115 mm', k: 'accesorios', t: 'x'}, {c: 'BAT1', n: 'Bateria 20V 2Ah', k: 'accesorios', t: 'x'}, {c: 'BAT2', n: 'Bateria 16V 2Ah', k: 'accesorios', t: 'x'},
+      {c: 'CAR1', n: 'Cargador de batería 220V 12/24V', k: 'otros', t: 'x'}, {c: 'SOP1', n: 'Sopladora 20V con 2 baterías', k: 'electricas', t: 'x'}, {c: 'BRO1', n: 'Broca HSS 4 mm', k: 'accesorios', t: 'x'}, {c: 'DIS2', n: 'Disco agotado', k: 'accesorios', t: 'x', s: 0}, {c: 'DIS3', n: 'Disco sin foto', k: 'accesorios'}];
+    const sug = w.Mundo3d.complementos([{c: 'AMO1', n: 1}], prods, 4).map((p) => p.c);
+    ok(sug[0] === 'BAT1' && sug.includes('DIS1') && !sug.includes('SOP1') && !sug.includes('CAR1') && !sug.includes('DIS2') && !sug.includes('DIS3') && !sug.includes('AMO1'), '«¿Te falta algo?» sugiere complementos de lo que llevas (batería del mismo voltaje, discos para la amoladora), nunca otra herramienta, agotados ni sin foto');
+    ok(!w.Mundo3d.complementos([{c: 'AMC', n: 1}], prods.concat([{c: 'AMC', n: 'Amoladora 220V 900W', k: 'electricas', t: 'x'}]), 4).map((p) => p.c).includes('BAT1') || w.Mundo3d.complementos([{c: 'AMC', n: 1}], prods.concat([{c: 'AMC', n: 'Amoladora 220V 900W', k: 'electricas', t: 'x'}]), 4)[0].c !== 'BAT1', 'una herramienta de 220V no confunde el voltaje con baterías de 20V');
+    ok(w.Mundo3d.complementos([{c: 'AMO1', n: 1}], [{c: 'AMO1', n: 'Amoladora 20V', k: 'electricas', t: 'x', p: 100}, {c: 'DX', n: 'Disco caro', k: 'accesorios', t: 'x', p: 90}, {c: 'DY', n: 'Disco barato', k: 'accesorios', t: 'x', p: 10}], 4).map((p) => p.c).join() === 'DY', 'con precios, solo complementos que cuestan poco frente a tu compra');
+    ok(/if\(op\.alTerminar\) try\{ op\.alTerminar\(d\); \}catch\(e\)\{\}/.test(td) && /alTerminar: function\(d\)\{ terminarCaja\(_r, d, pinta\); \}/.test(mu), 'al terminar de pasar los productos aparece «¿Te falta algo?» antes de pagar');
+    ok(/data-cjadd="' \+ escH\(p\.c\) \+ '">Agregar<\/button>/.test(mu) && /b\.disabled = true; b\.textContent = '✓ Agregado';/.test(mu) && /l\.insertAdjacentHTML\('beforeend', '<div class="td-linea td-pasado">'/.test(mu) && /Td\.totalCarrito\(Td\.carrito\(\), Td\.datos\(\)\.p\)/.test(mu), 'agregar de un toque: entra al ticket con su ✓, el total se actualiza y no sales de la caja');
+    ok(/cab\.textContent = '¡Listo! Tu pedido'/.test(mu) && /prefers-reduced-motion: reduce/.test(mu) && /@keyframes cj-conf\{/.test(css) && /\.cj-conf\{display:none\}/.test(css), 'cierre con «¡Listo!» y un efecto breve (sin movimiento si el equipo lo pide)');
+    ok(/if\(u\.p && u\.mostrador\)\{ verProducto\(u\.p\.c, o\); return; \}/.test(t3) && /var carta = dada \|\| buscarCarta\(codigo\);/.test(t3), 'tocar un producto de la caja o de destacados lo abre ahí mismo (no te lleva caminando a su estante)');
+    ok(/if\(d < 5\.5 && !cv\.saludado\)\{ cv\.saludado = true; cv\.saludo = 1\.8; decir\(_r, '¡Hola! ¿Encontraste todo\?', 3\); \}/.test(mu) && /decir\(_r, '¡Gracias por tu compra!', 3\)/.test(mu) && /u\.bd\.rotation\.set\(-2\.8, 0, 0\.35 \* Math\.sin\(cv\.t \* 12\)\)/.test(mu) && /luz\.userData\.bolsa = bolsa; luz\.userData\.ticket = ticket;/.test(mu), 'cajero con vida: saluda con la mano, pasa productos con el brazo, llena la bolsa, imprime el ticket y agradece');
+    ok(/!!\(global\.Mundo3d && global\.Mundo3d\.vida && global\.Mundo3d\.vida\(_r, t, dt\)\)/.test(t3), 'el cajero y la ruleta se animan solo cuando estás cerca (ahorra batería)');
+    ok(/var meta = Math\.atan2\(cam\.x - kx, cam\.z - kz\)/.test(mu) && /r\.kioskoG = g;/.test(ju) && /for\(var q = 0; q < 12; q\+\+\)/.test(ju) && /kg\.userData\.disco\.rotation\.z \+= dt \* 0\.4;/.test(mu), 'la ruleta gira para mirarte desde donde estés, con luces y un giro lento');
+  }
 };
 

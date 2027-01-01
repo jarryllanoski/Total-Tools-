@@ -482,6 +482,7 @@
         if(tot) tot.textContent = t.total ? soles(t.total) : 'A consultar';
         if(cab) cab.textContent = 'Tu pedido';
         if(pie){ pie.classList.remove('td-espera'); pie.classList.add('td-listo'); }
+        if(op.alTerminar) try{ op.alTerminar(d); }catch(e){}
         var pg = d.querySelector('.td-pagos'); if(pg) try{ pg.scrollIntoView({block: 'nearest', behavior: _reducido() ? 'auto' : 'smooth'}); }catch(e){}
         return;
       }

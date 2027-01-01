@@ -232,7 +232,7 @@
       meta = _r.delfiCasa || {x: dm.position.x, z: dm.position.z};
       var anda = seguir(dm, meta.x, meta.z, dt, 3.2);
       if(global.Mundo3d && global.Mundo3d.delfiVida) global.Mundo3d.delfiVida(_r, dm, t, dt);
-      _r.acomp = anda || !!_r.delfiMsg || !!_r.delfiOla;
+      _r.acomp = anda || !!_r.delfiMsg || !!_r.delfiOla || !!(global.Mundo3d && global.Mundo3d.vida && global.Mundo3d.vida(_r, t, dt));
       dm.userData.fase += dt * (anda ? 8 : 2);
       dm.position.y = Math.abs(Math.sin(dm.userData.fase)) * (anda ? 0.08 : 0.03);
       if(!dm.userData.fiel && dm.userData.brazo && !_r.delfiOla && !_r.delfiSenala) dm.userData.brazo.rotation.z = -0.4 - (anda ? 0.2 : Math.max(0, Math.sin(t * 2)) * 0.6);
@@ -684,6 +684,7 @@
     for(var i = 0; i < hits.length; i++){
       var o = hits[i].object, u = o.userData || {};
       if(typeof u.accion === 'function'){ u.accion(); return; }
+      if(u.p && u.mostrador){ verProducto(u.p.c, o); return; }
       if(u.p){ irAProducto(u.p.c); return; }
       if(o === _r.delfi || (o.parent && o.parent === _r.delfi)){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
       if(u.caja){ irCaja(u.n); return; }
@@ -965,12 +966,12 @@
 
 
 
-  function verProducto(codigo){
+  function verProducto(codigo, dada){
     var d = global.Tienda.datos();
     var p = d && d.p.filter(function(x){ return x.c === codigo; })[0];
     if(!p || !_r){ global.Tienda.abrirProducto(codigo, true); return; }
     cerrarVista(true);
-    var carta = buscarCarta(codigo);
+    var carta = dada || buscarCarta(codigo);
     var geo = new T.PlaneGeometry(1, 1);
     var m = new T.Mesh(geo, new T.MeshBasicMaterial({color: col('blanco')}));
     var desde = new T.Vector3(_r.yo.x, 1.2, _r.yo.y);
