@@ -109,6 +109,10 @@ module.exports = async ({bloque, ok}) => {
     await d.click('[data-planta]');
     ok(await d.evaluate(() => Recorrido.interno().planta === true && document.querySelector('[data-planta]').getAttribute('aria-pressed') === 'true'), 'vista de planta se activa y lo anuncia');
     await d.click('[data-planta]');
+    const paso = async () => { await d.keyboard.down('ArrowUp'); await d.waitForTimeout(700); await d.keyboard.up('ArrowUp'); await d.waitForTimeout(900); return d.evaluate(() => ({x: Recorrido.interno().yo.x, y: Recorrido.interno().yo.y})); };
+    const m0 = await d.evaluate(() => { const r = Recorrido.interno(), g = r.mapa.gondolas[0]; r.ruta = []; r.yo.x = g.x + 1.5; r.yo.y = g.y + 1.5; r.cam.base = r.cam.yaw = -Math.PI / 2; return {x: r.yo.x, y: r.yo.y}; });
+    const m1 = await paso(), m2 = await paso();
+    ok(m1.x - m0.x > 0.5 && m2.x - m1.x > 0.5 && Math.abs(m2.y - m0.y) < 0.2, 'con teclado de verdad: parar junto a un estante y volver a avanzar sigue derecho por el pasillo (no choca con el estante)');
     await d.evaluate(() => Recorrido.irAProducto('DEMO003'));
     await d.waitForSelector('.t3-vista', {timeout: 8000});
     ok(await d.evaluate(() => Recorrido.interno().viendo.p.c === 'DEMO003' && document.getElementById('tdProducto').hidden), 'caminar hasta un producto lo muestra dentro de la tienda 3D (sin salir a la página formal)');

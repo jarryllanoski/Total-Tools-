@@ -9,7 +9,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
-  var VISTA_EST = 3.0, ALTO_EST = 2.6, ALTO_SOBRE = 3.5, PASO_ATRAS = 0.9, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
+  var MEDIO_GIRO = 0.55, ALTO_SOBRE = 3.5, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -499,29 +499,6 @@
     global.Tienda.abrirProducto(codigo, true);
   }
 
-  function lateral(n){
-    var c = _r.cerca; if(!c) return;
-    var sg = c.lado === 's' ? 1 : -1, g = c.g, pos = (_r.lat === undefined ? _r.yo.x : _r.lat) + n * sg, meta = Math.max(g.x + 0.5, Math.min(g.x + g.largo - 0.5, pos));
-    _r.lat = meta; _quieto = 0;
-    var fin = pos !== meta && n > 0; if(fin !== !!_r.finEst){ _r.finEst = fin; pildora(g); }
-  }
-  function centro(){
-    var c = _r.cerca; if(!c) return null;
-    var sg = c.lado === 's' ? 1 : -1, k = Math.round(_r.yo.x + sg * 0.65 - c.g.x - 0.5), cara = c.g.caras[sg > 0 ? 0 : 1], mejor = null;
-    cara.slots.forEach(function(sl){ var d = Math.abs(sl.k - k) * 3 + Math.abs(sl.estante - 2); if(!mejor || d < mejor.d) mejor = {d: d, sl: sl}; });
-    return mejor && {g: c.g, sl: mejor.sl, sg: sg};
-  }
-  function abrirCentro(){ var ce = centro(); if(ce) verProducto(ce.sl.p.c); }
-
-  function acomodar(dt){
-    if(_r.lat !== undefined){ var dx = _r.lat - _r.yo.x; if(Math.abs(dx) < 0.02 || !libreEn(_r.yo.x + dx * Math.min(1, dt * 6), _r.yo.y)){ if(Math.abs(dx) < 0.02) _r.yo.x = _r.lat; _r.lat = undefined; } else _r.yo.x += _reducido() ? dx : dx * Math.min(1, dt * 6); }
-    var yo = _r.yo, c = _r.cerca, sg = c.lado === 's' ? 1 : -1, meta = (sg > 0 ? c.g.y + 1 : c.g.y) + sg * PASO_ATRAS, dy = meta - yo.y;
-    if(Math.abs(dy) > 1.5) return;
-    if(Math.abs(dy) > 0.02 && libreEn(yo.x, yo.y + dy * Math.min(1, dt * 3))) yo.y += _reducido() ? dy : dy * Math.min(1, dt * 3);
-    var rot = (sg > 0 ? Math.PI : 0) + sg * 0.3, d = Math.atan2(Math.sin(rot - yo.rot), Math.cos(rot - yo.rot));
-    yo.rot += _reducido() ? d : d * Math.min(1, dt * 5);
-  }
-
   function mover(dt){
     var yo = _r.yo, vel = (_r.rapido || (_r.guia && _r.ruta.length > 6)) ? VEL_RAPIDO * (_r.guia ? 1.4 : 1) : VEL, andando = false;
     var jx = _r.joy.x, jy = _r.joy.y;
@@ -533,7 +510,7 @@
       _r.ruta = []; _r.alLlegar = null;
       var len = Math.min(1, Math.sqrt(ix * ix + iy * iy)) || 1;
       var n = Math.sqrt(ix * ix + iy * iy) || 1;
-      var cos = Math.cos(_r.cam.yaw), sin = Math.sin(_r.cam.yaw);
+      var cos = Math.cos(_r.cam.base), sin = Math.sin(_r.cam.base);
       var dx = (ix / n * cos + iy / n * sin) * len, dy = (-ix / n * sin + iy / n * cos) * len;
       var sp = vel * (k.Shift ? 1.8 : 1) * dt;
       moverLibre(dx * sp, dy * sp);
@@ -547,9 +524,6 @@
       andando = true;
     }
     _r.andando = andando;
-    if(andando) _r.libre = false;
-    if(!andando && _r.cerca && !_r.planta && !_r.viendo && !_r.libre){ acomodar(dt); global.Mundo3d.marcar(_r, centro()); }
-    if(andando || _r.cerca || _r.planta || _r.viendo || _r.libre) _r.imanT = 0; else global.Mundo3d.iman(_r, dt);
     if(andando && global.Recorrido.alMoverme) global.Recorrido.alMoverme(yo);
     _r.estado.yo.x = yo.x - 0.5; _r.estado.yo.y = yo.y - 0.5; _r.estado.yo.dir = Math.sin(yo.rot) >= 0 ? 1 : -1;
     _r.estado.ruta = andando ? [1] : [];
@@ -569,19 +543,15 @@
 
   function camara(dt){
     var c = _r.cam, yo = _r.yo, m = _r.mapa;
-    var est = _r.cerca && !_r.planta && !_r.andando && !_r.libre;
+    var est = _r.cerca && !_r.planta && !_r.andando;
     var obj = _r.planta ? {x: m.W / 2, y: m.muro / 2 + 1, d: Math.max(m.W, m.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
+    if(est){ obj.d = Math.min(obj.d, 4.2); obj.pitch = 0.5; var N = _r.cerca.lado === 's' ? 0 : Math.PI, mt = c.base + Math.atan2(Math.sin(N - c.base), Math.cos(N - c.base)) * MEDIO_GIRO; c.yaw += Math.atan2(Math.sin(mt - c.yaw), Math.cos(mt - c.yaw)) * Math.min(1, dt * 2.5); }
+    else if(!_r.planta) c.yaw += Math.atan2(Math.sin(c.base - c.yaw), Math.cos(c.base - c.yaw)) * Math.min(1, dt * 3);
     var f = _reducido() ? 1 : Math.min(1, dt * 4);
     c.tx += (obj.x - c.tx) * f; c.ty += (obj.y - c.ty) * f;
     c.dd += (obj.d - c.dd) * f; c.pp += (obj.pitch - c.pp) * f;
     var px, py, pz, lx = c.tx, ly = _r.planta ? 0 : 0.95, lz = c.ty;
-    if(est){
-      var g = _r.cerca.g, sg = _r.cerca.lado === 's' ? 1 : -1, cara = sg > 0 ? g.y + 1 : g.y;
-      c.yaw += Math.atan2(Math.sin((sg > 0 ? 0 : Math.PI) - c.yaw), Math.cos((sg > 0 ? 0 : Math.PI) - c.yaw)) * Math.min(1, dt * 2.5);
-      var vert = _r.camara.aspect < 1, hom = vert ? 0.25 : 0.45;
-      px = Math.max(0.4, Math.min(m.W - 0.4, yo.x + sg * hom)); pz = cara + sg * VISTA_EST; py = ALTO_EST;
-      lx = yo.x + sg * (hom + (vert ? 0.2 : 0.65)); ly = 1.3; lz = cara;
-    } else {
+    {
       var h = Math.sin(c.pp) * c.dd, r = Math.cos(c.pp) * c.dd;
       px = c.tx + Math.sin(c.yaw) * r; pz = c.ty + Math.cos(c.yaw) * r; py = h + 0.9;
       if(!_r.planta && yo.y < m.muro){
@@ -605,7 +575,6 @@
     var fov = est && _r.camara.aspect < 1 ? 62 : 50;
     if(Math.abs(_r.camara.fov - fov) > 0.2){ _r.camara.fov += (fov - _r.camara.fov) * fc; _r.camara.updateProjectionMatrix(); }
     _r.enEstante = est;
-    if(_r.marco && (!est || _r.viendo)) _r.marco.visible = false;
   }
 
   function transparencias(){
@@ -628,7 +597,7 @@
     var c = P().gondolaCerca(_r.mapa, _r.yo.x - 0.5, _r.yo.y - 0.5);
     var clave = c ? c.g.i + c.lado : '';
     if(clave !== _r.cercaClave){
-      _r.cercaClave = clave; _r.cerca = c; _r.finEst = false;
+      _r.cercaClave = clave; _r.cerca = c;
       pildora(c ? c.g : null);
       if(!c && _r.tira && !_r.tira.fija){ _r.tira = null; pintarTira(); }
       if(global.Recorrido.alEstante) global.Recorrido.alEstante(c);
@@ -736,32 +705,27 @@
   }
 
   function controles(){
-    var cv = _r.lienzo, punteros = {}, arr = null, pinch = 0, joyId = null, joy = $('t3Joy'), bola = joy && joy.querySelector('i'), centro = null;
-    var empiezaJoy = function(e){ var rr = cv.getBoundingClientRect(), r = joy.offsetWidth / 2; centro = {x: e.clientX, y: e.clientY, r: r}; joy.style.left = (e.clientX - rr.left - r) + 'px'; joy.style.top = (e.clientY - rr.top - r) + 'px'; joy.style.bottom = 'auto'; joy.classList.add('t3-joy-on'); mueveJoy(e); };
+    var cv = _r.lienzo, punteros = {}, arr = null, pinch = 0, joy = $('t3Joy'), bola = joy && joy.querySelector('i'), centro = null;
     var mueveJoy = function(e){ if(!centro) return; var dx = e.clientX - centro.x, dy = e.clientY - centro.y, d = Math.hypot(dx, dy), m = Math.min(1, d / centro.r); var nx = d ? dx / d * m : 0, ny = d ? dy / d * m : 0; _r.joy.x = nx; _r.joy.y = ny; bola.style.transform = 'translate(' + (nx * centro.r * 0.6) + 'px,' + (ny * centro.r * 0.6) + 'px)'; _quieto = 0; };
-    var suelta = function(){ centro = null; _r.joy.x = 0; _r.joy.y = 0; if(bola) bola.style.transform = ''; if(joy){ joy.style.left = ''; joy.style.top = ''; joy.style.bottom = ''; joy.classList.remove('t3-joy-on'); } };
+    var suelta = function(){ centro = null; _r.joy.x = 0; _r.joy.y = 0; if(bola) bola.style.transform = ''; };
     cv.addEventListener('pointerdown', function(e){
       punteros[e.pointerId] = {x: e.clientX, y: e.clientY};
       try{ cv.setPointerCapture(e.pointerId); }catch(er){}
       var ids = Object.keys(punteros);
       if(ids.length === 2){ var a = punteros[ids[0]], b = punteros[ids[1]]; pinch = Math.hypot(a.x - b.x, a.y - b.y); arr = null; return; }
-      if(joy && e.pointerType === 'touch' && e.clientX - cv.getBoundingClientRect().left < cv.clientWidth * 0.45 && ids.length === 1){ joyId = e.pointerId; empiezaJoy(e); arr = null; return; }
       arr = {x: e.clientX, y: e.clientY, yaw: _r.cam.yaw, pitch: _r.cam.pitch, mov: false, t: Date.now()};
     });
     cv.addEventListener('pointermove', function(e){
       if(!punteros[e.pointerId]) return;
       punteros[e.pointerId] = {x: e.clientX, y: e.clientY};
-      if(e.pointerId === joyId){ mueveJoy(e); return; }
       var ids = Object.keys(punteros);
       if(ids.length === 2 && pinch){ var a = punteros[ids[0]], b = punteros[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y); zoom((pinch - d) * 0.02); pinch = d; return; }
       if(!arr) return;
       var dx = e.clientX - arr.x, dy = e.clientY - arr.y;
       if(Math.abs(dx) + Math.abs(dy) > 8) arr.mov = true;
-      if(arr.mov && _r.enEstante && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)){ lateral(dx < 0 ? 1 : -1); arr.x = e.clientX; arr.y = e.clientY; return; }
-      if(arr.mov && !_r.enEstante){ _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, arr.pitch + dy * 0.004)); _quieto = 0; }
+      if(arr.mov){ _r.cam.base = _r.cam.yaw = arr.yaw - dx * 0.006; _r.cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, arr.pitch + dy * 0.004)); _quieto = 0; }
     });
     var fin = function(e){
-      if(e.pointerId === joyId){ delete punteros[e.pointerId]; joyId = null; suelta(); return; }
       var a = arr; delete punteros[e.pointerId];
       if(Object.keys(punteros).length < 2) pinch = 0;
       arr = null;
@@ -769,18 +733,13 @@
       _quieto = 0;
     };
     cv.addEventListener('pointerup', fin);
-    cv.addEventListener('pointercancel', function(e){ delete punteros[e.pointerId]; arr = null; pinch = 0; if(e.pointerId === joyId){ joyId = null; suelta(); } });
+    cv.addEventListener('pointercancel', function(e){ delete punteros[e.pointerId]; arr = null; pinch = 0; });
     cv.addEventListener('wheel', function(e){ e.preventDefault(); zoom(e.deltaY > 0 ? 0.8 : -0.8); }, {passive: false});
     _r.onKey = function(e){
       if(!_r) return;
       if(e.target && /input|textarea|select/i.test(e.target.tagName)) return;
       var prod = $('tdProducto'); if(prod && !prod.hidden) return;
       if(e.key === 'Escape' && e.type === 'keydown' && _r.viendo){ _r.viendo.ini = _r.viendo.mesh.position.clone(); cerrarVista(); return; }
-      if(_r.enEstante && !_r.viendo && e.type === 'keydown' && !Object.keys(_r.teclas).some(function(t){ return _r.teclas[t]; })){
-        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); lateral(e.key === 'ArrowRight' ? 1 : -1); return; }
-        if(e.key === 'Enter'){ e.preventDefault(); abrirCentro(); return; }
-        if(e.key === 'Escape'){ _r.libre = true; return; }
-      }
       var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift'].indexOf(k) < 0) return;
       e.preventDefault();
@@ -820,14 +779,13 @@
       '<button type="button" class="rc-b" data-carrito aria-label="Carrito" title="Carrito">' + ICO.carro + '<span class="t3-n" id="t3CarN" hidden>0</span></button></div>' +
       '<div id="rcPas" class="rc-pas-c" hidden></div>' +
       (_tactil() ? '<div class="t3-joy" id="t3Joy" role="application" aria-label="Mover"><i></i></div>' : '<div class="t3-ayuda">Flechas o WASD para caminar · Shift corre · arrastra para girar</div>') +
-      '<button type="button" class="t3-ircaja" id="t3IrCaja" data-ircaja hidden>Ir a la caja</button><div id="t3Pild" class="t3-pild-c" aria-live="polite"></div><div id="t3Estante"></div><div id="t3Capa"></div><div id="rcExtra"></div>';
+      '<div id="t3Pild" class="t3-pild-c" aria-live="polite"></div><div id="t3Estante"></div><div id="t3Capa"></div><div id="rcExtra"></div>';
   }
 
   function clickHud(e){
     var b = e.target.closest('button'); if(!b || !_r) return;
     if(b.hasAttribute('data-salir')) return salir();
     if(b.hasAttribute('data-carrito')){ if(global.Tienda.abrirCarrito) global.Tienda.abrirCarrito(); return; }
-    if(b.hasAttribute('data-ircaja')){ irCaja(); return; }
     if(b.hasAttribute('data-asesor')){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
     if(b.hasAttribute('data-planta')){ _r.planta = !_r.planta; b.setAttribute('aria-pressed', String(_r.planta)); vistaPlanta(); _quieto = 0; return; }
     if(b.hasAttribute('data-rapido')){ _r.rapido = !_r.rapido; b.setAttribute('aria-pressed', String(_r.rapido)); b.setAttribute('aria-label', 'Velocidad: ' + (_r.rapido ? 'rápido' : 'lento')); b.querySelector('b').textContent = _r.rapido ? 'Rápido' : 'Lento'; return; }
@@ -869,8 +827,8 @@
   function pildora(g){
     var e = $('t3Pild'); if(!e) return;
     if(!g || (_r.tira && _r.tira.cat === g.cat)){ e.innerHTML = ''; return; }
-    var n = productosDe(g.cat, '').length, sig = _r.finEst && _r.mapa.gondolas[g.i + 1];
-    e.innerHTML = '<button type="button" class="t3-lat" data-lat="-1" aria-label="Productos a la izquierda" title="Anterior (←)">‹</button><button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button>' + (sig ? '<button type="button" class="t3-pild t3-sig" data-sig="' + (g.i + 1) + '">Siguiente: ' + esc(sig.n) + (sig.partes > 1 ? ' ' + sig.parte + '/' + sig.partes : '') + ' ›</button>' : '<button type="button" class="t3-lat" data-lat="1" aria-label="Productos a la derecha" title="Siguiente (→)">›</button>');
+    var n = productosDe(g.cat, '').length;
+    e.innerHTML = '<button type="button" class="t3-pild" data-abrir-tira="' + esc(g.cat) + '">Ver ' + (n === 1 ? 'el producto' : 'los ' + n) + ' de ' + esc(g.n) + '</button>';
   }
 
   function abrirTira(g){
@@ -882,8 +840,6 @@
 
   function clickTira(e){
     var b = e.target.closest('button'); if(!b || !_r) return;
-    if(b.hasAttribute('data-lat')){ lateral(Number(b.getAttribute('data-lat'))); return; }
-    if(b.hasAttribute('data-sig')){ var ng = _r.mapa.gondolas[Number(b.getAttribute('data-sig'))]; if(ng) irA(ng.x + 1, ng.y + 1, function(){ mirarHacia({lado: 's', g: ng}); }); return; }
     if(b.hasAttribute('data-abrir-tira')){ var g0 = _r.mapa.gondolas.filter(function(x){ return x.cat === b.getAttribute('data-abrir-tira'); })[0]; if(g0){ _r.tira = null; abrirTira(g0); pildora(null); } return; }
     if(b.hasAttribute('data-tcerrar')){ _r.tira = null; _r.tiraCerrada = _r.cercaClave; pintarTira(); return; }
     if(b.hasAttribute('data-tfil')){ _r.tira.filtro = b.getAttribute('data-tfil'); _r.tira.pag = 1; _r.tira.scroll = 0; pintarTira(); return; }
@@ -930,7 +886,7 @@
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
       colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: Math.PI}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
-      cam: {yaw: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
+      cam: {yaw: 0, base: 0, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr};
     _r.estado.r3 = _r;
     _r.calidad = Math.min(2, Number(_ls('td_3dq')) || 0);
@@ -1116,7 +1072,7 @@
   }
 
   global.Recorrido = {fusionar: function(p, m){ return fusionar(p, m); }, calidad: function(){ return _r ? _r.calidad : 0; },
-    verProducto: verProducto, cerrarVista: function(){ cerrarVista(true); },
+    irCaja: function(){ if(_r) irCaja(); }, verProducto: verProducto, cerrarVista: function(){ cerrarVista(true); },
     agregar: agregarBasico, abrirTira: function(cat){ var g = _r && _r.mapa.gondolas.filter(function(x){ return x.cat === cat; })[0]; if(g){ _r.tira = null; abrirTira(g); if(_r.tira) _r.tira.fija = true; } },
     es3d: true, soportaWebGL: soportaWebGL, preparar: preparar, entrada: entrada, montar: montar, salir: salir, irA: irA, irAProducto: irAProducto, irAGondola: irAGondola,
     estado: function(){ return _r ? _r.estado : null; }, interno: function(){ return _r; }, pedirCuadro: function(){ _quieto = 0; },

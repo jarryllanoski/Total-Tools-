@@ -77,7 +77,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
     ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
-    ok(/var VISTA_EST = 3\.0, ALTO_EST = 2\.6, ALTO_SOBRE = 3\.5, PASO_ATRAS = 0\.9, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
+    ok(/var MEDIO_GIRO = 0\.55, ALTO_SOBRE = 3\.5, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, base: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 && !_r\.enEstante \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? Math\.min\(8, _r\.render\.capabilities\.getMaxAnisotropy\(\)\) : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
     ok(/if\(_listos\.length\) aplicarListo\(\);/.test(t3) && /try\{ _r\.render\.initTexture\(x\.tx\); \}catch\(e\)\{\}/.test(t3) && /if\(viejo && viejo !== x\.tx && viejo\.dispose\) viejo\.dispose\(\);/.test(t3), 'las fotos se suben a la tarjeta gráfica de a una por cuadro (sin tirones) y la anterior se libera');
@@ -159,11 +159,6 @@ module.exports = async ({bloque, ok}) => {
   bloque('Productos siempre a la vista');
   {
     const t3 = E.leerReal('cliente/tienda-3d.js');
-    ok(/var est = _r\.cerca && !_r\.planta && !_r\.andando && !_r\.libre;/.test(t3) && /pz = cara \+ sg \* VISTA_EST; py = ALTO_EST;/.test(t3), 'frente a un estante la cámara sube sobre la góndola de atrás y mira el estante desde una distancia cómoda');
-    ok(/var vert = _r\.camara\.aspect < 1, hom = vert \? 0\.25 : 0\.45;/.test(t3) && /px = Math\.max\(0\.4, Math\.min\(m\.W - 0\.4, yo\.x \+ sg \* hom\)\)/.test(t3) && /lx = yo\.x \+ sg \* \(hom \+ \(vert \? 0\.2 : 0\.65\)\)/.test(t3), 'cámara sobre el hombro: el personaje queda a un costado y el estante ocupa el resto (más corrida en PC, menos en celular)');
-    ok(!/pjOp|x\.material\.opacity = _r\.pjOpV/.test(t3), 'el personaje y el carrito ya no se vuelven transparentes');
-    ok(/dy = meta - yo\.y;\n    if\(Math\.abs\(dy\) > 1\.5\) return;/.test(t3), 'si saltas lejos (guía, entrada) el acomodo no te arrastra hacia el estante anterior');
-    ok(/function acomodar\(dt\)/.test(t3) && /meta = \(sg > 0 \? c\.g\.y \+ 1 : c\.g\.y\) \+ sg \* PASO_ATRAS/.test(t3) && /PASO_ATRAS = 0\.9/.test(t3) && /var rot = \(sg > 0 \? Math\.PI : 0\) \+ sg \* 0\.3/.test(t3), 'al detenerte frente al estante das un paso atrás y giras un poco hacia él, como quien mira productos');
     ok(/var cx = es \? yo\.x - sgc \* 0\.55 : yo\.x \+ ladoX \* 0\.6 \+ atrasX \* 0\.25/.test(t3), 'el carrito se estaciona a tu lado, del lado de afuera de la imagen');
     ok(/var fov = est && _r\.camara\.aspect < 1 \? 62 : 50;/.test(t3), 'en celular vertical la cámara abre un poco el ángulo para que entre el estante');
     ok(/function ladoAlto\(\)\{ return global\.innerWidth < 900 && !_r\.enEstante \? 512 : 1024; \}/.test(t3) && /Math\.min\(8, _r\.render\.capabilities\.getMaxAnisotropy\(\)\)/.test(t3), 'frente al estante las fotos cercanas cargan en alta (1024) también en celular, con la máxima nitidez');
@@ -178,16 +173,6 @@ module.exports = async ({bloque, ok}) => {
     ok(/var der = pan \? pan\.getBoundingClientRect\(\)\.left - lien\.left - 24 : lien\.width \* 0\.7, izq = 24/.test(mu) && /new T\.Vector3\(nx, ny, 0\.5\)\.unproject\(cam\)/.test(mu) && /Math\.min\(visH \* 0\.62, anchoMundo \* 0\.82\) \/ 1\.08/.test(mu), 'se ubica en el espacio libre entre el borde y el panel y se ajusta para verse completa');
     ok(/if\(der - izq < 160\) return null;/.test(mu), 'si no hay espacio libre suficiente, no flota');
     ok(/@media \(min-width:900px\)\{\.t3-vfoto\{display:none\}\}/.test(css), 'en PC la foto no se repite dentro del panel');
-  }
-
-  bloque('Controles cómodos en celular y PC');
-  {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), css = E.leerReal('cliente/tienda-extra.css');
-    ok(/e\.pointerType === 'touch' && e\.clientX - cv\.getBoundingClientRect\(\)\.left < cv\.clientWidth \* 0\.45 && ids\.length === 1\)\{ joyId = e\.pointerId; empiezaJoy\(e\);/.test(t3) && /joy\.classList\.add\('t3-joy-on'\)/.test(t3) && /\.t3-joy\.t3-joy-on\{opacity:1\}/.test(css), 'celular: el joystick aparece donde apoyas el pulgar (mitad izquierda) y vuelve a su lugar al soltar');
-    ok(/if\(arr\.mov && _r\.enEstante && Math\.abs\(dx\) > 45 && Math\.abs\(dx\) > Math\.abs\(dy\)\)\{ lateral\(dx < 0 \? 1 : -1\);/.test(t3), 'frente a un estante, deslizar a los lados recorre los productos');
-    ok(/if\(e\.key === 'ArrowLeft' \|\| e\.key === 'ArrowRight'\)\{ e\.preventDefault\(\); lateral\(/.test(t3) && /if\(e\.key === 'Enter'\)\{ e\.preventDefault\(\); abrirCentro\(\); return; \}/.test(t3) && /if\(e\.key === 'Escape'\)\{ _r\.libre = true; return; \}/.test(t3) && /!_r\.andando && !_r\.libre;/.test(t3) && /if\(andando\) _r\.libre = false;/.test(t3), 'PC: ← → recorren el estante, Enter abre el del centro y Esc sale');
-    ok(/data-lat="-1" aria-label="Productos a la izquierda"/.test(t3) && /data-lat="1" aria-label="Productos a la derecha"/.test(t3) && /\.t3-lat\{[^}]*width:44px;height:44px/.test(css), 'botones ‹ › junto a la pastilla, accesibles y de buen tamaño');
-    ok(/Math\.max\(g\.x \+ 0\.5, Math\.min\(g\.x \+ g\.largo - 0\.5,/.test(t3), 'recorrer el estante no te saca de la góndola');
   }
 
   bloque('Tienda más pequeña y llena');
@@ -206,21 +191,9 @@ module.exports = async ({bloque, ok}) => {
     ok(/var ALTOS = \[0\.32, 0\.82, 1\.32, 1\.82\];/.test(t3) && /\[L, 2\.3, 0\.06, L \/ 2, 1\.2, 0\.5\]/.test(t3) && /cartel\.position\.set\(L \/ 2, 2\.8, 0\.5\)/.test(t3), 'la góndola 3D tiene 4 repisas y su cartel queda encima');
     ok(/var sitios = \[\{x: esp, z: 2 \+ \(fin - 2\) \* 0\.3, r: 0, dos: true\}/.test(mu) && /return \{x: c\.x \+ c\.largo \/ 2, z: c\.y \+ 0\.5, r: Math\.PI, y: 3\.35\}/.test(mu) && /varas\.push\(/.test(mu), 'pantallas colgadas del techo sobre el pasillo central (de dos caras) y sobre cada caja, a la vista');
     ok(/for\(var t = 0\.15; t < 0\.95; t \+= 0\.2\)/.test(mu) && /f\.rotation\.set\(-Math\.PI \/ 2, 0, Math\.atan2\(-ux \/ l, -uz \/ l\)\)/.test(mu) && /'‹  CAJAS  ›'/.test(mu), 'flechas en el piso hacia las cajas y un cartel CAJAS visible desde el pasillo central');
-    ok(/id="t3IrCaja" data-ircaja hidden>Ir a la caja</.test(t3) && /if\(b\.hasAttribute\('data-ircaja'\)\)\{ irCaja\(\); return; \}/.test(t3) && /b\.hidden = !n \|\| !!_r\.enCaja \|\| !!_r\.viendo;/.test(mu) && /\.t3-ircaja\{[^}]*min-height:44px/.test(css), 'botón «Ir a la caja» cuando el carrito tiene productos; te lleva a la caja más cercana');
     ok(/function cajaCerca\(_r\)/.test(mu) && /if\(_r\.luces && _r\.luces\[ic\]\) _r\.luzCaja = _r\.luces\[ic\];/.test(mu), 'cobra la caja a la que te acercas (su cajero y su escáner)');
     ok(/porZona\[z\]/.test(mu) && /opacity: 0\.2, depthWrite: false/.test(mu) && /'ZONA ' \+ ZONA_NOM\[z\]/.test(mu), 'cada zona con piso de color suave y su cartel');
     ok(/if\(ip < 2 && p\.k !== ultima && i - desde >= 3 && NOM_COLGAR\[p\.k\]\)/.test(mu) && /lim = \[60, 50, 50\]\[ip\]/.test(mu) && /tx\.repeat\.set\(ancho \/ 1\.6, alto \/ 1\.6\)/.test(mu), 'carteles por categoría; los productos se reparten entre las tres paredes y el panel lleva herramientas dibujadas para verse lleno');
-  }
-
-  bloque('Intención: imán, resaltado y siguiente pasillo');
-  {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js');
-    ok(/if\(andando \|\| _r\.cerca \|\| _r\.planta \|\| _r\.viendo \|\| _r\.libre\) _r\.imanT = 0; else global\.Mundo3d\.iman\(_r, dt\);/.test(t3) && /var yo = _r\.yo, cz = Math\.cos\(yo\.rot\), d = cz < -0\.8 \? -1 : cz > 0\.8 \? 1 : 0;/.test(mu) && /if\(!c \|\| c\.lado !== \(d < 0 \? 's' : 'n'\)\)\{ _r\.imanT = 0; return; \}/.test(mu) && /if\(_r\.imanT < 0\.5\) return;/.test(mu), 'imán: si te detienes mirando un estante cercano, a medio segundo te acercas y se encuadra solo');
-    ok(/_r\.h\.libreEn\(yo\.x, yo\.y \+ dy \* f\)/.test(mu), 'el imán no atraviesa nada');
-    ok(/acomodar\(dt\); global\.Mundo3d\.marcar\(_r, centro\(\)\);/.test(t3) && /_r\.marco\.position\.set\(ce\.g\.x \+ ce\.sl\.k \+ 0\.5, 0\.56 \+ ce\.sl\.estante \* 0\.5, ce\.g\.y \+ \(ce\.sg > 0 \? 0\.985 : 0\.015\)\)/.test(mu) && /if\(_r\.marco && \(!est \|\| _r\.viendo\)\) _r\.marco\.visible = false;/.test(t3), 'resaltado: un marco teal muestra el producto al que apuntas (el que abre Enter)');
-    ok(/function abrirCentro\(\)\{ var ce = centro\(\); if\(ce\) verProducto\(ce\.sl\.p\.c\); \}/.test(t3) && /Math\.abs\(sl\.k - k\) \* 3 \+ Math\.abs\(sl\.estante - 2\)/.test(t3), 'Enter abre justo el producto resaltado (el de tu columna, a la altura de los ojos)');
-    ok(/var fin = pos !== meta && n > 0; if\(fin !== !!_r\.finEst\)\{ _r\.finEst = fin; pildora\(g\); \}/.test(t3) && /sig = _r\.finEst && _r\.mapa\.gondolas\[g\.i \+ 1\]/.test(t3) && /'">Siguiente: ' \+ esc\(sig\.n\)/.test(t3), 'al final del estante aparece «Siguiente: <pasillo> ›»');
-    ok(/if\(ng\) irA\(ng\.x \+ 1, ng\.y \+ 1, function\(\)\{ mirarHacia\(\{lado: 's', g: ng\}\); \}\);/.test(t3) && /_r\.cerca = c; _r\.finEst = false;/.test(t3), 'y te lleva al comienzo del siguiente estante');
   }
 
   bloque('Documentación y ayuda de la tienda nueva');
@@ -228,7 +201,19 @@ module.exports = async ({bloque, ok}) => {
     const doc = E.leerReal('docs/CATALOGO.md'), ay = E.leerReal('panel/pantalla/ayuda.js'), css = E.leerReal('cliente/tienda-extra.css');
     ok(/## Cámara: encuadre sobre el hombro/.test(doc) && /## Controles e intención/.test(doc) && /21 góndolas y 57 m de largo \(antes 30 y 75\)/.test(doc), 'la documentación explica el encuadre, los controles y la tienda más corta');
     ok(/¿Cómo miran los clientes un estante en la tienda 3D\?/.test(ay) && /¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 40;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
-    ok(/@media \(max-width:600px\)\{\.t3-oferta\{max-width:calc\(100vw - 24px\)\}\.t3-ircaja\{top:auto;bottom:calc\(150px/.test(css) && /\.t3-con-tira \.t3-ircaja\{display:none\}/.test(css), 'en celular «Ir a la caja» baja para no chocar con el aviso del pasillo');
+  }
+
+  bloque('Moverse bien en celular y PC');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
+    ok(!/empiezaJoy|joyId|cv\.clientWidth \* 0\.45/.test(t3) && /joy\.addEventListener\('pointerdown', function\(e\)\{ var rr = joy\.getBoundingClientRect\(\)/.test(t3), 'joystick fijo como antes: tocar cualquier producto de la pantalla funciona');
+    ok(/var cos = Math\.cos\(_r\.cam\.base\), sin = Math\.sin\(_r\.cam\.base\);/.test(t3), '«adelante» se guarda al caminar: aunque la cámara gire al parar, sigues derecho por el pasillo');
+    ok(/if\(est\)\{ obj\.d = Math\.min\(obj\.d, 4\.2\); obj\.pitch = 0\.5; var N = _r\.cerca\.lado === 's' \? 0 : Math\.PI, mt = c\.base \+ Math\.atan2\(Math\.sin\(N - c\.base\), Math\.cos\(N - c\.base\)\) \* MEDIO_GIRO;/.test(t3) && /else if\(!_r\.planta\) c\.yaw \+= Math\.atan2\(Math\.sin\(c\.base - c\.yaw\)/.test(t3), 'al parar junto a un estante la cámara gira solo a medias y vuelve atrás al caminar');
+    ok(/if\(arr\.mov\)\{ _r\.cam\.base = _r\.cam\.yaw = arr\.yaw - dx \* 0\.006;/.test(t3), 'arrastrar siempre gira la cámara (y cambia «adelante»)');
+    ok(!/function (lateral|acomodar|abrirCentro|centro)\(/.test(t3) && !/function (iman|marcar)\(/.test(mu) && !/_r\.libre|finEst|PASO_ATRAS/.test(t3), 'sin paso atrás, imán, recuadro ni salto de a 1 m con las flechas');
+    ok(/e\.innerHTML = '<button type="button" class="t3-pild" data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && !/t3-lat|data-sig/.test(t3) && !/\.t3-lat\{/.test(css), 'pastilla simple: solo «Ver los N de …»');
+    ok(!/t3IrCaja|t3-ircaja/.test(t3 + mu + css) && /data-ircaja>Ir a la caja de la tienda</.test(td) && /if\(b\.hasAttribute\('data-ircaja'\)\)\{ cerrarCarrito\(\); if\(global\.Recorrido && global\.Recorrido\.irCaja\) global\.Recorrido\.irCaja\(\); return; \}/.test(td) && /irCaja: function\(\)\{ if\(_r\) irCaja\(\); \}/.test(t3), '«Ir a la caja» va dentro del carrito (solo en la tienda 3D) y no tapa la pantalla');
+    ok(/var ic = op && op\.cobrar && d\.querySelector\('\[data-ircaja\]'\); if\(ic\) ic\.remove\(\);/.test(td), 'mientras cobra la caja no aparece «Ir a la caja»');
   }
 };
 

@@ -458,12 +458,14 @@
     d.innerHTML = '<div class="td-carrito-c"><div class="td-carrito-cab"><b>Tu pedido</b><button type="button" class="td-ico" data-cerrar-carrito aria-label="Cerrar" title="Cerrar">' + SVG_X.replace('<path', '<path style="fill:none;stroke:currentColor;stroke-width:2"') + '</button></div>' +
       '<div class="td-carrito-l">' + (lineas || '<div class="td-vacio">Todavía no agregaste productos.</div>') + '</div>' +
       (_v.carrito.length ? '<div class="td-carrito-pie"><div class="td-total"><span>Total referencial</span><span class="td-mono">' + esc(tot.total ? soles(tot.total) : 'A consultar') + '</span></div>' + (tot.sinPrecio ? '<div class="td-nota">' + tot.sinPrecio + ' producto(s) con precio por consultar.</div>' : '') +
+        (global.Recorrido && global.Recorrido.irCaja && global.Recorrido.estado && global.Recorrido.estado() ? '<button type="button" class="td-pildora td-sec" data-ircaja>Ir a la caja de la tienda</button>' : '') +
         (function(){ var pg = pagosLimpios(_c.pg); return pagosHtml(pg) + (pagaAntes(pg) ? '<button type="button" class="td-pildora" data-pague>Ya pagué: enviar comprobante</button><button type="button" class="td-pildora td-sec" data-pedir>Concretar por WhatsApp</button>' : '<button type="button" class="td-pildora" data-pedir>Pedir por WhatsApp</button>'); })() + '<div class="td-nota">Te confirmamos stock y el costo de envío. Luego te enviamos tu link para registrar el pedido.</div></div>' : '') + '</div>';
   }
   function abrirCarrito(op){
     var d = $('tdCarrito'); if(!d) return;
     pintarCarrito(); d.hidden = false;
     var x = d.querySelector('[data-cerrar-carrito]'); if(x) x.focus();
+    var ic = op && op.cobrar && d.querySelector('[data-ircaja]'); if(ic) ic.remove();
     if(op && op.cobrar && _v.carrito.length) cobrarEnCarrito(d, op);
   }
   function cobrarEnCarrito(d, op){
@@ -518,6 +520,7 @@
     if(b.hasAttribute('data-preguntar') && _v.prod){ abrirAsesor(_v.prod); return; }
     if(b.hasAttribute('data-quitar')){ _v.carrito = quitar(_v.carrito, b.getAttribute('data-quitar')); _guardarCarrito(); pintarCarrito(); return; }
     if(b.hasAttribute('data-cerrar-carrito')) return cerrarCarrito();
+    if(b.hasAttribute('data-ircaja')){ cerrarCarrito(); if(global.Recorrido && global.Recorrido.irCaja) global.Recorrido.irCaja(); return; }
     if(b.hasAttribute('data-copiar-pago')){ var cv = b.getAttribute('data-copiar-pago'); var ok = function(){ toast('Copiado: ' + cv); }; try{ global.navigator.clipboard.writeText(cv).then(ok, function(){ toast('Mantén presionado el número para copiarlo'); }); }catch(e){ toast('Mantén presionado el número para copiarlo'); } return; }
     if(b.hasAttribute('data-avisame') && _v.prod){ global.open(linkWA(_c.tel, 'Hola ' + (_c.nombre || 'Total Tools') + ', avísenme cuando llegue *' + _v.prod.c + '* ' + _v.prod.n + '. Gracias.'), '_blank', 'noopener'); return; }
     if(b.hasAttribute('data-pague')){ global.open(linkWA(_c.tel, mensajePague(_v.carrito, _c.p, _c.nombre, premioDeHoy())), '_blank', 'noopener'); return; }
