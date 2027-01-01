@@ -159,7 +159,7 @@ module.exports = async ({bloque, ok}) => {
   bloque('Productos siempre a la vista');
   {
     const t3 = E.leerReal('cliente/tienda-3d.js');
-    ok(/var est = _r\.cerca && !_r\.planta && !_r\.andando;/.test(t3) && /pz = cara \+ sg \* VISTA_EST; py = ALTO_EST;/.test(t3), 'frente a un estante la cámara sube sobre la góndola de atrás y mira el estante desde una distancia cómoda');
+    ok(/var est = _r\.cerca && !_r\.planta && !_r\.andando && !_r\.libre;/.test(t3) && /pz = cara \+ sg \* VISTA_EST; py = ALTO_EST;/.test(t3), 'frente a un estante la cámara sube sobre la góndola de atrás y mira el estante desde una distancia cómoda');
     ok(/var vert = _r\.camara\.aspect < 1, hom = vert \? 0\.25 : 0\.45;/.test(t3) && /px = Math\.max\(0\.4, Math\.min\(m\.W - 0\.4, yo\.x \+ sg \* hom\)\)/.test(t3) && /lx = yo\.x \+ sg \* \(hom \+ \(vert \? 0\.2 : 0\.65\)\)/.test(t3), 'cámara sobre el hombro: el personaje queda a un costado y el estante ocupa el resto (más corrida en PC, menos en celular)');
     ok(!/pjOp|x\.material\.opacity = _r\.pjOpV/.test(t3), 'el personaje y el carrito ya no se vuelven transparentes');
     ok(/function acomodar\(dt\)/.test(t3) && /meta = \(sg > 0 \? c\.g\.y \+ 1 : c\.g\.y\) \+ sg \* PASO_ATRAS/.test(t3) && /PASO_ATRAS = 0\.9/.test(t3) && /var rot = \(sg > 0 \? Math\.PI : 0\) \+ sg \* 0\.3/.test(t3), 'al detenerte frente al estante das un paso atrás y giras un poco hacia él, como quien mira productos');
