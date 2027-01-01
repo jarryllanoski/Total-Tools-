@@ -134,40 +134,32 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
-## Cámara: encuadre sobre el hombro (`camara()` y `acomodar()` en `cliente/tienda-3d.js`)
-- Frente a un estante el personaje da un paso atrás (`PASO_ATRAS`) y gira un poco hacia él; el carrito se estaciona a su lado y la cámara queda sobre el hombro (`VISTA_EST`, `ALTO_EST`). El personaje se ve completo, sin transparencias.
-- En celular vertical la cámara abre el ángulo (50 → 62) para que entre el estante.
-- Encuadrado, las fotos cercanas cargan a 1024 px también en celular, con la máxima nitidez del equipo.
+## Cámara y controles (`camara()` y `mover()` en `cliente/tienda-3d.js`)
+- Joystick fijo abajo a la izquierda (celular); flechas o WASD (PC). Tocar cualquier producto de la pantalla lo abre.
+- «Adelante» se guarda al caminar (`cam.base`): al parar junto a un estante la cámara gira solo a medias hacia él (`MEDIO_GIRO`) y al volver a avanzar sigues derecho por el pasillo. Arrastrar siempre gira la cámara.
+- Junto a un estante las fotos cercanas cargan a 1024 px también en celular; en celular vertical la cámara abre el ángulo (50 → 62).
 - Caminando, si una góndola tapa la vista la cámara sube (`ALTO_SOBRE`); solo se acerca ante las paredes.
-- Ver un producto: en PC la foto grande flota en el espacio libre entre el borde y el panel (`flotante()` en el mundo) y no se repite en el panel; en celular el producto sobresale en su estante y la foto va en el panel.
-
-## Controles e intención
-- Celular: el joystick aparece donde apoyas el pulgar (mitad izquierda). Encuadrado, deslizar a los lados recorre el estante; también los botones ‹ › junto a la pastilla.
-- PC: ← → recorren el estante, Enter abre el producto resaltado, Esc suelta la cámara hasta que vuelvas a caminar.
-- Imán (`iman()`): si te detienes mirando un estante cercano, a medio segundo te acercas y se encuadra.
-- Un marco teal resalta el producto al que apuntas (el de tu columna, a la altura de los ojos).
-- Al final del estante, «Siguiente: <pasillo> ›» te lleva al comienzo del próximo.
+- Ver un producto: en PC la foto flota mediana a un costado del personaje, medio inclinada, sin marco y siempre derecha (`flotante()` en el mundo); en celular el producto sale del estante (queda el hueco) y la foto va en el panel; al cerrar vuelve a su lugar.
+- La pastilla «Ver los N de …» abre la tira del pasillo. «Ir a la caja» está dentro del carrito (solo en la tienda 3D).
+- El chat de Delfi mantiene «Ver»: abre la ficha del catálogo normal y al cerrarla vuelves al 3D.
 
 ## Tienda 3D: caja, ambiente y vida (`cliente/tienda-3d-mundo.js`)
-- Caja al frente junto a la salida: el cajero atiende mirando a la tienda; el cliente llega por una fila guiada con dos exhibidores bajos de accesorios baratos (12, sin los agotados).
-- Piso de color en el recorrido principal y por zona (taller, electricidad, soldadura, jardín) con su cartel; carteles colgados por sección.
-- Paredes con panel perforado del piso al techo, herramientas dibujadas y hasta 160 productos repartidos en las tres paredes (60, 50 y 50) con cartel por categoría.
-- Pantallas colgadas del techo sobre el pasillo central (dos caras) y sobre cada caja.
-- Dos cajas junto a la salida, flechas en el piso, cartel «CAJAS» y botón «Ir a la caja» cuando el carrito tiene productos (va a la más cercana).
+- Una sola caja adelante a la izquierda, junto a la salida: el cajero atiende mirando a la tienda; el cliente llega por una fila guiada con dos exhibidores bajos de accesorios baratos (12, sin los agotados).
+- Piso de color en el pasillo principal, el del medio y el del fondo, y por zona (taller, electricidad, soldadura, jardín) con su cartel.
+- Cada pasillo lleva colgado en su cabecera el número y la sección (visible desde el pasillo principal).
+- Paredes con panel perforado del piso al techo, herramientas dibujadas y hasta 160 productos: fondo, izquierda y, a la derecha al entrar, «Novedades y más vendidos».
+- Pantallas colgadas del techo sobre el pasillo principal (dos caras) y sobre la caja; flechas en el piso y cartel «CAJA».
 - Sin stock (`s: 0`): «AGOTADO» suave en el estante; en el catálogo «Agotado por ahora» y «Avísame cuando llegue» por WhatsApp.
-- Cámara: choca con góndolas, mostradores y caja (se acerca sin atravesar). Fotos siempre de frente (carrito incluido).
 - Panel del producto en PC: la ficha se desplaza y «Agregar» queda fijo; tocar fuera hace parpadear la X.
 - Vida: música ambiente suave apagada por defecto (en «Pasillos»), destacado al entrar a cada pasillo, pantallas que rotan destacados, la ruleta se abre al hallar los 3 Tobys y «+1» sobre el carrito de otros clientes.
 - Chat en celular: pantalla completa, mensajes desde abajo, caja que sube con el teclado, 3 opciones grandes al inicio y puntitos de «escribiendo».
 
-## Tienda en circuito (`cliente/tienda-plano.js`)
-- Góndolas de 10 m y 4 repisas (80 productos), máximo 3 por categoría: con el catálogo actual 21 góndolas y 57 m de largo (antes 30 y 75). Lo destacado va a la altura de los ojos (`ORDEN_EST`).
-- Lo más buscado (primeras categorías) va al fondo, con su zona junta; accesorios y seguridad al final, junto a las cajas.
-- Pasillos cada 4 celdas y un cruce cada 4 góndolas. La ruleta va en un cruce del pasillo central, a mitad del recorrido.
-- Pared derecha: «Novedades y más vendidos» (productos destacados), empezando junto a la entrada.
-- Junto a la caja, exhibidor «Último momento» con los 4 accesorios más baratos.
+## Distribución tipo ferretería (`cliente/tienda-plano.js`)
+- La puerta está en el frente largo (`mx`). Al entrar: 5 m libres para mirar alrededor, el mostrador «Destacados» enfrente, Delfi e informes a la derecha (la gente gira a la derecha) y la caja adelante a la izquierda.
+- Detrás corre el pasillo principal (4 m, `pasillo`), del que nacen pasillos largos hacia el fondo entre góndolas de 10 m y 3 repisas (60 productos, máximo 3 por categoría). Lo destacado va en la repisa del medio (`ORDEN_EST`).
+- Lo más buscado (primeras categorías) va primero, con su zona junta; accesorios y seguridad al final. Un cruce cada 4 góndolas; la ruleta va en el pasillo del medio.
 - Informes: solo Delfi. Saluda al acercarte, ofrece ayuda si te quedas cerca (solo hasta que la usas), al tocarla abre el chat y señala hacia el producto buscado.
-- Caja: al acercarte con productos a cualquiera de las dos (o tocarla) se abre el mismo carrito con el escaneo: ✓ y luz por producto, total que sube, luego «Cómo pagar».
+- Caja: al acercarte con productos (o tocarla) se abre el mismo carrito con el escaneo: ✓ y luz por producto, total que sube, luego «Cómo pagar».
 
 ## Tienda (catálogo)
 - PC: la ficha técnica va debajo de la foto y la columna de compra queda fija hasta el final de la ficha.
@@ -177,7 +169,7 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 ## Rendimiento del 3D (medido en celular simulado, CPU 4 veces más lenta)
 - Fotos de estantes: 256 px lejos; las 12 más cercanas a 512 px en celular (1024 frente a un estante) y 1024 en PC; máximo 16 nítidas a la vez. Se suben de a una por cuadro; en Chrome/Android se decodifican fuera del hilo principal.
 - Las fotos de estantes lejanos se liberan: la memoria no crece al recorrer toda la tienda.
-- La calidad automática se ajusta apenas se entra (mientras cargan las fotos). Sin calidad guardada: 41 a 48 cuadros por segundo (antes 28 a 33). Con la tienda nueva (4 repisas) el ritmo se mantiene y hay menos llamadas de dibujo (288 frente a 323).
+- La calidad automática se ajusta apenas se entra (mientras cargan las fotos). Sin calidad guardada: 41 a 48 cuadros por segundo (antes 28 a 33). Con la distribución de ferretería: 43 a 47 cuadros por segundo, con menos texturas (212 frente a 312) y menos llamadas de dibujo (380 frente a 455) que la versión anterior.
 - Sin WebGL2 (equipos viejos) el 3D funciona con WebGL1.
 
 ## Panel a prueba de errores

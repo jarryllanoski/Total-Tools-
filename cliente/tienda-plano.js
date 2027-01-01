@@ -42,7 +42,7 @@
     var filas = Math.max(1, Math.ceil(piezas.length / 2));
     var fondo = 2, calle = 6;
     var filaY = function(f){ return fondo + 1 + f * PASO + Math.floor(f / CRUCE) * 2; };
-    var esp = 2 + LARGO + 1, pasillo = 2 * LARGO + 5, mx = pasillo + 4 + 7;
+    var esp = 2 + LARGO + 1, pasillo = 2 * LARGO + 5, mx = pasillo + 4 + 9;
     var muro = Math.max(filaY(filas - 1) + 3, 18);
     var W = mx + 1 + calle, H = muro + 1, zc = Math.floor(muro / 2);
     var celdas = [];
@@ -65,21 +65,21 @@
       });
       return {cat: pz.cat, n: pz.n, zona: pz.zona, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
     });
-    var mostrador = {x: mx - 7, y: zc, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
+    var mostrador = {x: mx - 9, y: zc, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
-    var caja = {x: mx - 6, y: zc + 5, largo: 3}, fy = caja.y;
+    var caja = {x: mx - 7, y: zc + 5, largo: 3}, fy = caja.y;
     var cruces = [];
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
     var kiosko = cruces.length ? {x: esp, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: esp, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: pasillo + 2, y: 1};
     var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0 && p.s !== 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 12);
     var fila = {izq: caja.x - 1, der: caja.x + caja.largo, y0: fy - 3, y1: fy - 1, prods: baratos};
-    var informes = {x: mx - 2, y: zc - 4};
+    var informes = {x: mx - 3, y: zc - 4};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
     for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
     celdas[kiosko.y][kiosko.x] = 4;
     if(baratos.length) for(var fr = fila.y0; fr <= fila.y1; fr++){ celdas[fr][fila.izq] = 2; if(fila.der < W - 1) celdas[fr][fila.der] = 2; }
     return {W: W, H: H, muro: muro, mx: mx, pasillo: pasillo, esp: esp, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
-      inicio: {x: mx + 3, y: zc}, dentro: {x: mx - 3, y: zc}, LARGO: LARGO, ESTANTES: ESTANTES};
+      inicio: {x: mx + 3, y: zc}, dentro: {x: mx - 5, y: zc}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
 
   function libre(mapa, x, y){ return x >= 0 && y >= 0 && x < mapa.W && y < mapa.H && !mapa.celdas[y][x]; }

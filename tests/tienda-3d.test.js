@@ -32,8 +32,8 @@ module.exports = async ({bloque, ok}) => {
     ok(P.armarPlano(cats, muchos).gondolas.length === P.MAX_GONDOLAS_CAT, 'tope de góndolas por categoría (lo demás, en «Ver todo»)');
     ok(m.celdas.filter((f) => f[m.mx] === 9).length === m.H - m.puerta.ancho && P.libre(m, m.mx, m.puerta.y + 1) && m.celdas[m.muro].slice(0, m.mx + 1).every((x) => x === 9), 'la fachada (lado de la entrada) es pared salvo la puerta, y el fondo del local está cerrado');
     ok(m.inicio.x > m.mx && m.dentro.x < m.mx && m.dentro.y === m.puerta.y + 1, 'se empieza afuera, en la vereda, y se entra caminando derecho por la puerta');
-    ok(m.mostrador.isla && m.mostrador.x === m.mx - 7 && m.mostrador.y === m.dentro.y && m.dentro.x === m.mx - 3, 'Destacados en una isla frente a la entrada, pasando 3 m libres para mirar alrededor');
-    ok(m.informes.x === m.mx - 2 && m.informes.y < m.dentro.y && m.caja.y > m.dentro.y && m.caja.x > m.pasillo, 'Delfi a la derecha de la entrada; la caja adelante a la izquierda, junto a la salida');
+    ok(m.mostrador.isla && m.mostrador.x === m.mx - 9 && m.mostrador.y === m.dentro.y && m.dentro.x === m.mx - 5, 'Destacados en una isla frente a la entrada, pasando 5 m libres para mirar alrededor (y para que la cámara no quede pegada)');
+    ok(m.informes.x === m.mx - 3 && m.informes.y < m.dentro.y && m.caja.y > m.dentro.y && m.caja.x > m.pasillo, 'Delfi a la derecha de la entrada; la caja adelante a la izquierda, junto a la salida');
     ok(m.kiosko.x === 2 + P.LARGO + 1 && m.kiosko.y < m.muro - 8, 'la ruleta va en el pasillo central, tierra adentro (para que recorras la tienda)');
     ok(m.celdas[m.mostrador.y][m.mostrador.x] === 2 && m.celdas[m.mostrador.y][m.mostrador.x + 3] === 2, 'la isla no se puede atravesar');
   }
@@ -203,9 +203,9 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Documentación y ayuda de la tienda nueva');
   {
-    const doc = E.leerReal('docs/CATALOGO.md'), ay = E.leerReal('panel/pantalla/ayuda.js'), css = E.leerReal('cliente/tienda-extra.css');
-    ok(/## Cámara: encuadre sobre el hombro/.test(doc) && /## Controles e intención/.test(doc) && /21 góndolas y 57 m de largo \(antes 30 y 75\)/.test(doc), 'la documentación explica el encuadre, los controles y la tienda más corta');
-    ok(/¿Cómo miran los clientes un estante en la tienda 3D\?/.test(ay) && /¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 40;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
+    const doc = E.leerReal('docs/CATALOGO.md'), ay = E.leerReal('panel/pantalla/ayuda.js');
+    ok(/## Cámara y controles/.test(doc) && /## Distribución tipo ferretería/.test(doc) && !/## Controles e intención/.test(doc), 'la documentación explica los controles y la distribución nueva');
+    ok(/¿Cómo se mueven los clientes en la tienda 3D\?/.test(ay) && /Como una ferretería: entras por el frente/.test(ay) && !/¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 41;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
   }
 
   bloque('Moverse bien en celular y PC');
