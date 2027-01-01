@@ -189,8 +189,8 @@
     var vistos = {};
     mp.gondolas.forEach(function(gd){
       if(vistos[gd.cat]) return; vistos[gd.cat] = 1;
-      var e = h.etiqueta(String(gd.n).toUpperCase(), {fondo: h.token('t9'), fuente: 34, alto: 60, escala: 0.0085});
-      e.position.set(esp + 0.5, 3.55, gd.y + 0.5); g.add(e);
+      var e = h.etiqueta(String(gd.n).toUpperCase(), {fondo: h.token('t9'), fuente: 34, alto: 60, escala: 0.0065});
+      e.position.set(esp + 0.5, 3.9, gd.y + 0.5); g.add(e);
     });
     var rep = [], caj = [], azar = 7, rnd = function(){ azar = (azar * 16807) % 2147483647; return azar / 2147483647; };
     var tramo = function(x0, z0, x1, z1, fx, fz){
@@ -356,6 +356,34 @@
     var vistos = {};
     return '<div class="rc-pas" role="menu"><button type="button" role="menuitemcheckbox" data-musica aria-checked="' + !!(sonando()) + '">Música ambiente<small>' + (sonando() ? 'Encendida' : 'Apagada') + '</small></button>' + mapa.gondolas.filter(function(g){ if(vistos[g.cat]) return false; vistos[g.cat] = 1; return true; }).map(function(g){ return '<button type="button" role="menuitem" data-pasillo="' + esc(g.cat) + '">' + esc(g.n) + '<small>' + g.total + '</small></button>'; }).join('') + '</div>';
   }
+  function delfi(h){
+    var T = h.T, mat = h.mat, etiqueta = h.etiqueta, token = h.token, sombra = h.sombra;
+    var g = new T.Group();
+    var azul = mat('arte-azul'), blanco = mat('blanco'), polo = mat('t9'), negro = mat('g12'), boca = mat('arte-rojo');
+    var cuerpo = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.5, 14), polo); cuerpo.position.y = 0.55; g.add(cuerpo);
+    var logo = etiqueta('TOTAL', {color: token('blanco'), fuente: 30, alto: 44, escala: 0.0028}); logo.position.set(0, 0.62, 0.23); g.add(logo);
+    var cola = new T.Mesh(new T.ConeGeometry(0.12, 0.3, 10), azul); cola.position.set(0, 0.2, -0.05); cola.rotation.x = Math.PI; g.add(cola);
+    var aleta = new T.Mesh(new T.ConeGeometry(0.16, 0.06, 3), azul); aleta.position.set(0, 0.08, -0.05); aleta.rotation.x = Math.PI / 2; g.add(aleta);
+    var cabeza = new T.Mesh(new T.SphereGeometry(0.22, 18, 14), azul); cabeza.scale.set(1, 1.05, 1.1); cabeza.position.y = 1.0; g.add(cabeza);
+    var hocico = new T.Mesh(new T.SphereGeometry(0.1, 14, 10), azul); hocico.scale.set(1.1, 0.75, 1.8); hocico.position.set(0, 0.93, 0.24); g.add(hocico);
+    var panza = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), blanco); panza.scale.set(1.15, 0.6, 1.6); panza.position.set(0, 0.88, 0.22); g.add(panza);
+    var sonrisa = new T.Mesh(new T.TorusGeometry(0.075, 0.014, 6, 14, Math.PI), boca); sonrisa.rotation.set(Math.PI, 0, 0); sonrisa.position.set(0, 0.91, 0.36); g.add(sonrisa);
+    [-1, 1].forEach(function(l){
+      var ojo = new T.Mesh(new T.SphereGeometry(0.055, 12, 10), blanco); ojo.position.set(0.075 * l, 1.06, 0.18); g.add(ojo);
+      var pupila = new T.Mesh(new T.SphereGeometry(0.028, 10, 8), negro); pupila.position.set(0.075 * l, 1.06, 0.225); g.add(pupila);
+      var brazo = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), azul); brazo.scale.set(0.7, 1.8, 0.8); brazo.position.set(0.25 * l, 0.6, 0.02); brazo.rotation.z = -0.4 * l; g.add(brazo);
+      if(l > 0) g.userData.brazo = brazo;
+      var cup = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.05, 12), negro); cup.rotation.z = Math.PI / 2; cup.position.set(0.215 * l, 1.0, 0); g.add(cup);
+    });
+    var arco = new T.Mesh(new T.TorusGeometry(0.225, 0.018, 6, 20, Math.PI), negro); arco.position.y = 1.0; g.add(arco);
+    var micro = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.2, 6), negro); micro.rotation.set(Math.PI / 2.4, 0, Math.PI / 6); micro.position.set(-0.17, 0.92, 0.12); g.add(micro);
+    var gorra = new T.Mesh(new T.SphereGeometry(0.225, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), polo); gorra.position.y = 1.07; g.add(gorra);
+    var visera = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.02, 16, 1, false, -Math.PI / 2, Math.PI), polo); visera.position.set(0, 1.08, 0.18); g.add(visera);
+    g.add(sombra(0.34));
+    g.userData.fase = 0;
+    return g;
+  }
+
   function sobreBlanco(h, url, lado, ok, mal){
     var T = h.T, token = h.token;
     if(!url){ mal(); return; }
@@ -373,5 +401,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

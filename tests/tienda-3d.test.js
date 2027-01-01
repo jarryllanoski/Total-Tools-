@@ -77,14 +77,14 @@ module.exports = async ({bloque, ok}) => {
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
     ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
-    ok(/var PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
+    ok(/var VISTA_EST = 3\.4, ALTO_EST = 3\.05, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: 0, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? 4 : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
     ok(/if\(_listos\.length\) aplicarListo\(\);/.test(t3) && /try\{ _r\.render\.initTexture\(x\.tx\); \}catch\(e\)\{\}/.test(t3) && /if\(viejo && viejo !== x\.tx && viejo\.dispose\) viejo\.dispose\(\);/.test(t3), 'las fotos se suben a la tarjeta gráfica de a una por cuadro (sin tirones) y la anterior se libera');
     ok(/lb\.setOptions\(\{imageOrientation: 'flipY', premultiplyAlpha: 'none'\}\)/.test(t3) && /global\.createImageBitmap && \/Chrome\\\/\/\.test/.test(t3), 'en Chrome y Android la foto se decodifica fuera del hilo principal; en Safari, como siempre');
     ok(/if\(Math\.sqrt\(dx \* dx \+ dz \* dz\) > lejos\) gr\.userData\.cartas\.forEach\(descargar\);/.test(t3) && /u\.cargada = false; u\.alta = false; u\.pideAlta = false;/.test(t3) && /if\(!c\.userData\.cargada\)\{ if\(x\.tx\.dispose\) x\.tx\.dispose\(\); return; \}/.test(t3), 'las fotos de estantes lejanos se liberan: la memoria no crece al recorrer toda la tienda');
     ok(/var ocupado = _r\.acomp \|\| _bajando > 0 \|\| _listos\.length > 0 \|\|/.test(t3), 'la calidad automática se ajusta apenas entras (mientras cargan las fotos), no recién al caminar');
-    ok(/if\(global\.innerWidth < 900\) m\.visible = false;/.test(t3) && /'<div class="t3-vfoto">' \+ global\.Tienda\.imgHtml\(p,/.test(t3), 'en el celular la foto del producto aparece completa dentro del panel');
+    ok(/\(global\.Tienda\.imgHtml && \(p\.t \|\| p\.m\) \? '<div class="t3-vfoto">'/.test(t3) && !/m\.visible = false/.test(t3), 'la foto del producto aparece completa dentro del panel (en celular y en PC)');
     ok(/function productosDe\(cat, filtro\)/.test(t3) && /var POR_TIRA = 20;/.test(t3), 'el estante muestra todos los productos de su categoría, de a 20');
     ok(/esc\(p\.n\)/.test(t3) && !/innerHTML = [^;]*\+ p\.n\b/.test(t3), '⚠️ los textos del catálogo se escapan en los paneles 3D');
     const idx = E.leer('functions/index.js');
@@ -128,8 +128,8 @@ module.exports = async ({bloque, ok}) => {
   {
     const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
     ok(!/PlaneGeometry\(0\.17, 0\.17\), new T\.MeshBasicMaterial\(\{color: col\('blanco'\), side/.test(mu) && /m\.userData\.foto = true;/.test(mu) && /f\.lookAt\(cp\.x, _vf\.y, cp\.z\)/.test(t3), 'las fotos del carrito miran siempre hacia ti y nunca se ven volteadas');
-    ok(/var m = new T\.Mesh\(geo, new T\.MeshBasicMaterial\(\{color: col\('blanco'\)\}\)\);/.test(t3) && /else \{ var t = texto\(p\.c, \{fondo: token\('blanco'\), color: token\('g9'\), fuente: 40, alto: 256\}\); m\.material\.map = t\.tex; m\.material\.needsUpdate = true; \}\n    if\(global\.innerWidth < 900\) m\.visible = false;/.test(t3), 'la foto grande del producto solo se ve de frente; el código solo aparece si no hay foto');
-    ok(/fila\[gx\] && fila\[gx\] !== 9\)\{ k = Math\.min\(k, Math\.max\(0\.15, fq - 0\.14\)\); break; \}/.test(t3) && /c\.kk = k < \(c\.kk \|\| 1\) \? k :/.test(t3), 'la cámara choca con góndolas, mostradores y caja: se acerca sin meterse adentro (y vuelve suave)');
+    ok(/var m = new T\.Mesh\(geo, new T\.MeshBasicMaterial\(\{color: col\('blanco'\)\}\)\);/.test(t3) && /else \{ var t = texto\(p\.c, \{fondo: token\('blanco'\), color: token\('g9'\), fuente: 40, alto: 256\}\); m\.material\.map = t\.tex; m\.material\.needsUpdate = true; \}/.test(t3), 'la foto del producto solo se ve de frente; el código solo aparece si no hay foto');
+    ok(/if\(cel && cel !== 9\)\{ sube = true; break; \}/.test(t3) && /py \+= \(Math\.max\(py, ALTO_EST\) - py\) \* c\.su;/.test(t3) && /c\.kk = k < \(c\.kk \|\| 1\) \? k :/.test(t3), 'ante una góndola la cámara sube por encima (no se pega al personaje); solo se acerca ante las paredes');
     ok(/if\(_r\.viendo\)\{ var vx = global\.document\.querySelector\('\.t3-vx'\);/.test(t3) && /Cierra el producto para seguir paseando/.test(t3) && /\.t3-vx\.t3-avisa\{animation:t3-avisa/.test(css), 'si tocas fuera del producto, la X parpadea y te avisa que cierres para seguir');
     ok(/\.t3-vista\{max-height:calc\(100% - 100px\);overflow:auto;/.test(css) && /\.t3-vista \.t3-vacc\{position:sticky;/.test(css) && /class="t3-vfila t3-vacc"/.test(t3), 'en PC la ficha larga se desplaza y «Agregar» queda fijo abajo');
   }
@@ -138,7 +138,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), t = E.leerReal('cliente/tienda.js');
     ok(/function ambiente\(mp, h\)/.test(mu) && /h\.mat\('t2'\)/.test(mu) && /if\(global\.Mundo3d && global\.Mundo3d\.ambiente\) escena\.add\(global\.Mundo3d\.ambiente\(mapa, ayudas\)\);/.test(t3), 'un piso de color marca el recorrido principal');
-    ok(/if\(vistos\[gd\.cat\]\) return; vistos\[gd\.cat\] = 1;/.test(mu) && /e\.position\.set\(esp \+ 0\.5, 3\.55, gd\.y \+ 0\.5\)/.test(mu), 'carteles colgados del techo con el nombre de cada sección');
+    ok(/if\(vistos\[gd\.cat\]\) return; vistos\[gd\.cat\] = 1;/.test(mu) && /e\.position\.set\(esp \+ 0\.5, 3\.9, gd\.y \+ 0\.5\)/.test(mu), 'carteles colgados del techo con el nombre de cada sección');
     ok(/tramo\(1, 0\.05, mp\.W - 1, 0\.05, 0, 1\);/.test(mu) && /\[2\.75, 3\.45\]\.forEach/.test(mu), 'paredes llenas: repisas altas con cajas de stock en fondo y costados');
     ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(mu), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
     ok(/if\(u\.p && u\.p\.s === 0 && !u\.agotado\)/.test(t3) && /texto\('AGOTADO'/.test(t3) && /p\.s !== 0; \}\)\)\.sort/.test(E.leerReal('cliente/tienda-plano.js')), 'sin stock: etiqueta «AGOTADO» suave en el estante (y no sale en la fila de la caja)');
@@ -154,5 +154,16 @@ module.exports = async ({bloque, ok}) => {
     ok(/function pantallas\(mp, productos, h, pinta\)/.test(mu) && /pn\.k \+= 3; poner\(pn\);/.test(mu) && /clearInterval\(t\)/.test(mu), 'pantallas en las paredes que rotan destacados y se detienen al salir');
     ok(/if\(hallados === 3\) setTimeout\(abrirRuleta, 1500\);/.test(jg), 'al encontrar los 3 Tobys se abre la ruleta con el giro extra');
     ok(/if\(\(o\.carro \|\| 0\) > antes\)/.test(ge) && /R\.etiqueta\('\+' \+/.test(ge) && !/side: T\.DoubleSide/.test(ge), 'cuando otro cliente agrega algo, se ve un «+1» sobre su carrito (y sus fotos no salen volteadas)');
+  }
+
+  bloque('Productos siempre a la vista');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js');
+    ok(/var est = _r\.cerca && !_r\.planta && !_r\.andando;/.test(t3) && /pz = cara \+ sg \* VISTA_EST; py = ALTO_EST;/.test(t3) && /lx = yo\.x \+ sg \* 0\.3; ly = 1\.2; lz = cara;/.test(t3), 'frente a un estante la cámara sube sobre la góndola de atrás y mira el estante desde una distancia cómoda');
+    ok(/px = Math\.max\(0\.4, Math\.min\(m\.W - 0\.4, yo\.x \+ sg \* 0\.9\)\)/.test(t3), 'la cámara se corre a un costado: el personaje queda en una esquina y no tapa el centro');
+    ok(/var op = est \? 0\.4 : 1;/.test(t3) && /\[_r\.pj, _r\.carro3d\]\.forEach/.test(t3) && /x\.material\.opacity = _r\.pjOpV;/.test(t3), 'en la vista de estante el personaje y el carrito se vuelven semitransparentes de a poco (sin parpadeo)');
+    ok(/var cx = yo\.x \+ ladoX \* 0\.6 \+ atrasX \* 0\.25/.test(t3), 'el carrito va al costado del personaje, no entre la cámara y el estante');
+    ok(/var meta = v\.sale \? v\.desde : v\.desde\.clone\(\)\.lerp\(_r\.camara\.position, 0\.06\);/.test(t3) && /var tope = 0\.55;/.test(t3) && !/function posVista/.test(t3), 'al ver un producto ya no aparece la foto gigante: el producto sobresale un poco en su estante con borde teal');
+    ok(/cp\.set\(cp\.x \+ \(px - cp\.x\) \* fc,/.test(t3) && /fc = _reducido\(\) \|\| !c\.listo \? 1 :/.test(t3), 'la cámara se mueve suave entre vistas (al instante con movimiento reducido)');
   }
 };

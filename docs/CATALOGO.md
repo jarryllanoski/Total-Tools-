@@ -134,6 +134,12 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ahorro de batería: nitidez limitada en celular y menos cuadros cuando nada
   se mueve.
 
+## Cámara: productos siempre a la vista (`camara()` en `cliente/tienda-3d.js`)
+- Frente a un estante la cámara sube por encima de la góndola de atrás (`ALTO_EST`) a una distancia fija (`VISTA_EST`), mira el estante y se corre a un costado; el personaje y el carrito se vuelven semitransparentes de a poco.
+- Caminando, si una góndola tapa la vista la cámara sube (no se pega al personaje); solo se acerca ante las paredes.
+- Ver un producto: ya no hay foto flotante gigante; el producto sobresale un poco en su estante con borde teal y la foto va dentro del panel.
+- El carrito va al costado del personaje.
+
 ## Tienda 3D: caja, ambiente y vida (`cliente/tienda-3d-mundo.js`)
 - Caja al frente junto a la salida: el cajero atiende mirando a la tienda; el cliente llega por una fila guiada con dos exhibidores bajos de accesorios baratos (12, sin los agotados).
 - Piso de color en el recorrido principal, carteles colgados por sección, repisas altas con cajas de stock en las paredes y hasta 140 productos colgados.

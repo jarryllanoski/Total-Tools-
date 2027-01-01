@@ -9,7 +9,7 @@
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
-  var PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
+  var VISTA_EST = 3.4, ALTO_EST = 3.05, PITCH_MIN = 0.28, PITCH_MAX = 0.72, DIST_MIN = 3, DIST_MAX = 8, CERCA_ALTA = 3.2, MAX_ALTA = 12, MAX_NITIDAS = 16;
 
   var T = null, _r = null;
   function $(id){ return global.document.getElementById(id); }
@@ -166,33 +166,6 @@
     u.cuerpo.position.y = 0.66 + (andando ? Math.abs(Math.sin(u.fase)) * 0.03 : 0);
   }
 
-  function delfi(){
-    var g = new T.Group();
-    var azul = mat('arte-azul'), blanco = mat('blanco'), polo = mat('t9'), negro = mat('g12'), boca = mat('arte-rojo');
-    var cuerpo = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.5, 14), polo); cuerpo.position.y = 0.55; g.add(cuerpo);
-    var logo = etiqueta('TOTAL', {color: token('blanco'), fuente: 30, alto: 44, escala: 0.0028}); logo.position.set(0, 0.62, 0.23); g.add(logo);
-    var cola = new T.Mesh(new T.ConeGeometry(0.12, 0.3, 10), azul); cola.position.set(0, 0.2, -0.05); cola.rotation.x = Math.PI; g.add(cola);
-    var aleta = new T.Mesh(new T.ConeGeometry(0.16, 0.06, 3), azul); aleta.position.set(0, 0.08, -0.05); aleta.rotation.x = Math.PI / 2; g.add(aleta);
-    var cabeza = new T.Mesh(new T.SphereGeometry(0.22, 18, 14), azul); cabeza.scale.set(1, 1.05, 1.1); cabeza.position.y = 1.0; g.add(cabeza);
-    var hocico = new T.Mesh(new T.SphereGeometry(0.1, 14, 10), azul); hocico.scale.set(1.1, 0.75, 1.8); hocico.position.set(0, 0.93, 0.24); g.add(hocico);
-    var panza = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), blanco); panza.scale.set(1.15, 0.6, 1.6); panza.position.set(0, 0.88, 0.22); g.add(panza);
-    var sonrisa = new T.Mesh(new T.TorusGeometry(0.075, 0.014, 6, 14, Math.PI), boca); sonrisa.rotation.set(Math.PI, 0, 0); sonrisa.position.set(0, 0.91, 0.36); g.add(sonrisa);
-    [-1, 1].forEach(function(l){
-      var ojo = new T.Mesh(new T.SphereGeometry(0.055, 12, 10), blanco); ojo.position.set(0.075 * l, 1.06, 0.18); g.add(ojo);
-      var pupila = new T.Mesh(new T.SphereGeometry(0.028, 10, 8), negro); pupila.position.set(0.075 * l, 1.06, 0.225); g.add(pupila);
-      var brazo = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), azul); brazo.scale.set(0.7, 1.8, 0.8); brazo.position.set(0.25 * l, 0.6, 0.02); brazo.rotation.z = -0.4 * l; g.add(brazo);
-      if(l > 0) g.userData.brazo = brazo;
-      var cup = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.05, 12), negro); cup.rotation.z = Math.PI / 2; cup.position.set(0.215 * l, 1.0, 0); g.add(cup);
-    });
-    var arco = new T.Mesh(new T.TorusGeometry(0.225, 0.018, 6, 20, Math.PI), negro); arco.position.y = 1.0; g.add(arco);
-    var micro = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.2, 6), negro); micro.rotation.set(Math.PI / 2.4, 0, Math.PI / 6); micro.position.set(-0.17, 0.92, 0.12); g.add(micro);
-    var gorra = new T.Mesh(new T.SphereGeometry(0.225, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), polo); gorra.position.y = 1.07; g.add(gorra);
-    var visera = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.02, 16, 1, false, -Math.PI / 2, Math.PI), polo); visera.position.set(0, 1.08, 0.18); g.add(visera);
-    g.add(sombra(0.34));
-    g.userData.fase = 0;
-    return g;
-  }
-
   function cargarDelfiFiel(){
     global.fetch(DELFI_GLB, {method: 'HEAD'}).then(function(r){
       if(!r.ok || !_r) return;
@@ -247,7 +220,7 @@
     var yo = _r.yo, rot = yo.rot;
     var atrasX = -Math.sin(rot), atrasZ = -Math.cos(rot), ladoX = Math.cos(rot), ladoZ = -Math.sin(rot);
     if(_r.carro3d){
-      var cx = yo.x + atrasX * 0.75, cz = yo.y + atrasZ * 0.75;
+      var cx = yo.x + ladoX * 0.6 + atrasX * 0.25, cz = yo.y + ladoZ * 0.6 + atrasZ * 0.25;
       seguir(_r.carro3d, cx, cz, dt, 4);
       _r.carro3d.rotation.y = rot + Math.PI / 2;
       var cp = _r.camara.position;
@@ -605,33 +578,45 @@
   }
 
   function camara(dt){
-    var c = _r.cam, yo = _r.yo;
-    var obj = _r.planta ? {x: _r.mapa.W / 2, y: _r.mapa.muro / 2 + 1, d: Math.max(_r.mapa.W, _r.mapa.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
-    if(_r.cerca && !_r.planta && !_r.andando){ obj.d = Math.min(obj.d, 4.2); obj.pitch = 0.5; }
+    var c = _r.cam, yo = _r.yo, m = _r.mapa;
+    var est = _r.cerca && !_r.planta && !_r.andando;
+    var obj = _r.planta ? {x: m.W / 2, y: m.muro / 2 + 1, d: Math.max(m.W, m.muro) * 1.05, pitch: 1.35} : {x: yo.x, y: yo.y, d: c.d, pitch: c.pitch};
     var f = _reducido() ? 1 : Math.min(1, dt * 4);
     c.tx += (obj.x - c.tx) * f; c.ty += (obj.y - c.ty) * f;
     c.dd += (obj.d - c.dd) * f; c.pp += (obj.pitch - c.pp) * f;
-    if(_r.cerca && !_r.planta && !_r.andando){
-      var metaYaw = _r.cerca.lado === 's' ? 0 : Math.PI;
-      var dif = Math.atan2(Math.sin(metaYaw - c.yaw), Math.cos(metaYaw - c.yaw));
-      c.yaw += dif * Math.min(1, dt * 2.5);
+    var px, py, pz, lx = c.tx, ly = _r.planta ? 0 : 0.95, lz = c.ty;
+    if(est){
+      var g = _r.cerca.g, sg = _r.cerca.lado === 's' ? 1 : -1, cara = sg > 0 ? g.y + 1 : g.y;
+      c.yaw += Math.atan2(Math.sin((sg > 0 ? 0 : Math.PI) - c.yaw), Math.cos((sg > 0 ? 0 : Math.PI) - c.yaw)) * Math.min(1, dt * 2.5);
+      px = Math.max(0.4, Math.min(m.W - 0.4, yo.x + sg * 0.9)); pz = cara + sg * VISTA_EST; py = ALTO_EST;
+      lx = yo.x + sg * 0.3; ly = 1.2; lz = cara;
+    } else {
+      var h = Math.sin(c.pp) * c.dd, r = Math.cos(c.pp) * c.dd;
+      px = c.tx + Math.sin(c.yaw) * r; pz = c.ty + Math.cos(c.yaw) * r; py = h + 0.9;
+      if(!_r.planta && yo.y < m.muro){
+        var lim = [0.25, m.W - 0.25, 0.25, m.muro - 0.25], k = 1, sube = false;
+        if(px < lim[0]) k = Math.min(k, (c.tx - lim[0]) / (c.tx - px));
+        if(px > lim[1]) k = Math.min(k, (lim[1] - c.tx) / (px - c.tx));
+        if(pz < lim[2]) k = Math.min(k, (c.ty - lim[2]) / (c.ty - pz));
+        if(pz > lim[3]) k = Math.min(k, (lim[3] - c.ty) / (pz - c.ty));
+        for(var q = 1; q <= 14; q++){ var fq = q / 14, fila = m.celdas[Math.floor(c.ty + (pz - c.ty) * fq)], cel = fila && fila[Math.floor(c.tx + (px - c.tx) * fq)]; if(cel && cel !== 9){ sube = true; break; } }
+        c.kk = k < (c.kk || 1) ? k : (c.kk || 1) + (k - (c.kk || 1)) * Math.min(1, dt * 3); k = c.kk;
+        if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.35); }
+        c.su = (c.su || 0) + ((sube ? 1 : 0) - (c.su || 0)) * Math.min(1, dt * (sube ? 6 : 2));
+        py += (Math.max(py, ALTO_EST) - py) * c.su;
+      }
     }
-    var h = Math.sin(c.pp) * c.dd, r = Math.cos(c.pp) * c.dd;
-    var px = c.tx + Math.sin(c.yaw) * r, pz = c.ty + Math.cos(c.yaw) * r, py = h + 0.9;
-    var m = _r.mapa;
-    if(!_r.planta && yo.y < m.muro){
-      var lim = [0.25, m.W - 0.25, 0.25, m.muro - 0.25];
-      var k = 1;
-      if(px < lim[0]) k = Math.min(k, (c.tx - lim[0]) / (c.tx - px));
-      if(px > lim[1]) k = Math.min(k, (lim[1] - c.tx) / (px - c.tx));
-      if(pz < lim[2]) k = Math.min(k, (c.ty - lim[2]) / (c.ty - pz));
-      if(pz > lim[3]) k = Math.min(k, (lim[3] - c.ty) / (pz - c.ty));
-      for(var q = 1; q <= 14; q++){ var fq = q / 14, gx = Math.floor(c.tx + (px - c.tx) * fq), gz = Math.floor(c.ty + (pz - c.ty) * fq), fila = m.celdas[gz]; if(fila && fila[gx] && fila[gx] !== 9){ k = Math.min(k, Math.max(0.15, fq - 0.14)); break; } }
-      c.kk = k < (c.kk || 1) ? k : (c.kk || 1) + (k - (c.kk || 1)) * Math.min(1, dt * 3); k = c.kk;
-      if(k < 1){ k = Math.max(0.15, k); px = c.tx + (px - c.tx) * k; pz = c.ty + (pz - c.ty) * k; py = 0.9 + (py - 0.9) * Math.max(k, 0.35); }
+    var cp = _r.camara.position, fc = _reducido() || !c.listo ? 1 : Math.min(1, dt * 5);
+    c.listo = true;
+    cp.set(cp.x + (px - cp.x) * fc, cp.y + (Math.min(py, _r.planta ? 99 : 3.9) - cp.y) * fc, cp.z + (pz - cp.z) * fc);
+    c.lx = (c.lx === undefined ? lx : c.lx + (lx - c.lx) * fc); c.ly = (c.ly === undefined ? ly : c.ly + (ly - c.ly) * fc); c.lz = (c.lz === undefined ? lz : c.lz + (lz - c.lz) * fc);
+    _r.camara.lookAt(c.lx, c.ly, c.lz);
+    var op = est ? 0.4 : 1;
+    _r.pjOp = (_r.pjOp || 1) + (op - (_r.pjOp || 1)) * f;
+    if(Math.abs(_r.pjOp - (_r.pjOpV || 1)) > 0.03 || (op === 1 && _r.pjOp > 0.98 && _r.pjOpV !== 1)){
+      _r.pjOpV = _r.pjOp > 0.98 ? 1 : _r.pjOp;
+      [_r.pj, _r.carro3d].forEach(function(o){ if(o) o.traverse(function(x){ if(x.material && !x.material.map){ x.material.transparent = _r.pjOpV < 1; x.material.opacity = _r.pjOpV; } }); });
     }
-    _r.camara.position.set(px, Math.min(py, _r.planta ? 99 : 3.9), pz);
-    _r.camara.lookAt(c.tx, _r.planta ? 0 : 0.95, c.ty);
   }
 
   function transparencias(){
@@ -930,7 +915,7 @@
     var pared = paredes(mapa, d.nombre);
     escena.add(pared.grupo);
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
-    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P};
+    var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P, sombra: sombra};
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most);
     if(global.Mundo3d && global.Mundo3d.fila && mapa.fila && mapa.fila.prods.length){ var ex = global.Mundo3d.fila(mapa.fila, mapa, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); }
     if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas));
@@ -941,7 +926,7 @@
     var pj = personaje(look);
     escena.add(pj);
     var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
-    var dl = delfi(); dl.traverse(function(o){ if(o.isMesh){ o.userData.delfi = true; tocables.push(o); } }); var casa = {x: mapa.informes.x + 0.6, z: mapa.informes.y - 0.35}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
+    var dl = global.Mundo3d ? global.Mundo3d.delfi(ayudas) : new T.Group(); dl.userData.fase = 0; dl.traverse(function(o){ if(o.isMesh){ o.userData.delfi = true; tocables.push(o); } }); var casa = {x: mapa.informes.x + 0.6, z: mapa.informes.y - 0.35}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
     var cr = carro(); cr.position.set(mapa.inicio.x + 0.5, 0, mapa.inicio.y + 1.3); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
@@ -1021,15 +1006,7 @@
     return todas.filter(function(c){ return c.userData.p.c === codigo; })[0] || null;
   }
 
-  function posVista(){
-    var c = _r.camara, yo = _r.yo;
-    var dir = new T.Vector3(); c.getWorldDirection(dir);
-    var der = new T.Vector3().crossVectors(dir, new T.Vector3(0, 1, 0)).normalize();
-    var base = new T.Vector3(yo.x, 1.35, yo.y);
-    var hacia = new T.Vector3().subVectors(c.position, base).setY(0).normalize();
-    var ancho = global.innerWidth >= 900;
-    return base.add(hacia.multiplyScalar(ancho ? 1.1 : 0.6)).add(der.multiplyScalar(ancho ? -0.75 : 0)).add(new T.Vector3(0, ancho ? 0 : 0.75, 0));
-  }
+
 
   function verProducto(codigo){
     var d = global.Tienda.datos();
@@ -1048,7 +1025,6 @@
     var url = (global.Tienda.foto && global.Tienda.foto(p.m || p.t, 1024)) || escU(p.m || p.t);
     if(url){ var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(url, function(tx){ tx.anisotropy = 8; m.material.map = tx; m.material.needsUpdate = true; }); }
     else { var t = texto(p.c, {fondo: token('blanco'), color: token('g9'), fuente: 40, alto: 256}); m.material.map = t.tex; m.material.needsUpdate = true; }
-    if(global.innerWidth < 900) m.visible = false;
     _r.viendo = {p: p, mesh: m, carta: carta, desde: desde.clone(), t: 0, sale: false, cant: 1};
     _r.ruta = []; _r.animando++;
     if(_r.tira){ _r.tiraAntes = _r.tira; _r.tira = null; pintarTira(); }
@@ -1060,7 +1036,7 @@
     if(!v){ capa.innerHTML = ''; return; }
     var p = v.p;
     capa.innerHTML = '<aside class="t3-vista" role="dialog" aria-label="' + esc(p.n) + '"><button type="button" class="td-ico t3-vx" data-vcerrar aria-label="Volver al estante" title="Volver al estante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button>' +
-      (global.innerWidth < 900 && global.Tienda.imgHtml && (p.t || p.m) ? '<div class="t3-vfoto">' + global.Tienda.imgHtml(p, '', '80vw', 'decoding="async"', p.n, [384, 512, 640]) + '</div>' : '') +
+      (global.Tienda.imgHtml && (p.t || p.m) ? '<div class="t3-vfoto">' + global.Tienda.imgHtml(p, '', '80vw', 'decoding="async"', p.n, [384, 512, 640]) + '</div>' : '') +
       '<h2 class="td-nom">' + esc(p.n) + '</h2><div class="td-cod td-mono">' + esc(p.c) + '</div>' +
       '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Agotado por ahora' : 'Disponible') + '</div>' +
       (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
@@ -1103,10 +1079,10 @@
       if(v.t >= 1){ var cod = v.p.c, n = v.cant; quitarVista(v); agregarBasico(cod, n); }
       return;
     }
-    var meta = v.sale ? v.desde : posVista();
-    var ini = v.sale ? (v.ini || posVista()) : v.desde;
+    var meta = v.sale ? v.desde : v.desde.clone().lerp(_r.camara.position, 0.06);
+    var ini = v.sale ? (v.ini || meta) : v.desde;
     v.mesh.position.lerpVectors(ini, meta, e);
-    var tope = global.innerWidth >= 900 ? 0.9 : 0.62;
+    var tope = 0.55;
     v.mesh.scale.setScalar(v.sale ? tope - (tope - 0.4) * e : 0.4 + (tope - 0.4) * e);
     v.mesh.lookAt(_r.camara.position);
     v.mesh.rotation.z = 0;
