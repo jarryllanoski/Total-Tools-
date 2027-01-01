@@ -203,5 +203,27 @@ module.exports = async ({bloque, ok}) => {
     ok(true, 'después de hablar con el equipo, Toby sigue respondiendo');
     await revisar('chat con categorías accesible', t);
     await t.close();
+    const h = await abrir(nav, {width: 1440, height: 800});
+    await h.goto(nav.base + 'tienda.html?c=demo&p=DEMO003');
+    await h.waitForSelector('#tdFicha .tf-tabla');
+    const enGrilla = await h.evaluate(() => document.getElementById('tdFicha').parentElement.classList.contains('td-prod-g'));
+    await h.evaluate(() => { const c = document.getElementById('tdProducto'); c.scrollTop = c.scrollHeight / 3; });
+    await h.waitForTimeout(200);
+    const fija = await h.evaluate(() => { const r = document.querySelector('.td-compra [data-agregar]').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+    ok(enGrilla && fija && !(await h.$('#tdBarraPc')), 'computadora: al bajar por la ficha, «Agregar» sigue a la vista en su columna');
+    await h.evaluate(() => { const c = document.getElementById('tdProducto'); c.scrollTop = 0; });
+    await h.click('[data-volver]');
+    await h.waitForSelector('.td-celda');
+    await h.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 900); });
+    const y0 = await h.evaluate(() => scrollY);
+    await h.click('#tdBuscarBtn');
+    const mostrado = await h.evaluate(() => ({y: scrollY, vis: !document.getElementById('tdBusca').hidden, foco: document.activeElement.id, top: document.getElementById('tdBusca').getBoundingClientRect().top, exp: document.getElementById('tdBuscarBtn').getAttribute('aria-expanded')}));
+    ok(mostrado.vis && mostrado.foco === 'tdQ' && mostrado.top >= 0 && mostrado.top < 120 && Math.abs(mostrado.y - y0) < 80 && mostrado.exp === 'true', 'la lupa muestra el buscador arriba sin llevarte al inicio de la página');
+    await h.evaluate(() => window.scrollTo(0, scrollY + 200));
+    await h.waitForTimeout(150);
+    ok(await h.evaluate(() => document.getElementById('tdBusca').hidden), 'si sigues bajando, el buscador se esconde solo');
+    await h.click('#tdBuscarBtn'); await h.keyboard.press('Escape');
+    ok(await h.evaluate(() => document.getElementById('tdBusca').hidden && document.activeElement.id === 'tdBuscarBtn'), 'Esc lo cierra y el foco vuelve a la lupa');
+    await h.close();
   } finally { await nav.cerrar(); }
 };

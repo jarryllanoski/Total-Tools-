@@ -351,7 +351,9 @@ module.exports = async ({bloque, ok}) => {
     ok(V.explicar('Batería', 'TABLESS').indexOf('TABLESS') === 0 && V.explicar('Hoja', 'HSS').indexOf('HSS') === 0, 'glosario: TABLESS y HSS/HCS');
     const tsrc = E.leerReal('cliente/tienda.js');
     ok(/<p id="tdNoInc" class="td-noinc" hidden><\/p>/.test(tsrc) && /data-vercompat>ver compatibles<\/button>/.test(tsrc), 'junto a la compra: «No incluye…» con enlace a los compatibles');
-    ok(/id="tdBarraPc" aria-hidden="true"/.test(tsrc) && /var mostrar = !x\.isIntersecting && x\.boundingClientRect\.top < 0;/.test(tsrc) && /bb\.tabIndex = mostrar \? 0 : -1;/.test(tsrc) && /id="tdBarraPc" aria-hidden="true"><button type="button" class="td-ico" data-volver-pc tabindex="-1"/.test(tsrc), 'computadora: barra delgada con Agregar solo cuando el botón sale de la pantalla');
+    ok(!/tdBarraPc|td-barra-pc|agregar-pc/.test(tsrc) && /'<\/section>' \+\n      '<section id="tdFicha" class="td-ficha"/.test(tsrc) && /'<\/div><\/section><\/div>' \+\n      \(rel\.length/.test(tsrc), 'computadora: la ficha va debajo de la foto y la columna de compra queda fija al costado (sin barra repetida arriba)');
+    const tcss = E.leerReal('cliente/tienda.css');
+    ok(/\.td-prod-g>\.td-compra\{grid-column:3;grid-row:1\/3\}/.test(tcss) && /\.td-prod-g>\.td-ficha\{grid-column:2;grid-row:2;/.test(tcss) && /\.td-compra\{position:sticky;top:90px;align-self:start;/.test(tcss), 'la columna de compra ocupa todo el alto de la foto y la ficha, y se queda a la vista');
     const tx = V.textoCompartir(larga, 'Lavadora', 'A1', 'https://x/y');
     ok(/^\*Lavadora\* \(A1\)\n• Dato 0: 0 cm/.test(tx) && (tx.match(/• /g) || []).length === 12 && /https:\/\/x\/y$/.test(tx), 'compartir: nombre, código, hasta 12 datos y el link');
     ok(/Incluye: Pistola/.test(V.textoCompartir(f, 'L', 'A1')) && /Caja: 1x2 cm · 3 kg/.test(V.textoCompartir(f, 'L', 'A1')), 'compartir incluye accesorios y caja');
