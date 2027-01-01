@@ -47,7 +47,9 @@
     var R = global.Recorrido, T = global.THREE;
     var clave = (o.carro || 0) + '|' + (o.ver || []).join(',');
     if(clave === v.ver) return;
+    var antes = v.ver ? parseInt(v.ver, 10) || 0 : (o.carro || 0);
     v.ver = clave;
+    if((o.carro || 0) > antes){ var mas = R.etiqueta('+' + ((o.carro || 0) - antes), {fondo: R.col('t9').getStyle(), fuente: 26, alto: 44, escala: 0.0045}); mas.position.y = 2.3; v.g.add(mas); var t0 = Date.now(); var sube = function(){ var f = (Date.now() - t0) / 1200; if(f >= 1 || !mas.parent){ v.g.remove(mas); return; } mas.position.y = 2.3 + f * 0.5; if(mas.material) { mas.material.transparent = true; mas.material.opacity = 1 - f; } global.requestAnimationFrame(sube); }; global.requestAnimationFrame(sube); }
     while(v.carro.children.length > 2) v.carro.remove(v.carro.children[2]);
     v.carro.visible = (o.carro || 0) > 0;
     if(!v.carro.visible) return;
@@ -57,7 +59,7 @@
     (o.ver || []).forEach(function(c, i){
       var p = d.p.filter(function(q){ return q.c === c; })[0];
       if(!p || !/^https:\/\/firebasestorage\.googleapis\.com\//.test(p.t || '')) return;
-      var m = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({color: R.col('blanco'), side: T.DoubleSide}));
+      var m = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({color: R.col('blanco')}));
       m.position.set(-0.12 + i * 0.12, 0.64, 0); m.rotation.y = Math.PI / 2;
       var l = new T.TextureLoader(); l.setCrossOrigin('anonymous'); l.load(p.t, function(tx){ m.material.map = tx; m.material.needsUpdate = true; });
       v.carro.add(m);

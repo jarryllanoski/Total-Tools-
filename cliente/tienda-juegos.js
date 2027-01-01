@@ -130,6 +130,7 @@
         _ls('td_tobys_l', dia + ':' + hechos.join(','));
         _ls('td_tobys', dia + '|' + hallados);
         if(global.Tienda.toast) global.Tienda.toast(hallados >= 3 ? '¡Encontraste los 3 Tobys! Tienes un giro extra en la ruleta' : 'Encontraste un Toby escondido (' + hallados + ' de 3)');
+        if(hallados === 3) setTimeout(abrirRuleta, 1500);
       }};
       r.escena.add(sp); r.tocables.push(sp);
       _j.tobys.push(sp);

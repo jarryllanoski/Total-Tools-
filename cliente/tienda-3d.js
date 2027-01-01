@@ -286,22 +286,9 @@
     return ok;
   }
 
-  function cobrar(){
-    var Td = global.Tienda; if(!Td.abrirCarrito) return;
-    if(!Td.carrito().length){ Td.toast('Tu carrito está vacío: agrega productos desde los estantes'); return; }
-    _r.enCaja = true;
-    Td.abrirCarrito({cobrar: true, alPaso: function(){
-      var l = _r && _r.luzCaja; if(!l) return;
-      l.visible = true; var pj = l.userData.pj; if(pj) pj.rotation.y = Math.PI - 0.5;
-      _quieto = 0;
-      setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = Math.PI; _quieto = 0; }, 170);
-    }});
-  }
-  function vigilaCaja(){
-    var c = _r.mapa.caja, dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y - 0.5), d = Math.sqrt(dx * dx + dy * dy);
-    if(d > 2.6) _r.enCaja = false;
-    else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); }
-  }
+  function cobrar(){ if(global.Mundo3d && global.Mundo3d.cobrar) global.Mundo3d.cobrar(_r, function(){ _quieto = 0; }); }
+  function vigilaCaja(){ if(global.Mundo3d && global.Mundo3d.vigilaCaja) global.Mundo3d.vigilaCaja(_r, mirarHacia, cobrar); }
+
 
 
 
@@ -671,6 +658,7 @@
       pildora(c ? c.g : null);
       if(!c && _r.tira && !_r.tira.fija){ _r.tira = null; pintarTira(); }
       if(global.Recorrido.alEstante) global.Recorrido.alEstante(c);
+      if(c && global.Mundo3d && global.Mundo3d.oferta) global.Mundo3d.oferta(_r, c.g, {$: $, esc: esc});
     }
   }
 
@@ -830,10 +818,8 @@
 
   function zoom(d){ _r.cam.d = Math.max(DIST_MIN, Math.min(DIST_MAX, _r.cam.d + d)); _quieto = 0; }
 
-  function pasillosHtml(){
-    var vistos = {};
-    return '<div class="rc-pas" role="menu">' + _r.mapa.gondolas.filter(function(g){ if(vistos[g.cat]) return false; vistos[g.cat] = 1; return true; }).map(function(g){ return '<button type="button" role="menuitem" data-pasillo="' + esc(g.cat) + '">' + esc(g.n) + '<small>' + g.total + '</small></button>'; }).join('') + '</div>';
-  }
+  function pasillosHtml(){ return global.Mundo3d ? global.Mundo3d.pasillosHtml(_r.mapa, esc) : ''; }
+
 
   var ICO = {
     grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
@@ -862,6 +848,7 @@
     if(b.hasAttribute('data-asesor')){ if(global.Tienda.abrirAsesor) global.Tienda.abrirAsesor(null); return; }
     if(b.hasAttribute('data-planta')){ _r.planta = !_r.planta; b.setAttribute('aria-pressed', String(_r.planta)); vistaPlanta(); _quieto = 0; return; }
     if(b.hasAttribute('data-rapido')){ _r.rapido = !_r.rapido; b.setAttribute('aria-pressed', String(_r.rapido)); b.setAttribute('aria-label', 'Velocidad: ' + (_r.rapido ? 'rápido' : 'lento')); b.querySelector('b').textContent = _r.rapido ? 'Rápido' : 'Lento'; return; }
+    if(b.hasAttribute('data-musica')){ if(global.Mundo3d && global.Mundo3d.musica) global.Mundo3d.musica(!global.Mundo3d.sonando()); $('rcPas').innerHTML = pasillosHtml(); return; }
     if(b.hasAttribute('data-pasillos')){ var p = $('rcPas'); p.innerHTML = pasillosHtml(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); return; }
     if(b.hasAttribute('data-pasillo')){ $('rcPas').hidden = true; if(_r.planta){ _r.planta = false; vistaPlanta(); } irAGondola(b.getAttribute('data-pasillo')); return; }
   }
@@ -946,7 +933,8 @@
     var ayudas = {T: T, token: token, col: col, mat: mat, caja: caja, fusionar: fusionar, tarjetaMat: tarjetaMat, texto: texto, etiqueta: etiqueta, personaje: personaje, P: P};
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most);
     if(global.Mundo3d && global.Mundo3d.fila && mapa.fila && mapa.fila.prods.length){ var ex = global.Mundo3d.fila(mapa.fila, mapa, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); }
-    if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas)); tocables.push.apply(tocables, most.userData.cartas);
+    if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas));
+    if(global.Mundo3d && global.Mundo3d.pantallas) escena.add(global.Mundo3d.pantallas(mapa, d.p, ayudas, function(){ _quieto = 0; })); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var cj = global.Mundo3d ? global.Mundo3d.caja3d(mapa.caja, ayudas) : new T.Group(); escena.add(cj);
     var luzCaja = global.Mundo3d && global.Mundo3d.cajero ? global.Mundo3d.cajero(cj, mapa.caja, ayudas) : null; cj.children.forEach(function(c){ if(c.userData && c.userData.caja) tocables.push(c); });
@@ -997,6 +985,7 @@
   }
 
   function salir(){
+    if(global.Mundo3d && global.Mundo3d.sonando && global.Mundo3d.sonando()) global.Mundo3d.musica(false);
     _ls('td_modo', 'catalogo');
     if(!_r) return;
     global.cancelAnimationFrame(_r.cuadro);

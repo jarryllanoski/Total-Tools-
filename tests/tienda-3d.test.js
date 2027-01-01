@@ -140,8 +140,19 @@ module.exports = async ({bloque, ok}) => {
     ok(/function ambiente\(mp, h\)/.test(mu) && /h\.mat\('t2'\)/.test(mu) && /if\(global\.Mundo3d && global\.Mundo3d\.ambiente\) escena\.add\(global\.Mundo3d\.ambiente\(mapa, ayudas\)\);/.test(t3), 'un piso de color marca el recorrido principal');
     ok(/if\(vistos\[gd\.cat\]\) return; vistos\[gd\.cat\] = 1;/.test(mu) && /e\.position\.set\(esp \+ 0\.5, 3\.55, gd\.y \+ 0\.5\)/.test(mu), 'carteles colgados del techo con el nombre de cada sección');
     ok(/tramo\(1, 0\.05, mp\.W - 1, 0\.05, 0, 1\);/.test(mu) && /\[2\.75, 3\.45\]\.forEach/.test(mu), 'paredes llenas: repisas altas con cajas de stock en fondo y costados');
-    ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(t3), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
+    ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(mu), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
     ok(/if\(u\.p && u\.p\.s === 0 && !u\.agotado\)/.test(t3) && /texto\('AGOTADO'/.test(t3) && /p\.s !== 0; \}\)\)\.sort/.test(E.leerReal('cliente/tienda-plano.js')), 'sin stock: etiqueta «AGOTADO» suave en el estante (y no sale en la fila de la caja)');
     ok(/p\.s === 0 \? 'Agotado por ahora' : 'Disponible'/.test(t) && /\(p\.s === 0 \? '<button type="button" class="td-pildora sec" data-avisame>Avísame cuando llegue<\/button>' : ''\)/.test(t) && /avísenme cuando llegue \*' \+ _v\.prod\.c/.test(t), 'en el catálogo, un agotado ofrece «Avísame cuando llegue» por WhatsApp');
+  }
+
+  bloque('Más vida dentro de la tienda');
+  {
+    const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), ge = E.leerReal('cliente/tienda-3d-gente.js'), jg = E.leerReal('cliente/tienda-juegos.js');
+    ok(/function musica\(on\)/.test(mu) && /sal\.gain\.value = 0\.035;/.test(mu) && /data-musica aria-checked="/.test(mu) && !/musica\(true\)/.test(t3 + mu), 'música ambiente suave: apagada por defecto, se enciende desde «Pasillos»');
+    ok(/if\(global\.Mundo3d && global\.Mundo3d\.sonando && global\.Mundo3d\.sonando\(\)\) global\.Mundo3d\.musica\(false\);/.test(t3), 'al salir del 3D la música se apaga');
+    ok(/if\(_ofertas\[g\.cat\]\) return;/.test(mu) && /<small>En este pasillo<\/small>/.test(mu) && /setTimeout\(function\(\)\{ if\(e\.parentNode\) e\.remove\(\); \}, 6000\);/.test(mu), 'al entrar a un pasillo aparece su producto destacado (una vez por sección, se va solo)');
+    ok(/function pantallas\(mp, productos, h, pinta\)/.test(mu) && /pn\.k \+= 3; poner\(pn\);/.test(mu) && /clearInterval\(t\)/.test(mu), 'pantallas en las paredes que rotan destacados y se detienen al salir');
+    ok(/if\(hallados === 3\) setTimeout\(abrirRuleta, 1500\);/.test(jg), 'al encontrar los 3 Tobys se abre la ruleta con el giro extra');
+    ok(/if\(\(o\.carro \|\| 0\) > antes\)/.test(ge) && /R\.etiqueta\('\+' \+/.test(ge) && !/side: T\.DoubleSide/.test(ge), 'cuando otro cliente agrega algo, se ve un «+1» sobre su carrito (y sus fotos no salen volteadas)');
   }
 };
