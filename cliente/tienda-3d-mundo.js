@@ -464,6 +464,20 @@
 
 
 
+  function tiraPC(fila, quieto){
+    var c = fila.parentNode, fl = c.querySelectorAll('.t3-desp');
+    var ver = function(){ var max = fila.scrollWidth - fila.clientWidth - 16, ini = fila.scrollLeft <= 16, fin = fila.scrollLeft >= max; if(fl[0]) fl[0].hidden = ini; if(fl[1]) fl[1].hidden = fin; c.classList.toggle('t3-ini', ini); c.classList.toggle('t3-fin', fin); };
+    fila.addEventListener('scroll', ver, {passive: true}); ver();
+    fila.addEventListener('wheel', function(e){ if(Math.abs(e.deltaY) <= Math.abs(e.deltaX) || fila.scrollWidth <= fila.clientWidth) return; e.preventDefault(); fila.scrollLeft += e.deltaY; }, {passive: false});
+    var arr = null;
+    fila.addEventListener('dragstart', function(e){ e.preventDefault(); });
+    fila.addEventListener('pointerdown', function(e){ if(e.pointerType !== 'mouse' || e.button !== 0) return; arr = {x: e.clientX, s: fila.scrollLeft, mov: false, id: e.pointerId}; });
+    fila.addEventListener('pointermove', function(e){ if(!arr) return; var dx = e.clientX - arr.x; if(Math.abs(dx) > 6 && !arr.mov){ arr.mov = true; fila.classList.add('t3-arrastra'); try{ fila.setPointerCapture(arr.id); }catch(er){} } if(arr.mov) fila.scrollLeft = arr.s - dx; });
+    var fin = function(){ if(arr && arr.mov) fila.dataset.arr = '1'; arr = null; fila.classList.remove('t3-arrastra'); };
+    fila.addEventListener('pointerup', fin); fila.addEventListener('pointercancel', fin);
+    fila.addEventListener('click', function(e){ if(fila.dataset.arr){ delete fila.dataset.arr; e.preventDefault(); e.stopPropagation(); } }, true);
+    return quieto;
+  }
   function sobreBlanco(h, url, lado, ok, mal){
     var T = h.T, token = h.token;
     if(!url){ mal(); return; }
@@ -481,5 +495,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, flotante: flotante, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, tiraPC: tiraPC, flotante: flotante, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

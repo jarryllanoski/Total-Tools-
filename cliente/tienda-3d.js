@@ -817,10 +817,11 @@
     caja2.innerHTML = '<section class="t3-tira" aria-label="Productos de ' + esc(t.n) + '"><div class="t3-tira-cab"><b>' + esc(t.n) + '</b><span>' + lista.length + ' productos</span>' +
       '<div class="t3-fils">' + [['', 'Todo'], ['ofertas', 'Destacados'], ['foto', 'Con foto']].map(function(f){ return '<button type="button" class="t3-fil" data-tfil="' + f[0] + '" aria-pressed="' + (t.filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="td-ico" data-tcerrar aria-label="Cerrar estante" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
-      '<div class="t3-fila" id="t3Fila">' + (vis.length ? vis.map(itemTira).join('') : '<div class="t3-vacio">Nada en este filtro</div>') + (lista.length > vis.length ? '<button type="button" class="t3-mas" data-tmas>Ver más (' + (lista.length - vis.length) + ')</button>' : '') + '</div></section>';
+      '<div class="t3-fila-c"><button type="button" class="t3-desp" data-tdesp="-1" aria-label="Ver productos anteriores" title="Anteriores" hidden>‹</button><div class="t3-fila" id="t3Fila">' + (vis.length ? vis.map(itemTira).join('') : '<div class="t3-vacio">Nada en este filtro</div>') + (lista.length > vis.length ? '<button type="button" class="t3-mas" data-tmas>Ver más (' + (lista.length - vis.length) + ')</button>' : '') + '</div><button type="button" class="t3-desp" data-tdesp="1" aria-label="Ver más productos" title="Siguientes" hidden>›</button></div></section>';
     $('rcTienda').classList.add('t3-con-tira');
     var fila = $('t3Fila');
     if(fila && t.scroll) fila.scrollLeft = t.scroll;
+    if(fila && global.Mundo3d && global.Mundo3d.tiraPC) global.Mundo3d.tiraPC(fila, _reducido());
     if(fila) fila.addEventListener('scroll', function(){ if(_r && _r.tira){ _r.tira.scroll = fila.scrollLeft; if(fila.scrollLeft + fila.clientWidth > fila.scrollWidth - 200 && lista.length > _r.tira.pag * POR_TIRA){ _r.tira.pag++; pintarTira(); } } }, {passive: true});
   }
 
@@ -843,6 +844,7 @@
     if(b.hasAttribute('data-abrir-tira')){ var g0 = _r.mapa.gondolas.filter(function(x){ return x.cat === b.getAttribute('data-abrir-tira'); })[0]; if(g0){ _r.tira = null; abrirTira(g0); pildora(null); } return; }
     if(b.hasAttribute('data-tcerrar')){ _r.tira = null; _r.tiraCerrada = _r.cercaClave; pintarTira(); return; }
     if(b.hasAttribute('data-tfil')){ _r.tira.filtro = b.getAttribute('data-tfil'); _r.tira.pag = 1; _r.tira.scroll = 0; pintarTira(); return; }
+    if(b.hasAttribute('data-tdesp')){ var fl = $('t3Fila'); if(fl) fl.scrollBy({left: Number(b.getAttribute('data-tdesp')) * fl.clientWidth * 0.85, behavior: _reducido() ? 'auto' : 'smooth'}); return; }
     if(b.hasAttribute('data-tmas')){ _r.tira.pag++; pintarTira(); return; }
     if(b.hasAttribute('data-tver')) return abrirProducto(b.getAttribute('data-tver'));
     if(b.hasAttribute('data-tllevar')){ var c = b.getAttribute('data-tllevar'); if(!irAProducto(c)) abrirProducto(c); return; }

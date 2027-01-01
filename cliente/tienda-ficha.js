@@ -248,5 +248,23 @@
 
   if(global.document && global.document.addEventListener) global.document.addEventListener('click', _click);
 
-  global.FichaVista = {noIncluye: noIncluye, gruposCompatibles: gruposCompatibles, contenidoSet: contenidoSet, etiqueta: etiqueta, voltajeDe: voltajeDe, html: html, claves: claves, explicar: explicar, primeraFrase: primeraFrase, compatibles: compatibles, textoCompartir: textoCompartir, responder: responder, VISIBLES: VISIBLES};
+  function alinear(caja){
+    if(!caja) return;
+    var g = caja.querySelector('.td-prod-g'); if(!g) return;
+    var fijar = function(){
+      var c = g.querySelector('.td-compra'), a = g.querySelector('.tf-acc'); if(!c) return;
+      if(!a || global.innerWidth < 1000){ if(c.style.paddingBottom) c.style.paddingBottom = ''; return; }
+      var fi = g.querySelector('.td-ficha'), q = c.querySelector('[data-preguntar]'), gb = (fi || g).getBoundingClientRect(), ab = a.getBoundingClientRect().bottom;
+      var pad = parseFloat(global.getComputedStyle(c).paddingBottom) || 0, cb = c.getBoundingClientRect().bottom - pad;
+      var d = Math.round(gb.bottom - ab - (q ? cb - q.getBoundingClientRect().bottom : 0));
+      var nuevo = d > 0 && ab - g.getBoundingClientRect().top > c.offsetHeight - pad + d ? d + 'px' : '';
+      if(c.style.paddingBottom !== nuevo) c.style.paddingBottom = nuevo;
+    };
+    caja._fijar = fijar;
+    if(global.ResizeObserver){ if(caja._alinea) caja._alinea.disconnect(); caja._alinea = new global.ResizeObserver(fijar); caja._alinea.observe(g); var fi = g.querySelector('.td-ficha'); if(fi) caja._alinea.observe(fi); }
+    if(!caja._alScroll){ caja._alScroll = true; var t = 0; caja.addEventListener('scroll', function(){ if(!t) t = global.requestAnimationFrame(function(){ t = 0; if(caja._fijar) caja._fijar(); }); }, {passive: true}); }
+    fijar();
+  }
+
+  global.FichaVista = {alinear: alinear, noIncluye: noIncluye, gruposCompatibles: gruposCompatibles, contenidoSet: contenidoSet, etiqueta: etiqueta, voltajeDe: voltajeDe, html: html, claves: claves, explicar: explicar, primeraFrase: primeraFrase, compatibles: compatibles, textoCompartir: textoCompartir, responder: responder, VISIBLES: VISIBLES};
 })(window);

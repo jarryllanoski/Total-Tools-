@@ -228,5 +228,17 @@ module.exports = async ({bloque, ok}) => {
     ok(/yo: \{x: ini\.x \+ 0\.5, y: ini\.y \+ 0\.5, rot: -Math\.PI \/ 2\}/.test(t3) && /if\(!_r\.planta && yo\.x < m\.mx\)/.test(t3), 'entras mirando hacia los pasillos y la cámara no atraviesa las paredes');
     ok(/letrero\.position\.set\(X \+ 0\.31, alto \+ 0\.75, Z \/ 2\); letrero\.rotation\.y = Math\.PI \/ 2;/.test(mu), 'la fachada con el letrero queda del lado de la entrada');
   }
+
+  bloque('Comodidad en PC: tira, X visible y ficha alineada');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
+    ok(/data-tdesp="-1" aria-label="Ver productos anteriores" title="Anteriores" hidden>‹/.test(t3) && /data-tdesp="1" aria-label="Ver más productos" title="Siguientes" hidden>›/.test(t3) && /fl\.scrollBy\(\{left: Number\(b\.getAttribute\('data-tdesp'\)\) \* fl\.clientWidth \* 0\.85/.test(t3), 'tira: flechas grandes a los lados que avanzan de a una pantalla');
+    ok(/if\(fl\[0\]\) fl\[0\]\.hidden = ini; if\(fl\[1\]\) fl\[1\]\.hidden = fin;/.test(mu), 'cada flecha aparece solo si hay más productos hacia ese lado');
+    ok(/fila\.addEventListener\('wheel', function\(e\)\{ if\(Math\.abs\(e\.deltaY\) <= Math\.abs\(e\.deltaX\)/.test(mu) && /fila\.scrollLeft \+= e\.deltaY;/.test(mu), 'la rueda del mouse mueve la tira de lado');
+    ok(/if\(e\.pointerType !== 'mouse' \|\| e\.button !== 0\) return;/.test(mu) && /fila\.addEventListener\('click', function\(e\)\{ if\(fila\.dataset\.arr\)\{ delete fila\.dataset\.arr; e\.preventDefault\(\); e\.stopPropagation\(\); \} \}, true\);/.test(mu) && /fila\.addEventListener\('dragstart', function\(e\)\{ e\.preventDefault\(\); \}\);/.test(mu), 'se puede arrastrar con el mouse sin abrir un producto por error');
+    ok(/@media \(pointer:fine\)\{\.t3-fila\{scrollbar-width:none;cursor:grab;/.test(css) && /mask-image:linear-gradient\(to right,transparent,var\(--negro\) 48px/.test(css) && /@media \(pointer:coarse\)\{\.t3-desp\{display:none\}\}/.test(css), 'en PC la barra fina se esconde y un borde suave avisa que hay más; en celular se desliza con el dedo');
+    ok(/\.t3-vx\{position:sticky;top:0;justify-self:end;z-index:2;/.test(css), 'la X del producto queda fija arriba aunque bajes una ficha larga');
+    ok(/function alinear\(caja\)/.test(E.leerReal('cliente/tienda-ficha.js')) && /var d = Math\.round\(gb\.bottom - ab - \(q \? cb - q\.getBoundingClientRect\(\)\.bottom : 0\)\);/.test(E.leerReal('cliente/tienda-ficha.js')) && /if\(r\.V\.alinear\) r\.V\.alinear\(\$\('tdProducto'\)\);/.test(td), 'ficha en PC: «Preguntar a un asesor» termina alineado con «Compartir ficha»');
+  }
 };
 

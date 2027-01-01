@@ -163,6 +163,7 @@
       var ni = $('tdNoInc'), txt = r.V.noIncluye(r.f);
       if(ni && txt){ ni.innerHTML = esc(txt) + (caja && caja.querySelector('.tf > .tf-b[id]') ? ' · <button type="button" class="td-lnk" data-vercompat>ver compatibles</button>' : ''); ni.hidden = false; }
       if(ch && ch.hidden){ var h = _lista(datosClave(r.f)); if(datosClave(r.f).length){ ch.innerHTML = h; ch.hidden = false; } }
+      if(r.V.alinear) r.V.alinear($('tdProducto'));
     }, falla);
   }
 
