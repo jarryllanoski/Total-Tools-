@@ -141,13 +141,14 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Caminando, si una góndola tapa la vista la cámara sube (`ALTO_SOBRE`); solo se acerca ante las paredes.
 - Ver un producto: en PC la foto flota mediana a un costado del personaje, medio inclinada, sin marco y siempre derecha (`flotante()` en el mundo); en celular el producto sale del estante (queda el hueco) y la foto va en el panel; al cerrar vuelve a su lugar.
 - La pastilla «Ver los N de …» abre la tira del pasillo. En PC la tira tiene flechas ‹ › que aparecen solo si hay más, se mueve con la rueda del mouse y se arrastra (`tiraPC()` en el mundo); en celular se desliza con el dedo.
-- En el panel del producto la X queda fija arriba aunque bajes una ficha larga. «Ir a la caja» está dentro del carrito (solo en la tienda 3D).
-- El chat de Delfi mantiene «Ver»: abre la ficha del catálogo normal y al cerrarla vuelves al 3D.
+- En el panel del producto la X queda fija arriba aunque bajes una ficha larga. En PC, cantidad, «Agregar al carrito», «Preguntar a Delfi» y «Compartir» forman un bloque fijo abajo en dos columnas iguales. «Ir a la caja» está dentro del carrito (solo en la tienda 3D).
+- El chat de Delfi se abre sin teclado en celular (aparece al tocar la caja de texto o «Busco una herramienta»). Mantiene «Ver»: abre la ficha del catálogo normal y al cerrarla vuelves al 3D.
 
 ## Tienda 3D: caja, ambiente y vida (`cliente/tienda-3d-mundo.js`)
-- Una sola caja adelante a la izquierda, junto a la salida: el cliente llega por una fila guiada con dos exhibidores bajos de accesorios baratos (12, sin los agotados). Tocar un producto de la caja o de destacados lo abre ahí mismo.
-- Al pasar los productos, antes de pagar: «¿Te falta algo?» con 3 o 4 complementos (`complementos()`: batería o cargador del mismo voltaje, discos para amoladora, brocas para taladro, caretas para soldadora; nunca otra herramienta, agotados ni sin foto; con precios, solo los baratos frente a la compra). Se agregan de un toque al ticket y el total se actualiza; cierre con «¡Listo!» y un efecto breve.
-- Cajero con vida (`vida()`): saluda con la mano, pasa productos con el brazo, llena la bolsa, imprime el ticket y agradece; mira al cliente cuando está cerca.
+- Caja en media U pegada al frente, a la izquierda de la puerta al entrar (`cliente/tienda-3d-caja.js`): el cajero atiende desde adentro mirando a la tienda; luz bajo la tapa, cartel «CAJA», pantalla que muestra el cobro, banda por la que pasan los productos hasta la bolsa y productos chicos al frente. La fila corta de «Último momento» desemboca en la boca de la U (`caja.frente`) y al pagar se sale derecho.
+- Tocar un producto de la caja o de destacados lo abre ahí mismo.
+- «¿Te falta algo?» tras pasar los productos (`complementos()`: batería o cargador del mismo voltaje, discos, brocas, caretas; nunca otra herramienta, agotados ni sin foto). Se ofrece amable y con «No, gracias · Ir a pagar» del mismo peso. Si dice que no, el cajero responde sin culpa, «Cómo pagar» se ilumina y no vuelve a aparecer en la visita salvo que agregue algo nuevo. Si agrega, pasa por la banda y el botón cambia a «Listo · Ir a pagar». A los 15 s se achica a un botón pequeño; se cierra solo al pagar, al alejarse o con Esc. PC: tarjeta flotante fuera del carrito. Celular: fila compacta antes del total y el carrito no cubre toda la pantalla.
+- Cajero con vida (`vidaCaja()`): saluda, pasa productos con el brazo, llena la bolsa, imprime el ticket y agradece; mira al cliente cuando está cerca.
 - La ruleta gira para mirar al cliente desde donde esté, con luces y un giro lento. Cajero y ruleta se animan solo de cerca.
 - Piso de color en el pasillo principal, el del medio y el del fondo, y por zona (taller, electricidad, soldadura, jardín) con su cartel.
 - Cada pasillo lleva colgado en su cabecera el número y la sección (visible desde el pasillo principal).

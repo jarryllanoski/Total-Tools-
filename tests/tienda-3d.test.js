@@ -207,7 +207,7 @@ module.exports = async ({bloque, ok}) => {
   {
     const doc = E.leerReal('docs/CATALOGO.md'), ay = E.leerReal('panel/pantalla/ayuda.js');
     ok(/## Cámara y controles/.test(doc) && /## Distribución tipo ferretería/.test(doc) && !/## Controles e intención/.test(doc), 'la documentación explica los controles y la distribución nueva');
-    ok(/¿Cómo se mueven los clientes en la tienda 3D\?/.test(ay) && /Como una ferretería: entras por el frente/.test(ay) && !/¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 42;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')) && /¿Qué pasa cuando el cliente llega a la caja de la tienda 3D\?/.test(ay) && /«¿Te falta algo\?»/.test(doc), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
+    ok(/¿Cómo se mueven los clientes en la tienda 3D\?/.test(ay) && /Como una ferretería: entras por el frente/.test(ay) && !/¿Por qué la tienda 3D es más corta ahora\?/.test(ay) && /var VERSION = 43;/.test(E.leerReal('panel/pantalla/ayuda-puerta.js')) && /decir «No, gracias» sin que se lo vuelvan a ofrecer/.test(ay) && /Caja en media U pegada al frente/.test(doc) && /¿Qué pasa cuando el cliente llega a la caja de la tienda 3D\?/.test(ay) && /«¿Te falta algo\?»/.test(doc), 'la Ayuda del panel lo cuenta en palabras simples (y se renueva)');
   }
 
   bloque('Moverse bien en celular y PC');
