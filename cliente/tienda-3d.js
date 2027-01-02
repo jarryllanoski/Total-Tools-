@@ -997,9 +997,9 @@
       '<div class="td-precio td-mono">' + (p.p ? soles(p.p) : 'Precio a consultar') + '</div><div class="td-disp">' + (p.s === 0 ? 'Agotado por ahora' : 'Disponible') + '</div>' +
       (global.Tienda.opinionesHtml ? global.Tienda.opinionesHtml() : '') + '<div id="t3Chips" class="td-chips"' + (p.x && global.Tienda.chipsHtml ? '>' + global.Tienda.chipsHtml(p) : ' hidden>') + '</div>' +
       (p.d || p.f ? '<details class="t3-ficha"' + (p.f ? ' id="t3Ficha"' : '') + '><summary>' + (p.f ? 'Ficha técnica' : 'Descripción') + '</summary>' + (p.d ? '<div class="td-texto">' + esc(p.d) + '</div>' : '') + '<div class="t3-fi"></div></details>' : '') +
-      '<div class="t3-vfila t3-vacc"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +
+      '<div class="t3-vpie"><div class="t3-vfila t3-vacc"><div class="td-cant" role="group" aria-label="Cantidad"><button type="button" data-vcant="-1" aria-label="Menos" title="Menos">−</button><output id="t3Cant">' + v.cant + '</output><button type="button" data-vcant="1" aria-label="Más" title="Más">+</button></div>' +
       '<button type="button" class="td-pildora" data-vagregar>Agregar al carrito</button></div>' +
-      '<div class="t3-vfila"><button type="button" class="td-pildora sec" data-vpreguntar>Preguntar a Delfi</button><button type="button" class="td-pildora sec" data-vcompartir>Compartir</button></div></aside>';
+      '<div class="t3-vfila"><button type="button" class="td-pildora sec" data-vpreguntar>Preguntar a Delfi</button><button type="button" class="td-pildora sec" data-vcompartir>Compartir</button></div></div></aside>';
     var b = capa.querySelector('[data-vagregar]'); if(b) setTimeout(function(){ try{ b.focus({preventScroll: true}); }catch(e){} }, 60);
     var Td = global.Tienda;
     if(p.f && Td.fichaCompleta) Td.fichaCompleta(p).then(function(r){
