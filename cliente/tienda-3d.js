@@ -5,7 +5,7 @@
   var GLTF_URL = 'vendor/GLTFLoader.js?v=1';
   var SALA_URL = 'cliente/tienda-sala.js?v=2';
   var GENTE_URL = 'cliente/tienda-3d-gente.js?v=1';
-  var MUNDO_URL = 'cliente/tienda-3d-mundo.js?v=1';
+  var MUNDO_URL = 'cliente/tienda-3d-mundo.js?v=1', CAJA_URL = 'cliente/tienda-3d-caja.js?v=1';
   var JUEGOS_URL = 'cliente/tienda-juegos.js?v=1';
   var DELFI_GLB = 'marca/delfi.glb';
   var VEL = 2.6, VEL_RAPIDO = 5.2, RADIO = 0.28, CERCA_TEX = 11;
@@ -262,7 +262,8 @@
 
   function irCaja(n){
     var cs = _r.mapa.cajas || [_r.mapa.caja], c = cs[typeof n === 'number' ? n : global.Mundo3d.cajaCerca(_r)] || cs[0];
-    irA(c.x + 1, c.y - 1, function(){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); });
+    var f = c.frente || {x: c.x + 1, y: c.y - 1};
+    irA(f.x, f.y, function(){ _r.yo.rot = c.u ? Math.PI / 2 : Math.PI; cobrar(); });
   }
   function cobrar(){ if(global.Mundo3d && global.Mundo3d.cobrar) global.Mundo3d.cobrar(_r, function(){ _quieto = 0; }); }
   function vigilaCaja(){ if(global.Mundo3d && global.Mundo3d.vigilaCaja) global.Mundo3d.vigilaCaja(_r, mirarHacia, cobrar); }
@@ -880,7 +881,7 @@
     if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas));
     if(global.Mundo3d && global.Mundo3d.pantallas) escena.add(global.Mundo3d.pantallas(mapa, d.p, ayudas, function(){ _quieto = 0; })); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
-    var luces = (mapa.cajas || [mapa.caja]).map(function(c, i){ var cj = global.Mundo3d.caja3d(c, ayudas, i); escena.add(cj); cj.children.forEach(function(o){ if(o.userData && o.userData.caja) tocables.push(o); }); return global.Mundo3d.cajero(cj, c, ayudas); }), luzCaja = luces[0];
+    var luces = (mapa.cajas || [mapa.caja]).map(function(c, i){ var cj = global.Mundo3d.caja3d(c, ayudas, i); escena.add(cj); cj.children.forEach(function(o){ if(o.userData && o.userData.caja) tocables.push(o); }); (cj.userData.cartas || []).forEach(function(o){ tocables.push(o); most.userData.cartas.push(o); }); return global.Mundo3d.cajero(cj, c, ayudas); }), luzCaja = luces[0];
     var pj = personaje(look);
     escena.add(pj);
     var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
@@ -954,6 +955,7 @@
     if(!global.THREE) await cargarScript(THREE_URL);
     T = global.THREE; _vf = new T.Vector3();
     if(!global.Mundo3d) await cargarScript(MUNDO_URL).catch(function(){});
+    if(global.Mundo3d && !global.Mundo3d.caja3d) await cargarScript(CAJA_URL).catch(function(){});
     return true;
   }
 

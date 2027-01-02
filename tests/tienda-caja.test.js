@@ -57,7 +57,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Caja 3D: cajero, escáner y total');
   {
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'));
     const t3 = E.leerReal('cliente/tienda-3d.js');
     ok(/function cajero\(grupo, c, h\)/.test(mu) && /h\.personaje\(h\.P\(\)\.lookDe\('electricista'\)\)/.test(mu) && /luz\.visible = false; grupo\.add\(luz\);/.test(mu), 'detrás del mostrador hay un cajero, una computadora y un escáner con luz');
     const t = E.leerReal('cliente/tienda.js');
@@ -66,9 +66,9 @@ module.exports = async ({bloque, ok}) => {
     ok(/if\(tot && t\.total && paso\) tot\.textContent = soles\(0\);/.test(t) && /if\(tot\) tot\.textContent = t\.total \? soles\(suma\) : 'A consultar';/.test(t), 'el total empieza en cero y sube con cada producto');
     ok(/Tu carrito está vacío: agrega productos desde los estantes/.test(mu) && !/function cobrar\(h\)|t3-caja/.test(mu + E.leerReal('cliente/tienda-extra.css')), 'carrito vacío lo dice; ya no hay una segunda ventana de caja');
     ok(/esc\(tot\.total \? soles\(tot\.total\) : 'A consultar'\)/.test(t), 'sin precios: «A consultar» en vez de S/ 0.00');
-    ok(/if\(d < 1\.3 && !_r\.enCaja && !_r\.viendo && global\.Tienda\.carrito\(\)\.length\)/.test(mu) && /if\(d > 2\.6\) _r\.enCaja = false;/.test(mu) && /luz\.userData\.pj = pj;/.test(mu), 'al acercarte a la caja con productos, se cobra una vez; el cajero gira y la luz del escáner parpadea con cada producto');
-    ok(/irA\(c\.x \+ 1, c\.y - 1, function\(\)\{ mirarHacia\(\{x: c\.x \+ 1, y: c\.y \+ 1\}\); cobrar\(\); \}\);/.test(t3) && /if\(u\.caja\)\{ irCaja\(u\.n\); return; \}/.test(t3), 'tocar una caja te lleva a esa caja y empieza a cobrar');
-    ok(!/mat\('g12'\)\); tapa/.test(mu) && /etiqueta\('CAJA' \+ \(n \? ' ' \+ \(n \+ 1\) : ''\), \{fondo: token\('t9'\)/.test(mu) && /global\.Mundo3d\.caja3d\(c, ayudas, i\)/.test(t3), 'mostrador claro con letrero teal CAJA');
+    ok(/if\(d < 1\.3 && !_r\.enCaja && !_r\.viendo && global\.Tienda\.carrito\(\)\.length\)/.test(mu) && /if\(d > 2\.6\)\{ _r\.enCaja = false; cerrarOferta\(_r\); \}/.test(mu) && /luz\.userData = \{pj: pj,/.test(mu), 'al acercarte a la caja con productos, se cobra una vez; el cajero gira y la luz del escáner parpadea con cada producto');
+    ok(/irA\(f\.x, f\.y, function\(\)\{ _r\.yo\.rot = c\.u \? Math\.PI \/ 2 : Math\.PI; cobrar\(\); \}\);/.test(t3) && /if\(u\.caja\)\{ irCaja\(u\.n\); return; \}/.test(t3), 'tocar una caja te lleva a esa caja y empieza a cobrar');
+    ok(!/mat\('g12'\)\); tapa/.test(mu) && /etiqueta\('CAJA', \{fondo: token\('t9'\), fuente: 40/.test(mu) && /global\.Mundo3d\.caja3d\(c, ayudas, i\)/.test(t3), 'mostrador claro con letrero teal CAJA');
   }
 
   bloque('Caja: el panel guarda los medios de pago');

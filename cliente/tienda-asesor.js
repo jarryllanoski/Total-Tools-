@@ -339,7 +339,7 @@
       _chips(_sugerencias());
     }
     if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?' + (prod.f ? ' Puedo contarte lo que dice su ficha técnica.' : '')); _chips(prod.f ? ['¿Para qué sirve?', '¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona'] : ['Hablar con una persona']); }
-    setTimeout(function(){ var q = $('asQ'); if(q) q.focus(); }, 60);
+    setTimeout(function(){ var q = $('asQ'); if(q && !(global.matchMedia && global.matchMedia('(pointer: coarse)').matches)) q.focus(); }, 60);
   }
   function cerrar(){ var c = $('asChat'); if(c) c.hidden = true; _a.abierto = false; }
   function _bienvenida(){

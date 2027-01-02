@@ -67,17 +67,19 @@
     });
     var mostrador = {x: mx - 9, y: zc, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
     if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
-    var caja = {x: mx - 7, y: zc + 5, largo: 3}, fy = caja.y;
+    var caja = {x: mx - 3, y: zc + 3, largo: 4, u: true, frente: {x: mx - 4, y: zc + 4}};
     var cruces = [];
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
     var kiosko = cruces.length ? {x: esp, y: cruces[Math.floor((cruces.length - 1) / 2)]} : filas > 1 ? {x: esp, y: filaY(Math.floor((filas - 1) / 2)) + 2} : {x: pasillo + 2, y: 1};
     var baratos = ordenar(prods.filter(function(p){ return p.t && AL_FINAL.indexOf(p.k) >= 0 && p.s !== 0; })).sort(function(a, b){ return (a.p || 9e9) - (b.p || 9e9); }).slice(0, 12);
-    var fila = {izq: caja.x - 1, der: caja.x + caja.largo, y0: fy - 3, y1: fy - 1, prods: baratos};
+    caja.imp = baratos.slice(0, 4);
+    var fila = {x0: mx - 8, x1: mx - 5, y0: caja.y, y1: caja.y + 3, prods: baratos.slice(4)};
     var informes = {x: mx - 3, y: zc - 4};
     for(var a = 0; a < mostrador.largo; a++) celdas[mostrador.y][mostrador.x + a] = 2;
-    for(var b = 0; b < caja.largo; b++) celdas[fy][caja.x + b] = 3;
+    for(var b = 0; b < caja.largo; b++) celdas[caja.y + b][caja.x] = 3;
+    [caja.y, caja.y + caja.largo - 1].forEach(function(z){ celdas[z][mx - 2] = 3; celdas[z][mx - 1] = 3; });
     celdas[kiosko.y][kiosko.x] = 4;
-    if(baratos.length) for(var fr = fila.y0; fr <= fila.y1; fr++){ celdas[fr][fila.izq] = 2; if(fila.der < W - 1) celdas[fr][fila.der] = 2; }
+    if(baratos.length) for(var fx = fila.x0; fx <= fila.x1; fx++){ celdas[fila.y0][fx] = 2; celdas[fila.y1][fx] = 2; }
     return {W: W, H: H, muro: muro, mx: mx, pasillo: pasillo, esp: esp, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
       inicio: {x: mx + 3, y: zc}, dentro: {x: mx - 5, y: zc}, LARGO: LARGO, ESTANTES: ESTANTES};
   }

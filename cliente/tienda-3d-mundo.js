@@ -156,45 +156,9 @@
     setTimeout(fuera, 9000);
   }
 
-  function cajero(grupo, c, h){
-    var T = h.T;
-    var pj = h.personaje(h.P().lookDe('electricista'));
-    pj.position.set(c.largo / 2 - 0.1, 0, 1.25); pj.rotation.y = Math.PI; grupo.add(pj);
-    var pc = h.fusionar([[0.55, 0.36, 0.04, c.largo / 2 + 0.95, 1.32, 0.7], [0.06, 0.28, 0.06, c.largo / 2 + 0.95, 1.06, 0.7], [0.4, 0.02, 0.16, c.largo / 2 + 0.95, 1.0, 0.45]], h.mat('g11'));
-    grupo.add(pc);
-    var brillo = new T.Mesh(new T.PlaneGeometry(0.5, 0.31), new T.MeshBasicMaterial({color: h.col('t3')}));
-    brillo.position.set(c.largo / 2 + 0.95, 1.32, 0.723); grupo.add(brillo);
-    var lector = h.fusionar([[0.3, 0.05, 0.22, c.largo / 2 - 0.85, 1.02, 0.4], [0.1, 0.16, 0.1, c.largo / 2 - 0.85, 1.12, 0.52]], h.mat('g9'));
-    grupo.add(lector);
-    var luz = new T.Mesh(new T.PlaneGeometry(0.26, 0.18), new T.MeshBasicMaterial({color: h.col('r9'), transparent: true, opacity: 0.85}));
-    luz.rotation.x = -Math.PI / 2; luz.position.set(c.largo / 2 - 0.85, 1.05, 0.4); luz.visible = false; grupo.add(luz);
-    luz.userData.pj = pj;
-    var bolsa = h.caja(0.34, 0.4, 0.22, h.mat('t9')); bolsa.position.set(c.largo / 2 + 0.3, 1.2, 0.35); bolsa.visible = false; grupo.add(bolsa);
-    var ticket = new T.Mesh(new T.PlaneGeometry(0.1, 0.32), new T.MeshBasicMaterial({color: h.col('blanco'), side: T.DoubleSide})); ticket.position.set(c.largo / 2 + 0.95, 1.03, 0.3); ticket.rotation.x = -1.2; ticket.visible = false; grupo.add(ticket);
-    luz.userData.bolsa = bolsa; luz.userData.ticket = ticket;
-    return luz;
-  }
 
-  function fila(f, mp, h){
-    var T = h.T, g = new T.Group(), cartas = [], alto = 1.1, largo = f.y1 - f.y0 + 1;
-    var lados = [{x: f.izq, rot: Math.PI / 2, dx: 0.97}].concat(f.der < mp.W - 1 ? [{x: f.der, rot: -Math.PI / 2, dx: 0.03}] : []);
-    var cajas = [], tapas = [];
-    lados.forEach(function(l){ cajas.push([0.6, alto, largo - 0.1, l.x + 0.5, alto / 2, f.y0 + largo / 2]); tapas.push([0.66, 0.05, largo, l.x + 0.5, alto + 0.025, f.y0 + largo / 2]); });
-    g.add(h.fusionar(cajas, h.mat('t8'))); g.add(h.fusionar(tapas, h.mat('arte-madera')));
-    var cartel = h.etiqueta('ÚLTIMO MOMENTO', {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0045}); cartel.position.set(f.izq + 0.5, 1.75, f.y0 + largo / 2); g.add(cartel);
-    var geo = new T.PlaneGeometry(0.34, 0.34), blanco = h.tarjetaMat(), k = 0;
-    lados.forEach(function(l){
-      for(var i = 0; i < largo * 2 && k < f.prods.length; i++){
-        var c = new T.Mesh(geo, blanco);
-        c.position.set(l.x + (l.rot > 0 ? 0.81 : 0.19), 0.82 - Math.floor(i / largo) * 0.4, f.y0 + 0.5 + (i % largo));
-        c.rotation.y = l.rot;
-        c.userData = {p: f.prods[k++], mostrador: true, cargada: false};
-        g.add(c); cartas.push(c);
-      }
-    });
-    g.userData = {cartas: cartas, mats: []};
-    return g;
-  }
+
+
 
   function ambiente(mp, h){
     var T = h.T, g = new T.Group(), esp = mp.esp || 2 + mp.LARGO + 1, pa = (mp.pasillo || mp.W - 4) + 2, fin = mp.muro - 1;
@@ -220,10 +184,10 @@
     var cx = cv.getContext('2d'); cx.fillStyle = h.token('t9'); cx.beginPath(); cx.moveTo(32, 6); cx.lineTo(58, 34); cx.lineTo(42, 34); cx.lineTo(42, 58); cx.lineTo(22, 58); cx.lineTo(22, 34); cx.lineTo(6, 34); cx.closePath(); cx.fill();
     var fm = new T.MeshBasicMaterial({map: new T.CanvasTexture(cv), transparent: true, depthWrite: false}), fg = new T.PlaneGeometry(0.7, 0.7);
     (mp.cajas || [mp.caja]).forEach(function(c){
-      var ax = pa, az = c.y - 4, bx = c.x + c.largo / 2, bz = c.y - 1, ux = bx - ax, uz = bz - az, l = Math.sqrt(ux * ux + uz * uz) || 1;
+      var fr = c.frente || {x: c.x + 1, y: c.y - 1}, ax = pa, az = fr.y + 0.5, bx = fr.x - 4.5, bz = fr.y + 0.5, ux = bx - ax, uz = bz - az, l = Math.sqrt(ux * ux + uz * uz) || 1;
       for(var t = 0.15; t < 0.95; t += 0.2){ var f = new T.Mesh(fg, fm); f.rotation.set(-Math.PI / 2, 0, Math.atan2(-ux / l, -uz / l)); f.position.set(ax + ux * t, 0.015, az + uz * t); g.add(f); }
     });
-    var c0 = mp.caja, sc = h.etiqueta('CAJA  ›', {fondo: h.token('t9'), fuente: 34, alto: 62, escala: 0.0058}); sc.position.set(pa, 3.3, c0.y - 1); g.add(sc);
+    var c0 = mp.caja, f0 = c0.frente || {x: c0.x + 1, y: c0.y - 1}, sc = h.etiqueta('CAJA  ›', {fondo: h.token('t9'), fuente: 34, alto: 62, escala: 0.0058}); sc.position.set(pa, 3.3, f0.y + 1); g.add(sc);
     return g;
   }
 
@@ -254,17 +218,7 @@
   }
   var OFRECE = '¿Te ayudo a encontrar algo?';
 
-  function caja3d(c, h, n){
-    var T = h.T, caja = h.caja, mat = h.mat, etiqueta = h.etiqueta, token = h.token;
-    var grupo = new T.Group();
-    var cuerpo = caja(c.largo, 0.95, 0.8, mat('t8')); cuerpo.position.set(c.largo / 2, 0.475, 0.5); grupo.add(cuerpo);
-    var tapa = caja(c.largo + 0.1, 0.05, 0.9, mat('arte-madera')); tapa.position.set(c.largo / 2, 0.97, 0.5); grupo.add(tapa);
-    var cartel = etiqueta('CAJA' + (n ? ' ' + (n + 1) : ''), {fondo: token('t9'), fuente: 32, alto: 58, escala: 0.007}); cartel.position.set(c.largo / 2, 2.5, 0.5); grupo.add(cartel);
-    grupo.position.set(c.x, 0, c.y);
-    cuerpo.userData = {caja: true, n: n || 0}; tapa.userData = {caja: true, n: n || 0};
-    grupo.userData = {mats: []};
-    return grupo;
-  }
+
   function llenarCarro(_r, lista, h){
     var T = h.T, col = h.col, escU = h.escU, etiqueta = h.etiqueta, token = h.token, $ = h.$;
     var cont = _r.carro3d.userData.contenido;
@@ -335,7 +289,7 @@
     if(lista.length < 2) lista = (productos || []).filter(function(p){ return p.t; }).slice(0, 8);
     if(!lista.length) return g;
     var esp = (mp.pasillo || mp.W - 4) + 2, fin = mp.muro - 1;
-    var sitios = [{x: esp, z: 1 + (fin - 1) * 0.25, r: -Math.PI / 2, dos: true}, {x: esp, z: 1 + (fin - 1) * 0.75, r: -Math.PI / 2, dos: true}].concat((mp.cajas || [mp.caja]).map(function(c){ return {x: c.x + c.largo / 2, z: c.y + 0.5, r: Math.PI, y: 3.35}; }));
+    var sitios = [{x: esp, z: 1 + (fin - 1) * 0.25, r: -Math.PI / 2, dos: true}, {x: esp, z: 1 + (fin - 1) * 0.75, r: -Math.PI / 2, dos: true}];
     var marco = [], varas = [];
     var pantallas = sitios.map(function(s, i){
       var y = s.y || 2.65;
@@ -357,90 +311,12 @@
     return g;
   }
 
-  function cobrar(_r, pinta){
-    var Td = global.Tienda; if(!Td.abrirCarrito) return;
-    if(!Td.carrito().length){ Td.toast('Tu carrito está vacío: agrega productos desde los estantes'); return; }
-    _r.enCaja = true;
-    Td.abrirCarrito({cobrar: true, alTerminar: function(d){ terminarCaja(_r, d, pinta); }, alPaso: function(){
-      var l = _r && _r.luzCaja; if(!l) return;
-      (_r.cajeroV || (_r.cajeroV = {})).scan = 0.28;
-      l.visible = true; var pj = l.userData.pj; if(pj) pj.rotation.y = Math.PI - 0.5;
-      pinta();
-      setTimeout(function(){ l.visible = false; if(pj) pj.rotation.y = Math.PI; pinta(); }, 170);
-    }});
-  }
-  function soles(n){ return 'S/ ' + Number(n || 0).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-  function escH(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-  function complementos(carro, prods, max){
-    var en = {}, items = [], total = 0, volt = {}, cats = {};
-    (carro || []).forEach(function(x){ en[x.c] = 1; var p = (prods || []).filter(function(q){ return q.c === x.c; })[0]; if(!p) return; items.push(p); total += (p.p || 0) * (x.n || 1); cats[p.k] = 1; var m = String(p.n).match(/\b(\d{2})\s?V\b/i); if(m) volt[m[1]] = 1; });
-    var acc = /^(bater|cargador|disco|broca|hoja|punta|lija|guante|lente|cinta|repuesto|juego|jgo|set de|kit de (puntas|brocas)|adaptador|mandril|grasa|aceite|careta|electrodo|cepillo)/i;
-    var pide = {disco: /amoladora|esmeril|tronzadora|sierra circular/i, broca: /taladro|rotomartillo|percutor/i, hoja: /sierra|caladora/i, lija: /lijadora|pulidora/i, punta: /atornillador|destornillador/i, careta: /soldadora/i, electrodo: /soldadora/i};
-    var nombres = items.map(function(p){ return p.n; }).join(' ');
-    var lista = (prods || []).filter(function(p){ return !en[p.c] && p.t && p.s !== 0 && (acc.test(p.n) || p.k === 'accesorios' || p.k === 'seguridad'); }).map(function(p){
-      var s = 0, m = String(p.n).match(/\b(\d{2})\s?V\b/i), w = (String(p.n).toLowerCase().match(/^[a-záéíóú]+/) || [''])[0];
-      if(m && volt[m[1]] && /^(bater|cargador)/i.test(p.n)) s += 6;
-      Object.keys(pide).forEach(function(k){ if(w.indexOf(k) === 0 && pide[k].test(nombres)) s += 4; });
-      if(acc.test(p.n)) s += 1;
-      if(p.k === 'accesorios' || p.k === 'seguridad') s += 1;
-      if(total && p.p) s += p.p <= total * 0.25 ? 2 : -9;
-      if(p.de) s += 1;
-      return {p: p, s: s, w: w};
-    }).filter(function(o){ return o.s >= 3; }).sort(function(a, b){ return b.s - a.s || (a.p.p || 9e9) - (b.p.p || 9e9); });
-    var vistos = {}, uno = lista.filter(function(o){ if(vistos[o.w]) return false; vistos[o.w] = 1; return true; });
-    return uno.concat(lista.filter(function(o){ return uno.indexOf(o) < 0; })).slice(0, max || 4).map(function(o){ return o.p; });
-  }
-  function terminarCaja(_r, d, pinta){
-    var Td = global.Tienda, dat = Td.datos(), cab = d.querySelector('.td-carrito-cab b'), pie = d.querySelector('.td-carrito-pie');
-    var cv = _r.cajeroV || (_r.cajeroV = {}); cv.gracias = 2.2; decir(_r, '¡Gracias por tu compra!', 3); pinta();
-    if(cab){ cab.textContent = '¡Listo! Tu pedido'; cab.classList.add('cj-listo'); }
-    if(!global.matchMedia || !global.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      var conf = ''; for(var i = 0; i < 14; i++) conf += '<i class="cj-c' + (i % 4) + '" style="--dx:' + Math.round(Math.cos(i * 0.45) * 90) + 'px;--dy:' + Math.round(-30 - (i % 5) * 14) + 'px"></i>';
-      var cc = global.document.createElement('span'); cc.className = 'cj-conf'; cc.setAttribute('aria-hidden', 'true'); cc.innerHTML = conf; if(cab && cab.parentNode) cab.parentNode.appendChild(cc); setTimeout(function(){ if(cc.parentNode) cc.remove(); }, 1200);
-    }
-    var lista = complementos(Td.carrito(), dat && dat.p, 4);
-    if(!pie || !lista.length) return;
-    pie.insertAdjacentHTML('afterbegin', '<section class="cj-mas" aria-label="Te puede faltar"><b>¿Te falta algo?</b><div class="cj-lista">' + lista.map(function(p){
-      return '<div class="cj-item">' + (Td.miniHtml ? Td.miniHtml(p, 128) : '') + '<span><b>' + escH(p.n) + '</b><small class="td-mono">' + (p.p ? soles(p.p) : 'A consultar') + '</small></span><button type="button" class="td-pildora cj-add" data-cjadd="' + escH(p.c) + '">Agregar</button></div>';
-    }).join('') + '</div></section>');
-    if(d._cj) return; d._cj = true;
-    d.addEventListener('click', function(e){
-      var b = e.target.closest('[data-cjadd]'); if(!b || b.disabled) return;
-      var c = b.getAttribute('data-cjadd'), p = (Td.datos().p || []).filter(function(q){ return q.c === c; })[0];
-      if(!p || !Td.agregarCodigo(c, 1)) return;
-      b.disabled = true; b.textContent = '✓ Agregado'; b.classList.add('cj-hecho');
-      var l = d.querySelector('.td-carrito-l');
-      if(l) l.insertAdjacentHTML('beforeend', '<div class="td-linea td-pasado">' + (Td.miniHtml ? Td.miniHtml(p, 128) : '') + '<div><b>' + escH(p.n) + '</b><small class="td-mono">' + escH(p.c) + ' · 1 und' + (p.p ? ' · ' + soles(p.p) : '') + '</small></div><button type="button" class="td-quitar" data-quitar="' + escH(p.c) + '">Quitar</button></div>');
-      var tot = d.querySelector('.td-total .td-mono'), t = Td.totalCarrito(Td.carrito(), Td.datos().p);
-      if(tot) tot.textContent = t.total ? soles(t.total) : 'A consultar';
-      var lz = _r && _r.luzCaja; (_r.cajeroV || (_r.cajeroV = {})).scan = 0.28; if(lz){ lz.visible = true; pinta(); setTimeout(function(){ lz.visible = false; pinta(); }, 170); }
-    });
-  }
-  function decir(_r, txt, seg){
-    var l = _r.luces && _r.luces[0], pj = l && l.userData.pj; if(!pj || !_r.h) return;
-    var cv = _r.cajeroV || (_r.cajeroV = {});
-    if(cv.globo && cv.globo.parent) cv.globo.parent.remove(cv.globo);
-    var g = _r.h.etiqueta(txt, {fondo: _r.h.token('blanco'), color: _r.h.token('g12'), fuente: 26, alto: 48, escala: 0.0042});
-    g.position.set(pj.position.x, 1.75, pj.position.z); pj.parent.add(g);
-    cv.globo = g; cv.globoT = seg || 3;
-  }
+
+
+
+
   function vida(_r, t, dt){
-    var activo = false, yo = _r.yo, l = _r.luces && _r.luces[0], pj = l && l.userData.pj, c = _r.mapa.caja;
-    if(pj && c){
-      var cv = _r.cajeroV || (_r.cajeroV = {}), u = pj.userData, px = c.x + pj.position.x, pz = c.y + pj.position.z, d = Math.sqrt((yo.x - px) * (yo.x - px) + (yo.y - pz) * (yo.y - pz));
-      cv.t = (cv.t || 0) + dt;
-      if(d < 5.5 && !cv.saludado){ cv.saludado = true; cv.saludo = 1.8; decir(_r, '¡Hola! ¿Encontraste todo?', 3); }
-      if(d > 10){ cv.saludado = false; if(l.userData.bolsa) l.userData.bolsa.visible = false; if(l.userData.ticket) l.userData.ticket.visible = false; }
-      ['saludo', 'gracias', 'scan', 'globoT'].forEach(function(k){ if(cv[k] > 0) cv[k] = Math.max(0, cv[k] - dt); });
-      if(cv.globo && !cv.globoT){ if(cv.globo.parent) cv.globo.parent.remove(cv.globo); cv.globo = null; }
-      if(cv.gracias > 0){ u.bd.rotation.set(-2.6, 0, 0); var bo = l.userData.bolsa, tk = l.userData.ticket; if(bo){ bo.visible = true; bo.scale.setScalar(Math.min(1, (bo.scale.x || 0.01) + dt * 3)); } if(tk){ tk.visible = true; tk.scale.y = Math.min(1, (tk.scale.y || 0.01) + dt * 2); } }
-      else if(cv.saludo > 0) u.bd.rotation.set(-2.8, 0, 0.35 * Math.sin(cv.t * 12));
-      else if(cv.scan > 0) u.bd.rotation.set(-1.1, 0, 0);
-      else { u.bd.rotation.set(Math.sin(cv.t * 0.9) * 0.12 - 0.1, 0, 0); u.bi.rotation.x = Math.sin(cv.t * 0.9 + 1) * 0.08; }
-      u.cuerpo.position.y = 0.66 + Math.sin(cv.t * 2) * 0.006;
-      if(d < 8 && !_r.enCaja){ var mira = Math.atan2(yo.x - px, yo.y - pz), dif = Math.atan2(Math.sin(mira - Math.PI), Math.cos(mira - Math.PI)); pj.rotation.y = Math.PI + Math.max(-0.8, Math.min(0.8, dif)); }
-      activo = d < 12 || cv.gracias > 0 || cv.saludo > 0 || !!cv.globo;
-    }
+    var activo = !!(global.Mundo3d.vidaCaja && global.Mundo3d.vidaCaja(_r, t, dt)), yo = _r.yo;
     var kg = _r.kioskoG;
     if(kg){
       var cam = _r.camara.position, kx = kg.position.x, kz = kg.position.z, dk = Math.abs(yo.x - kx) + Math.abs(yo.y - kz);
@@ -454,17 +330,8 @@
     }
     return activo;
   }
-  function cajaCerca(_r){
-    var cs = _r.mapa.cajas || [_r.mapa.caja], mejor = 0, dm = 1e9;
-    cs.forEach(function(c, i){ var d = Math.abs(_r.yo.x - (c.x + c.largo / 2)) + Math.abs(_r.yo.y - c.y); if(d < dm){ dm = d; mejor = i; } });
-    return mejor;
-  }
-  function vigilaCaja(_r, mirarHacia, cobrar){
-    var ic = cajaCerca(_r); if(_r.luces && _r.luces[ic]) _r.luzCaja = _r.luces[ic];
-    var c = (_r.mapa.cajas || [_r.mapa.caja])[ic], dx = _r.yo.x - (c.x + c.largo / 2), dy = _r.yo.y - (c.y - 0.5), d = Math.sqrt(dx * dx + dy * dy);
-    if(d > 2.6) _r.enCaja = false;
-    else if(d < 1.3 && !_r.enCaja && !_r.viendo && global.Tienda.carrito().length){ mirarHacia({x: c.x + 1, y: c.y + 1}); cobrar(); }
-  }
+
+
   function pasillosHtml(mapa, esc){
     var vistos = {};
     return '<div class="rc-pas" role="menu"><button type="button" role="menuitemcheckbox" data-musica aria-checked="' + !!(sonando()) + '">Música ambiente<small>' + (sonando() ? 'Encendida' : 'Apagada') + '</small></button>' + mapa.gondolas.filter(function(g){ if(vistos[g.cat]) return false; vistos[g.cat] = 1; return true; }).map(function(g){ return '<button type="button" role="menuitem" data-pasillo="' + esc(g.cat) + '">' + esc(g.n) + '<small>' + g.total + '</small></button>'; }).join('') + '</div>';
@@ -584,5 +451,5 @@
     img.src = url;
   }
 
-  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, cajero: cajero, sobreBlanco: sobreBlanco, fila: fila, ambiente: ambiente, musica: musica, sonando: sonando, cobrar: cobrar, vigilaCaja: vigilaCaja, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, cajaCerca: cajaCerca, tiraPC: tiraPC, vida: vida, complementos: complementos, terminarCaja: terminarCaja, flotante: flotante, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, caja3d: caja3d, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
+  global.Mundo3d = {colgados: colgados, COLGAR: COLGAR, entrada: entrada, isla: isla, bienvenida: bienvenida, sobreBlanco: sobreBlanco, ambiente: ambiente, musica: musica, sonando: sonando, pasillosHtml: pasillosHtml, delfi: delfi, paredes: paredes, tiraPC: tiraPC, vida: vida, flotante: flotante, oferta: oferta, pantallas: pantallas, delfiVida: delfiVida, llenarCarro: llenarCarro, informes3d: informes3d, OFRECE: OFRECE};
 })(window);

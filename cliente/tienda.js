@@ -464,7 +464,7 @@
   }
   function abrirCarrito(op){
     var d = $('tdCarrito'); if(!d) return;
-    pintarCarrito(); d.hidden = false;
+    pintarCarrito(); d.hidden = false; d.classList.toggle('td-en-caja', !!(op && op.cobrar));
     var x = d.querySelector('[data-cerrar-carrito]'); if(x) x.focus();
     var ic = op && op.cobrar && d.querySelector('[data-ircaja]'); if(ic) ic.remove();
     if(op && op.cobrar && _v.carrito.length) cobrarEnCarrito(d, op);

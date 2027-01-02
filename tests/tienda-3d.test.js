@@ -63,13 +63,13 @@ module.exports = async ({bloque, ok}) => {
     ok(/if\(_reducido\(\)\)\{ var fin = _r\.ruta\[_r\.ruta\.length - 1\];/.test(t3), 'con «reducir movimiento», llega sin animación');
     ok(/Math\.min\(_r\.calidad > 0 \? 1 : \(_tactil\(\) \? 1\.5 : 2\), global\.devicePixelRatio \|\| 1\)/.test(t3) && /if\(_quieto > 2 && t - _ult < 0\.1\) return;/.test(t3), 'cuida la batería: nitidez limitada y menos cuadros cuando nada se mueve');
     ok(/if\(fps < 27\)\{ _r\.calidad\+\+; _ls\('td_3dq', String\(_r\.calidad\)\); aplicarCalidad\(\); \}/.test(t3) && /_r\.calidad = Math\.min\(2, Number\(_ls\('td_3dq'\)\) \|\| 0\);/.test(t3) && /if\(!ocupado \|\| !_r \|\| _r\.calidad >= 2\) return;/.test(t3), 'calidad automática: si el celular va lento baja nitidez y distancia, y lo recuerda para la próxima');
-    ok(/var _listos = \[\], _cola = \[\], _bajando = 0,/.test(t3) && /MAX_BAJANDO = \(_red\.saveData \|\| \/2g\|3g\/\.test\(_red\.effectiveType \|\| ''\)\) \? 3 : 6;/.test(t3) && /function sobreBlanco\(h, url, lado, ok, mal\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')) && /global\.Mundo3d\.sobreBlanco\(\{T: T, token: token\}, url, lado, ok, mal\);/.test(t3) && /_cola\.push\(carta\);/.test(t3), 'las fotos de los estantes bajan de a 6 (3 con conexión lenta) y, si el servicio falla, la original se pinta sobre blanco');
-    ok(/grupo\.add\(fusionar\(tablas, estante\)\);/.test(t3) && /if\(focos\.length\) grupo\.add\(fusionar\(focos,/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /_geos\[k\] \|\| \(_geos\[k\] = new T\.BoxGeometry/.test(t3), 'estantes y luces se dibujan juntos y las piezas iguales se reutilizan');
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    ok(/var _listos = \[\], _cola = \[\], _bajando = 0,/.test(t3) && /MAX_BAJANDO = \(_red\.saveData \|\| \/2g\|3g\/\.test\(_red\.effectiveType \|\| ''\)\) \? 3 : 6;/.test(t3) && /function sobreBlanco\(h, url, lado, ok, mal\)/.test((E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))) && /global\.Mundo3d\.sobreBlanco\(\{T: T, token: token\}, url, lado, ok, mal\);/.test(t3) && /_cola\.push\(carta\);/.test(t3), 'las fotos de los estantes bajan de a 6 (3 con conexión lenta) y, si el servicio falla, la original se pinta sobre blanco');
+    ok(/grupo\.add\(fusionar\(tablas, estante\)\);/.test(t3) && /if\(focos\.length\) grupo\.add\(fusionar\(focos,/.test(t3 + (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))) && /_geos\[k\] \|\| \(_geos\[k\] = new T\.BoxGeometry/.test(t3), 'estantes y luces se dibujan juntos y las piezas iguales se reutilizan');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'));
     ok(/lugares\.push\(\{x: -0\.02, z: 0\.5, r: -Math\.PI \/ 2\}, \{x: L \+ 0\.02, z: 0\.5, r: Math\.PI \/ 2\}\);/.test(mu) && /\[0\.5, L \/ 2, L - 0\.5\]\.forEach\(function\(x\)\{ lugares\.push\(\{x: x, z: 0\.03, r: Math\.PI\}\); \}\);/.test(mu), 'la isla muestra destacados por delante, por detrás y a los costados');
     ok(/'<section class="t3-hola" id="t3Hola" role="status"><b>Bienvenido a '/.test(mu) && /<span>¿Qué buscas hoy\?<\/span>/.test(mu) && /data-hola="' \+ h\.esc\(c\.id\)/.test(mu) && /setTimeout\(fuera, 9000\);/.test(mu), 'bienvenida con categorías para ir directo; se va sola');
     ok(/if\(_reducido\(\)\)\{ _r\.yo\.x = mapa\.dentro\.x \+ 0\.5; _r\.yo\.y = mapa\.dentro\.y \+ 0\.5; adentro\(\); \}/.test(t3) && /class="t3-saltar" id="t3Saltar">Saltar entrada<\/button>/.test(t3) && /irA\(mapa\.dentro\.x, mapa\.dentro\.y, adentro\)/.test(t3), 'se entra caminando desde la vereda; «Saltar entrada»; con movimiento reducido, adentro al instante');
-    ok(/var fachada = mat\('g3'\);/.test(E.leerReal('cliente/tienda-3d-mundo.js')) && /texto\(String\(nombre \|\| 'TOTAL TOOLS'\)\.toUpperCase\(\), \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'fachada clara con letrero teal (ya no el rectángulo negro)');
+    ok(/var fachada = mat\('g3'\);/.test((E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))) && /texto\(String\(nombre \|\| 'TOTAL TOOLS'\)\.toUpperCase\(\), \{fondo: token\('t9'\)/.test((E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))), 'fachada clara con letrero teal (ya no el rectángulo negro)');
     ok(/var COLGAR = \['manuales', 'accesorios', 'medicion', 'seguridad'\], NOM_COLGAR/.test(mu) && /function colgados\(m, productos, h\)/.test(mu) && /var colg = global\.Mundo3d \? global\.Mundo3d\.colgados\(mapa, d\.p, ayudas\)/.test(t3) && /tocables\.push\.apply\(tocables, colg\.cartas\);/.test(t3) && /k < 160/.test(mu) && /if\(!global\.Mundo3d\) await cargarScript\(MUNDO_URL\)/.test(t3), 'paredes con panel perforado y herramientas colgadas que se pueden tocar (máximo 160, del piso al techo)');
     ok(/m\.userData = \{p: p, g: g, lado: 'e', k: -1, cargada: false\};/.test(t3) && /cabeza\.length < 2/.test(t3), 'cabeceras de góndola con sus productos destacados');
     ok(/franjas\.push\(\[L - 0\.02, 0\.05, 0\.015/.test(t3) && /function tarjetaMat\(\)\{ return new T\.MeshBasicMaterial\(\{color: col\('g4'\)\}\); \}/.test(t3), 'franja de precio en cada repisa y tarjetas grises mientras baja la foto');
@@ -77,7 +77,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/function abrirProducto\(codigo\)\{\s*if\(global\.Recorrido\.verProducto\) return global\.Recorrido\.verProducto\(codigo\);/.test(t3), 'dentro de la tienda 3D, el producto se ve ahí mismo (sin ir a la página formal)');
     ok(/v\.vuela = dest;/.test(t3) && /if\(v\.t >= 1\)\{ var cod = v\.p\.c, n = v\.cant; quitarVista\(v\); agregarBasico\(cod, n\); \}/.test(t3), '«Agregar» hace volar el producto a tu carrito y recién ahí lo suma');
     ok(/var DELFI_GLB = 'marca\/delfi\.glb';/.test(t3) && /global\.fetch\(DELFI_GLB, \{method: 'HEAD'\}\)/.test(t3), 'si subes el modelo 3D de Delfi (marca/delfi.glb), se usa ese en vez del armado en código');
-    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + E.leerReal('cliente/tienda-3d-mundo.js')) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test(E.leerReal('cliente/tienda-3d-mundo.js')), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
+    ok(/meta = _r\.delfiCasa \|\| \{x: dm\.position\.x, z: dm\.position\.z\};/.test(t3) && /var casa = \{x: mapa\.informes\.x \+ 0\.6, z: mapa\.informes\.y - 0\.35\};/.test(t3) && !/toby\.webp/.test(t3 + (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))) && /etiqueta\('INFORMES', \{fondo: token\('t9'\)/.test((E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'))), 'en informes solo está Delfi, detrás del mostrador (sin la tortuga ni carteles negros)');
     ok(/var MEDIO_GIRO = 0\.55, ALTO_SOBRE = 3\.0, PITCH_MIN = 0\.28, PITCH_MAX = 0\.72, DIST_MIN = 3, DIST_MAX = 8/.test(t3) && /Math\.max\(PITCH_MIN, Math\.min\(PITCH_MAX,/.test(t3) && /Math\.max\(DIST_MIN, Math\.min\(DIST_MAX,/.test(t3) && /cam: \{yaw: Math\.PI \/ 2, base: Math\.PI \/ 2, pitch: 0\.42,/.test(t3), 'cámara detrás del hombro: no puede quedar encima del personaje (la vista de arriba solo con el botón)');
     ok(/pildora\(c \? c\.g : null\);/.test(t3) && !/abrirTira\(c \? c\.g : null\)/.test(t3) && /data-abrir-tira="' \+ esc\(g\.cat\) \+ '">Ver '/.test(t3) && /if\(!c && _r\.tira && !_r\.tira\.fija\)\{ _r\.tira = null; pintarTira\(\); \}/.test(t3), 'la franja de productos ya no aparece sola: una pastilla la ofrece y se cierra al alejarte');
     ok(/Td\.foto\(p0\.m \|\| p0\.t, alta \? ladoAlto\(\) : 256\)/.test(t3) && /function ladoAlto\(\)\{ return global\.innerWidth < 900 && !_r\.enEstante \? 512 : 1024; \}/.test(t3) && /CERCA_ALTA = 3\.2, MAX_ALTA = 12, MAX_NITIDAS = 16;/.test(t3) && /tx\.anisotropy = alta \? Math\.min\(8, _r\.render\.capabilities\.getMaxAnisotropy\(\)\) : \(_r && _r\.calidad > 0 \? 1 : 2\);/.test(t3), 'fotos con fondo blanco: 256 px lejos; las 12 más cercanas a 512 px en celular y 1024 en PC; como máximo 16 nítidas a la vez');
@@ -104,12 +104,13 @@ module.exports = async ({bloque, ok}) => {
     const saltos = filas.slice(1).map((y, i) => y - filas[i]);
     ok(saltos.every((d) => d >= 4) && saltos.some((d) => d === 6), 'pasillos más anchos (cada 4) y un cruce cada 4 góndolas');
     ok(M.kiosko.x === 2 + P.LARGO + 1 && filas.some((y, i) => filas[i + 1] - y === 6 && M.kiosko.y === y + 3), 'la ruleta queda en un cruce del pasillo central, a mitad del recorrido');
-    ok(M.fila.prods.length === 12 && M.fila.prods.every((p) => p.k === 'accesorios' || p.k === 'seguridad') && M.fila.prods[0].p <= M.fila.prods[11].p && M.celdas[M.fila.y0][M.fila.izq] === 2 && M.celdas[M.fila.y1][M.fila.der] === 2, 'fila guiada hacia la caja con dos exhibidores bajos de accesorios baratos');
-    ok(P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y - 1}) && M.fila.y1 === M.caja.y - 1, 'la fila desemboca en la caja (el cliente llega desde la tienda, por el lado del pasillo)');
+    ok(M.fila.prods.length === 8 && M.caja.imp.length === 4 && M.fila.prods.concat(M.caja.imp).every((p) => p.k === 'accesorios' || p.k === 'seguridad') && M.caja.imp[0].p <= M.fila.prods[7].p && M.celdas[M.fila.y0][M.fila.x0] === 2 && M.celdas[M.fila.y1][M.fila.x1] === 2, 'fila corta de «Último momento» con dos exhibidores bajos de accesorios baratos, y los más baratos en el frente de la caja');
+    ok(P.camino(M, M.dentro, M.caja.frente) && P.camino(M, M.caja.frente, M.inicio) && M.fila.x1 + 1 === M.caja.frente.x && M.caja.frente.y > M.fila.y0 && M.caja.frente.y < M.fila.y1, 'la fila desemboca en la boca de la caja y al pagar se sale derecho por la puerta');
+    ok(M.caja.u && M.caja.x === M.mx - 3 && [0, 1, 2, 3].every((k) => M.celdas[M.caja.y + k][M.caja.x] === 3) && M.celdas[M.caja.y][M.mx - 1] === 3 && M.celdas[M.caja.y + 3][M.mx - 1] === 3 && M.celdas[M.caja.y + 1][M.mx - 1] === 0 && M.caja.y > M.puerta.y + M.puerta.ancho - 1, 'caja en media U pegada al frente, a la izquierda de la puerta al entrar, con el cajero adentro');
     let sin = 0;
     M.gondolas.forEach((g) => g.caras.forEach((c) => c.slots.forEach((sl) => { const d = P.dondeEsta(M, sl.p.c); if (!d || !P.camino(M, M.dentro, d)) sin++; })));
     ok(sin === 0 && P.camino(M, M.dentro, {x: M.kiosko.x + 1, y: M.kiosko.y}) && P.camino(M, M.dentro, {x: M.caja.x + 1, y: M.caja.y - 1}), 'se llega a todo: cada producto, la ruleta y la caja');
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'));
     ok(/var fuente = \[lista, lista, nuevos\.length >= 6 \? nuevos : lista\]/.test(mu) && /NOVEDADES Y MÁS VENDIDOS/.test(mu) && /ip === 2 \? pn\.x1 - 0\.35/.test(mu), 'pared derecha: novedades y más vendidos, empezando junto a la entrada');
     const jg = E.leerReal('cliente/tienda-juegos.js');
     ok(/var base = R\.caja\(0\.9, 1\.0, 0\.6, R\.mat\('t8'\)\)/.test(jg), 'la ruleta tiene base de kiosko teal (sin bloque negro)');
@@ -117,7 +118,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Delfi con vida en informes');
   {
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'));
     ok(/if\(d < 4 && !r\.delfiVio\)\{ r\.delfiVio = true; r\.delfiOla = ahora \+ 1800; \}/.test(mu) && /br\.rotation\.z = -2\.2 \+ Math\.sin\(t \* 12\) \* 0\.45/.test(mu), 'te saluda con la mano cuando te acercas');
     ok(/if\(d < 2\.6 && quieto && !yaUso && !r\.viendo\)/.test(mu) && /if\(r\.delfiCerca > 2\.5 && !r\.delfiMsg\) r\.delfiMsg = OFRECE;/.test(mu) && /var OFRECE = '¿Te ayudo a encontrar algo\?';/.test(mu), 'si te quedas cerca, ofrece ayuda (si ya la usaste, solo saluda)');
     const t3 = E.leerReal('cliente/tienda-3d.js');
@@ -127,7 +128,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Fotos derechas, cámara que no atraviesa y panel del producto');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), css = E.leerReal('cliente/tienda-extra.css');
     ok(!/PlaneGeometry\(0\.17, 0\.17\), new T\.MeshBasicMaterial\(\{color: col\('blanco'\), side/.test(mu) && /m\.userData\.foto = true;/.test(mu) && /f\.lookAt\(cp\.x, _vf\.y, cp\.z\)/.test(t3), 'las fotos del carrito miran siempre hacia ti y nunca se ven volteadas');
     ok(/var m = new T\.Mesh\(geo, new T\.MeshBasicMaterial\(\{color: col\('blanco'\)\}\)\);/.test(t3) && /else \{ var t = texto\(p\.c, \{fondo: token\('blanco'\), color: token\('g9'\), fuente: 40, alto: 256\}\); m\.material\.map = t\.tex; m\.material\.needsUpdate = true; \}/.test(t3), 'la foto del producto solo se ve de frente; el código solo aparece si no hay foto');
     ok(/if\(cel && cel !== 9\)\{ sube = true; break; \}/.test(t3) && /py \+= \(Math\.max\(py, ALTO_SOBRE\) - py\) \* c\.su;/.test(t3) && /ALTO_SOBRE = 3\.0/.test(t3) && /c\.kk = k < \(c\.kk \|\| 1\) \? k :/.test(t3), 'ante una góndola la cámara sube por encima (no se pega al personaje); solo se acerca ante las paredes');
@@ -138,18 +139,18 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Tienda con ambiente: piso guía, carteles, paredes llenas y agotados');
   {
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), t = E.leerReal('cliente/tienda.js');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), t3 = E.leerReal('cliente/tienda-3d.js'), t = E.leerReal('cliente/tienda.js');
     ok(/function ambiente\(mp, h\)/.test(mu) && /h\.mat\('t2'\)/.test(mu) && /if\(global\.Mundo3d && global\.Mundo3d\.ambiente\) escena\.add\(global\.Mundo3d\.ambiente\(mapa, ayudas\)\);/.test(t3), 'un piso de color marca el recorrido principal');
     ok(/h\.etiqueta\(\(n \+ 1\) \+ ' · ' \+ String\(gd\.n\)\.toUpperCase\(\)/.test(mu) && /e\.position\.set\(gd\.x \+ gd\.largo \+ 0\.6, 3\.2, gd\.y \+ 0\.5\)/.test(mu), 'cada pasillo con su número y sección colgado en la cabecera, visible desde el pasillo principal');
     ok(!/tramo\(/.test(mu) && /new T\.PlaneGeometry\(largo, 3\.9\)/.test(mu) && /\[3\.4, 2\.8, 2\.2, 1\.6, 1\.0\]\.forEach/.test(mu), 'paredes llenas: panel perforado del piso al techo con cinco filas de productos (sin cajas que tapen las pantallas)');
-    ok(/pj\.position\.set\(c\.largo \/ 2 - 0\.1, 0, 1\.25\); pj\.rotation\.y = Math\.PI;/.test(mu) && /dy = _r\.yo\.y - \(c\.y - 0\.5\)/.test(mu), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
+    ok(/pj\.position\.set\(2, 0, L \/ 2\); pj\.rotation\.y = -Math\.PI \/ 2; pj\.userData\.base = -Math\.PI \/ 2;/.test(mu) && /var c = _r\.mapa\.caja, f = c\.frente/.test(mu), 'el cajero atiende mirando hacia la tienda; se cobra al llegar por la fila');
     ok(/if\(u\.p && u\.p\.s === 0 && !u\.agotado\)/.test(t3) && /texto\('AGOTADO'/.test(t3) && /p\.s !== 0; \}\)\)\.sort/.test(E.leerReal('cliente/tienda-plano.js')), 'sin stock: etiqueta «AGOTADO» suave en el estante (y no sale en la fila de la caja)');
     ok(/p\.s === 0 \? 'Agotado por ahora' : 'Disponible'/.test(t) && /\(p\.s === 0 \? '<button type="button" class="td-pildora sec" data-avisame>Avísame cuando llegue<\/button>' : ''\)/.test(t) && /avísenme cuando llegue \*' \+ _v\.prod\.c/.test(t), 'en el catálogo, un agotado ofrece «Avísame cuando llegue» por WhatsApp');
   }
 
   bloque('Más vida dentro de la tienda');
   {
-    const mu = E.leerReal('cliente/tienda-3d-mundo.js'), t3 = E.leerReal('cliente/tienda-3d.js'), ge = E.leerReal('cliente/tienda-3d-gente.js'), jg = E.leerReal('cliente/tienda-juegos.js');
+    const mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), t3 = E.leerReal('cliente/tienda-3d.js'), ge = E.leerReal('cliente/tienda-3d-gente.js'), jg = E.leerReal('cliente/tienda-juegos.js');
     ok(/function musica\(on\)/.test(mu) && /sal\.gain\.value = 0\.035;/.test(mu) && /data-musica aria-checked="/.test(mu) && !/musica\(true\)/.test(t3 + mu), 'música ambiente suave: apagada por defecto, se enciende desde «Pasillos»');
     ok(/if\(global\.Mundo3d && global\.Mundo3d\.sonando && global\.Mundo3d\.sonando\(\)\) global\.Mundo3d\.musica\(false\);/.test(t3), 'al salir del 3D la música se apaga');
     ok(/if\(_ofertas\[g\.cat\]\) return;/.test(mu) && /<small>En este pasillo<\/small>/.test(mu) && /setTimeout\(function\(\)\{ if\(e\.parentNode\) e\.remove\(\); \}, 6000\);/.test(mu), 'al entrar a un pasillo aparece su producto destacado (una vez por sección, se va solo)');
@@ -170,7 +171,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Foto del producto flotante dentro del espacio visible (PC)');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), css = E.leerReal('cliente/tienda-extra.css');
     ok(/var fl = !v\.sale && global\.innerWidth >= 900 \? global\.Mundo3d\.flotante\(_r\) : null;/.test(t3) && /var tope = fl \? fl\.esc : 0\.04;/.test(t3), 'en PC la foto flota como antes; en celular no');
     ok(/var der = Math\.min\(pan \? pan\.getBoundingClientRect\(\)\.left - lien\.left - 24 : lien\.width \* 0\.7, lien\.width \* 0\.5 - 70\), izq = 24/.test(mu) && /new T\.Vector3\(nx, ny, 0\.5\)\.unproject\(cam\)/.test(mu) && /esc: Math\.min\(visH \* 0\.4, anchoMundo \* 0\.8\)/.test(mu), 'foto mediana a un costado del personaje (entre el borde y él), entera y sin taparlo');
     ok(/v\.mesh\.quaternion\.copy\(_r\.camara\.quaternion\);\n    if\(fl\) v\.mesh\.quaternion\.multiply\(_inclina\);/.test(t3) && /new T\.Euler\(-0\.1, 0\.32, 0\)/.test(t3) && !/v\.mesh\.lookAt|rotation\.z = 0/.test(t3), 'siempre derecha y legible (mires el estante por donde lo mires) y medio inclinada como antes');
@@ -181,7 +182,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Tienda más pequeña y llena');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), css = E.leerReal('cliente/tienda-extra.css');
     const cats3 = ['inalambricas', 'jardin', 'medicion', 'soldadura', 'electricas', 'manuales'].map((id) => ({id, n: id}));
     const pr = []; cats3.forEach((c, ci) => { for (let i = 0; i < 90; i++) pr.push({c: 'Z' + ci + 'X' + (100 + i), n: c.id + i, k: c.id, t: 'https://firebasestorage.googleapis.com/x', de: i < 3 ? 1 : 0}); });
     const M = P.armarPlano(cats3, pr);
@@ -195,9 +196,9 @@ module.exports = async ({bloque, ok}) => {
     const fr = [...new Set(M.gondolas.map((g) => g.y))], ancho = M.pasillo;
     ok(M.gondolas.every((g) => g.x + g.largo <= ancho) && M.celdas.every((f, y) => y === M.muro || [0, 1, 2, 3].every((k) => f[ancho + k] === 0)) && fr.length >= 2, 'pasillos largos que nacen de un pasillo principal libre de 4 m junto a la entrada');
     ok(/var ALTOS = \[0\.32, 0\.82, 1\.32\];/.test(t3) && /\[L, 1\.85, 0\.06, L \/ 2, 0\.98, 0\.5\]/.test(t3) && /cartel\.position\.set\(L \/ 2, 2\.35, 0\.5\)/.test(t3), 'la góndola 3D vuelve a 3 repisas');
-    ok(/var sitios = \[\{x: esp, z: 1 \+ \(fin - 1\) \* 0\.25, r: -Math\.PI \/ 2, dos: true\}/.test(mu) && /return \{x: c\.x \+ c\.largo \/ 2, z: c\.y \+ 0\.5, r: Math\.PI, y: 3\.35\}/.test(mu) && /varas\.push\(/.test(mu), 'pantallas colgadas del techo sobre el pasillo principal (de dos caras) y sobre la caja, a la vista');
-    ok(/for\(var t = 0\.15; t < 0\.95; t \+= 0\.2\)/.test(mu) && /f\.rotation\.set\(-Math\.PI \/ 2, 0, Math\.atan2\(-ux \/ l, -uz \/ l\)\)/.test(mu) && /'CAJA  ›'/.test(mu) && /var ax = pa, az = c\.y - 4,/.test(mu), 'flechas en el piso desde el pasillo principal hasta la caja y un cartel CAJA colgado');
-    ok(/function cajaCerca\(_r\)/.test(mu) && /if\(_r\.luces && _r\.luces\[ic\]\) _r\.luzCaja = _r\.luces\[ic\];/.test(mu), 'cobra la caja a la que te acercas (su cajero y su escáner)');
+    ok(/var sitios = \[\{x: esp, z: 1 \+ \(fin - 1\) \* 0\.25, r: -Math\.PI \/ 2, dos: true\}/.test(mu) && /varas\.push\(/.test(mu) && /var pantalla = new T\.Mesh\(new T\.PlaneGeometry\(1\.38, 0\.69\)/.test(mu) && /pintarPantalla\(l\.userData\.pantalla, 'Pasando…', pasados \+ ' de '/.test(mu), 'pantallas colgadas sobre el pasillo principal y, detrás del cajero, una pantalla que muestra el cobro');
+    ok(/for\(var t = 0\.15; t < 0\.95; t \+= 0\.2\)/.test(mu) && /f\.rotation\.set\(-Math\.PI \/ 2, 0, Math\.atan2\(-ux \/ l, -uz \/ l\)\)/.test(mu) && /'CAJA  ›'/.test(mu) && /var fr = c\.frente \|\| \{x: c\.x \+ 1, y: c\.y - 1\}, ax = pa, az = fr\.y \+ 0\.5, bx = fr\.x - 4\.5/.test(mu), 'flechas en el piso desde el pasillo principal hasta la caja y un cartel CAJA colgado');
+    ok(/if\(_r\.luces && _r\.luces\[0\]\) _r\.luzCaja = _r\.luces\[0\];/.test(mu), 'la caja usa su cajero y su escáner');
     ok(/porZona\[z\]/.test(mu) && /opacity: 0\.2, depthWrite: false/.test(mu) && /'ZONA ' \+ ZONA_NOM\[z\]/.test(mu), 'cada zona con piso de color suave y su cartel');
     ok(/if\(ip < 2 && p\.k !== ultima && i - desde >= 3 && NOM_COLGAR\[p\.k\]\)/.test(mu) && /lim = \[60, 50, 50\]\[ip\]/.test(mu) && /tx\.repeat\.set\(ancho \/ 1\.6, alto \/ 1\.6\)/.test(mu), 'carteles por categoría; los productos se reparten entre las tres paredes y el panel lleva herramientas dibujadas para verse lleno');
   }
@@ -211,7 +212,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Moverse bien en celular y PC');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
     ok(!/empiezaJoy|joyId|cv\.clientWidth \* 0\.45/.test(t3) && /joy\.addEventListener\('pointerdown', function\(e\)\{ var rr = joy\.getBoundingClientRect\(\)/.test(t3), 'joystick fijo como antes: tocar cualquier producto de la pantalla funciona');
     ok(/var cos = Math\.cos\(_r\.cam\.base\), sin = Math\.sin\(_r\.cam\.base\);/.test(t3), '«adelante» se guarda al caminar: aunque la cámara gire al parar, sigues derecho por el pasillo');
     ok(/if\(est\)\{ obj\.d = Math\.min\(obj\.d, 4\.2\); obj\.pitch = 0\.5; var N = _r\.cerca\.lado === 's' \? 0 : Math\.PI, mt = c\.base \+ Math\.atan2\(Math\.sin\(N - c\.base\), Math\.cos\(N - c\.base\)\) \* MEDIO_GIRO;/.test(t3) && /else if\(!_r\.planta\) c\.yaw \+= Math\.atan2\(Math\.sin\(c\.base - c\.yaw\)/.test(t3), 'al parar junto a un estante la cámara gira solo a medias y vuelve atrás al caminar');
@@ -224,7 +225,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Entrada por el frente de la ferretería');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js'));
     ok(/_r\.hojas\[0\]\.position\.z = m\.puerta\.y \+ _r\.anchoHoja \/ 2 - a;/.test(t3) && /_r\.hojas\[1\]\.position\.z = m\.puerta\.y \+ _r\.anchoHoja \* 1\.5 \+ a;/.test(t3) && /var cx = m\.mx \+ 0\.5, cz = m\.puerta\.y \+ m\.puerta\.ancho \/ 2;/.test(t3), 'las puertas de vidrio se abren a los lados al acercarte');
     ok(/yo: \{x: ini\.x \+ 0\.5, y: ini\.y \+ 0\.5, rot: -Math\.PI \/ 2\}/.test(t3) && /if\(!_r\.planta && yo\.x < m\.mx\)/.test(t3), 'entras mirando hacia los pasillos y la cámara no atraviesa las paredes');
     ok(/letrero\.position\.set\(X \+ 0\.31, alto \+ 0\.75, Z \/ 2\); letrero\.rotation\.y = Math\.PI \/ 2;/.test(mu), 'la fachada con el letrero queda del lado de la entrada');
@@ -232,7 +233,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Comodidad en PC: tira, X visible y ficha alineada');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js');
     ok(/data-tdesp="-1" aria-label="Ver productos anteriores" title="Anteriores" hidden>‹/.test(t3) && /data-tdesp="1" aria-label="Ver más productos" title="Siguientes" hidden>›/.test(t3) && /fl\.scrollBy\(\{left: Number\(b\.getAttribute\('data-tdesp'\)\) \* fl\.clientWidth \* 0\.85/.test(t3), 'tira: flechas grandes a los lados que avanzan de a una pantalla');
     ok(/if\(fl\[0\]\) fl\[0\]\.hidden = ini; if\(fl\[1\]\) fl\[1\]\.hidden = fin;/.test(mu), 'cada flecha aparece solo si hay más productos hacia ese lado');
     ok(/fila\.addEventListener\('wheel', function\(e\)\{ if\(Math\.abs\(e\.deltaY\) <= Math\.abs\(e\.deltaX\)/.test(mu) && /fila\.scrollLeft \+= e\.deltaY;/.test(mu), 'la rueda del mouse mueve la tira de lado');
@@ -244,7 +245,7 @@ module.exports = async ({bloque, ok}) => {
 
   bloque('Caja que impresiona y vende');
   {
-    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = E.leerReal('cliente/tienda-3d-mundo.js'), td = E.leerReal('cliente/tienda.js'), ju = E.leerReal('cliente/tienda-juegos.js'), css = E.leerReal('cliente/tienda-extra.css');
+    const t3 = E.leerReal('cliente/tienda-3d.js'), mu = (E.leerReal('cliente/tienda-3d-mundo.js') + E.leerReal('cliente/tienda-3d-caja.js')), td = E.leerReal('cliente/tienda.js'), ju = E.leerReal('cliente/tienda-juegos.js'), css = E.leerReal('cliente/tienda-extra.css');
     const w = {}; vm.runInNewContext(mu, {window: w, Math});
     const prods = [{c: 'AMO1', n: 'Amoladora 4 1/2 20V', k: 'electricas', t: 'x'}, {c: 'DIS1', n: 'Disco de corte 115 mm', k: 'accesorios', t: 'x'}, {c: 'BAT1', n: 'Bateria 20V 2Ah', k: 'accesorios', t: 'x'}, {c: 'BAT2', n: 'Bateria 16V 2Ah', k: 'accesorios', t: 'x'},
       {c: 'CAR1', n: 'Cargador de batería 220V 12/24V', k: 'otros', t: 'x'}, {c: 'SOP1', n: 'Sopladora 20V con 2 baterías', k: 'electricas', t: 'x'}, {c: 'BRO1', n: 'Broca HSS 4 mm', k: 'accesorios', t: 'x'}, {c: 'DIS2', n: 'Disco agotado', k: 'accesorios', t: 'x', s: 0}, {c: 'DIS3', n: 'Disco sin foto', k: 'accesorios'}];
@@ -253,12 +254,34 @@ module.exports = async ({bloque, ok}) => {
     ok(!w.Mundo3d.complementos([{c: 'AMC', n: 1}], prods.concat([{c: 'AMC', n: 'Amoladora 220V 900W', k: 'electricas', t: 'x'}]), 4).map((p) => p.c).includes('BAT1') || w.Mundo3d.complementos([{c: 'AMC', n: 1}], prods.concat([{c: 'AMC', n: 'Amoladora 220V 900W', k: 'electricas', t: 'x'}]), 4)[0].c !== 'BAT1', 'una herramienta de 220V no confunde el voltaje con baterías de 20V');
     ok(w.Mundo3d.complementos([{c: 'AMO1', n: 1}], [{c: 'AMO1', n: 'Amoladora 20V', k: 'electricas', t: 'x', p: 100}, {c: 'DX', n: 'Disco caro', k: 'accesorios', t: 'x', p: 90}, {c: 'DY', n: 'Disco barato', k: 'accesorios', t: 'x', p: 10}], 4).map((p) => p.c).join() === 'DY', 'con precios, solo complementos que cuestan poco frente a tu compra');
     ok(/if\(op\.alTerminar\) try\{ op\.alTerminar\(d\); \}catch\(e\)\{\}/.test(td) && /alTerminar: function\(d\)\{ terminarCaja\(_r, d, pinta\); \}/.test(mu), 'al terminar de pasar los productos aparece «¿Te falta algo?» antes de pagar');
-    ok(/data-cjadd="' \+ escH\(p\.c\) \+ '">Agregar<\/button>/.test(mu) && /b\.disabled = true; b\.textContent = '✓ Agregado';/.test(mu) && /l\.insertAdjacentHTML\('beforeend', '<div class="td-linea td-pasado">'/.test(mu) && /Td\.totalCarrito\(Td\.carrito\(\), Td\.datos\(\)\.p\)/.test(mu), 'agregar de un toque: entra al ticket con su ✓, el total se actualiza y no sales de la caja');
+    ok(/data-cjadd="' \+ escH\(p\.c\) \+ '" aria-label="Agregar ' \+ escH\(p\.n\) \+ '">' \+ \(pc \? 'Agregar' : '\+'\)/.test(mu) && /b\.disabled = true; b\.textContent = '✓';/.test(mu) && /l\.insertAdjacentHTML\('beforeend', '<div class="td-linea td-pasado">'/.test(mu) && /Td\.totalCarrito\(Td\.carrito\(\), Td\.datos\(\)\.p\)/.test(mu), 'agregar de un toque: entra al ticket con su ✓, el total se actualiza y no sales de la caja');
     ok(/cab\.textContent = '¡Listo! Tu pedido'/.test(mu) && /prefers-reduced-motion: reduce/.test(mu) && /@keyframes cj-conf\{/.test(css) && /\.cj-conf\{display:none\}/.test(css), 'cierre con «¡Listo!» y un efecto breve (sin movimiento si el equipo lo pide)');
     ok(/if\(u\.p && u\.mostrador\)\{ verProducto\(u\.p\.c, o\); return; \}/.test(t3) && /var carta = dada \|\| buscarCarta\(codigo\);/.test(t3), 'tocar un producto de la caja o de destacados lo abre ahí mismo (no te lleva caminando a su estante)');
-    ok(/if\(d < 5\.5 && !cv\.saludado\)\{ cv\.saludado = true; cv\.saludo = 1\.8; decir\(_r, '¡Hola! ¿Encontraste todo\?', 3\); \}/.test(mu) && /decir\(_r, '¡Gracias por tu compra!', 3\)/.test(mu) && /u\.bd\.rotation\.set\(-2\.8, 0, 0\.35 \* Math\.sin\(cv\.t \* 12\)\)/.test(mu) && /luz\.userData\.bolsa = bolsa; luz\.userData\.ticket = ticket;/.test(mu), 'cajero con vida: saluda con la mano, pasa productos con el brazo, llena la bolsa, imprime el ticket y agradece');
+    ok(/if\(d < 6 && !cv\.saludado\)\{ cv\.saludado = true; cv\.saludo = 1\.8; decir\(_r, '¡Hola! ¿Encontraste todo\?', 3\); \}/.test(mu) && /decir\(_r, '¡Gracias por tu compra!', 3\)/.test(mu) && /u\.bd\.rotation\.set\(-2\.8, 0, 0\.35 \* Math\.sin\(cv\.t \* 12\)\)/.test(mu) && /luz\.userData = \{pj: pj, bolsa: bolsa, ticket: ticket, pantalla: grupo\.userData\.pantalla, grupo: grupo\};/.test(mu) && /function aBanda\(_r, p\)/.test(mu), 'cajero con vida: saluda con la mano, pasa productos con el brazo, llena la bolsa, imprime el ticket y agradece');
     ok(/!!\(global\.Mundo3d && global\.Mundo3d\.vida && global\.Mundo3d\.vida\(_r, t, dt\)\)/.test(t3), 'el cajero y la ruleta se animan solo cuando estás cerca (ahorra batería)');
     ok(/var meta = Math\.atan2\(cam\.x - kx, cam\.z - kz\)/.test(mu) && /r\.kioskoG = g;/.test(ju) && /for\(var q = 0; q < 12; q\+\+\)/.test(ju) && /kg\.userData\.disco\.rotation\.z \+= dt \* 0\.4;/.test(mu), 'la ruleta gira para mirarte desde donde estés, con luces y un giro lento');
+  }
+
+  bloque('Caja en media U y «¿Te falta algo?» que respeta la respuesta');
+  {
+    const t3 = E.leerReal('cliente/tienda-3d.js'), cj = E.leerReal('cliente/tienda-3d-caja.js'), css = E.leerReal('cliente/tienda-extra.css'), td = E.leerReal('cliente/tienda.js'), as = E.leerReal('cliente/tienda-asesor.js');
+    ok(/CAJA_URL = 'cliente\/tienda-3d-caja\.js\?v=1'/.test(t3) && /if\(global\.Mundo3d && !global\.Mundo3d\.caja3d\) await cargarScript\(CAJA_URL\)/.test(t3), 'la caja vive en su propio archivo, que se carga con la tienda 3D');
+    ok(/var base = caja\(0\.8, 0\.95, L, mat\('t8'\)\)/.test(cj) && /var b1 = caja\(2, 0\.95, 0\.8, mat\('t8'\)\)/.test(cj) && /new T\.MeshBasicMaterial\(\{color: h\.col\('t3'\)\}\)/.test(cj) && /etiqueta\('CAJA', \{fondo: token\('t9'\), fuente: 40/.test(cj), 'mostrador en media U con luz bajo la tapa y cartel CAJA grande');
+    ok(/var banda = caja\(0\.34, 0\.012, L - 1, mat\('g11'\)\)/.test(cj) && /function aBanda\(_r, p\)/.test(cj) && /aBanda\(_r, p\); pasados\+\+;/.test(cj), 'cada producto pasa por la banda hasta el escáner y cae a la bolsa');
+    ok(/pintarPantalla\(pn, 'CAJA', '¡Bienvenido!'\)/.test(cj) && /pintarPantalla\(l\.userData\.pantalla, 'Pasando…', pasados \+ ' de ' \+ Td\.carrito\(\)\.length\)/.test(cj), 'la pantalla detrás del cajero muestra el cobro');
+    ok(/\(c\.imp \|\| \[\]\)\.slice\(0, 4\)/.test(cj) && /m\.userData = \{p: p, mostrador: true, cargada: false\}/.test(cj) && /\(cj\.userData\.cartas \|\| \[\]\)\.forEach\(function\(o\)\{ tocables\.push\(o\); most\.userData\.cartas\.push\(o\); \}\)/.test(t3), 'productos chicos en el frente de la caja, que se abren al tocarlos');
+    ok(/No, gracias · Ir a pagar/.test(cj) && /<small>Por si te sirve<\/small>/.test(cj), 'se ofrece amable y el «no» tiene el mismo peso que lo demás');
+    ok(/decir\(_r, hizo \? '¡Listo! Te ayudo con el pago' : '¡Perfecto! Te ayudo con el pago', 3\)/.test(cj) && /brilloPago\(d\);/.test(cj) && /@keyframes cj-brillo\{/.test(css), 'si dice que no: el cajero responde sin culpa y «Cómo pagar» se ilumina');
+    ok(/_r\.cjNo = firma\(\)/.test(cj) && /if\(_r\.cjNo && !nuevoDesde\(_r\.cjNo\)\) return;/.test(cj), 'el «no» se respeta: no vuelve a ofrecer en la visita salvo que agregue algo nuevo');
+    ok(/fin\.textContent = 'Listo · Ir a pagar'/.test(cj) && /decir\(_r, '¡Buena elección!', 2\)/.test(cj) && /if\(!o\.caja\.querySelector\('\.cj-add:not\(:disabled\)'\)\)/.test(cj), 'si agrega: pasa por la banda, el cajero lo celebra y el botón cambia a «Listo · Ir a pagar»');
+    ok(/o\.t = setTimeout\(function\(\)\{ minimizar\(_r\); \}, 15000\);/.test(cj) && /chip\.textContent = '¿Te falta algo\? \(' \+ n \+ '\)'/.test(cj) && /chip\.addEventListener\('click', function\(e\)\{ e\.stopPropagation\(\); restaurar\(_r\); \}\);/.test(cj), 'si no responde, a los 15 s se achica a un botón pequeño que se vuelve a abrir');
+    ok(/if\(e\.target\.closest\('\.td-pagos, \[data-pague\], \[data-pedir\]'\)\)\{ cerrarOferta\(_r\); return; \}/.test(cj) && /if\(d > 2\.6\)\{ _r\.enCaja = false; cerrarOferta\(_r\); \}/.test(cj) && /e\.key === 'Escape'/.test(cj), 'se cierra solo si empieza a pagar, se aleja de la caja o presiona Esc');
+    ok(/querySelectorAll\('\.cj-mas, \.cj-flota, \.cj-chip'\), function\(e\)\{ e\.remove\(\); \}\)/.test(cj) && !/cuenta regresiva|quedan pocos/i.test(cj), 'sale una sola vez, sin cuentas regresivas ni escasez falsa');
+    ok(/caja\.className = pc \? 'cj-flota' : 'cj-mas cj-fila'/.test(cj) && /\.cj-flota\{position:absolute;left:16px;top:72px;/.test(css) && /\.td-carrito\.td-en-caja\{pointer-events:none;background:transparent\}/.test(css), 'PC: tarjeta flotante a la izquierda, fuera del carrito, y la escena sigue a la vista');
+    ok(/\.cj-fila \.cj-lista\{display:flex;gap:8px;overflow-x:auto;/.test(css) && /pie\.insertBefore\(caja, tot \|\| pie\.firstChild\)/.test(cj), 'celular: una fila compacta que se desliza, antes del total, sin tapar «Cómo pagar»');
+    ok(/d\.classList\.toggle\('td-en-caja', !!\(op && op\.cobrar\)\)/.test(td) && /\.td-en-caja \.td-carrito-c\{width:100%;height:auto;max-height:80vh;border-radius:20px 20px 0 0\}/.test(css), 'celular: en la caja el carrito no cubre toda la pantalla y se ve al cajero');
+    ok(/if\(q && !\(global\.matchMedia && global\.matchMedia\('\(pointer: coarse\)'\)\.matches\)\) q\.focus\(\);/.test(as), 'chat de Delfi en celular: se abre sin teclado; en PC el cursor va a la caja de texto');
+    ok(/aria-live="polite"/.test(cj) && /aria-label="Cerrar sugerencias" title="Cerrar"/.test(cj), 'accesible: lo agregado se anuncia y la X tiene nombre');
   }
 };
 
