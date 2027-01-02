@@ -248,11 +248,19 @@
 
   if(global.document && global.document.addEventListener) global.document.addEventListener('click', _click);
 
+  function costado(g, c){
+    var pc = global.innerWidth >= 1000, im = g.querySelector('.td-galeria img'), ib = g.querySelector('.td-info-btn:not(.td-info-vacio)'), fi = g.querySelector('.td-ficha');
+    var mini = pc && !!im && im.getBoundingClientRect().bottom < 200;
+    if(mini && !c.querySelector('.td-mini')){ var s = global.document.createElement('span'), i = global.document.createElement('img'); s.className = 'td-mini'; s.setAttribute('aria-hidden', 'true'); i.alt = ''; i.src = im.currentSrc || im.src; s.appendChild(i); c.insertBefore(s, c.firstChild); }
+    g.classList.toggle('td-mini-on', mini);
+    g.classList.toggle('td-sin-i', pc && !!ib && !!fi && fi.getBoundingClientRect().top < ib.getBoundingClientRect().bottom + 24);
+  }
   function alinear(caja){
     if(!caja) return;
     var g = caja.querySelector('.td-prod-g'); if(!g) return;
     var fijar = function(){
       var c = g.querySelector('.td-compra'), a = g.querySelector('.tf-acc'); if(!c) return;
+      costado(g, c);
       if(!a || global.innerWidth < 1000){ if(c.style.paddingBottom) c.style.paddingBottom = ''; return; }
       var fi = g.querySelector('.td-ficha'), q = c.querySelector('[data-preguntar]'), gb = (fi || g).getBoundingClientRect(), ab = a.getBoundingClientRect().bottom;
       var pad = parseFloat(global.getComputedStyle(c).paddingBottom) || 0, cb = c.getBoundingClientRect().bottom - pad;

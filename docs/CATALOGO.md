@@ -142,6 +142,8 @@ ya eligió personaje entra directo; el nuevo tiene uno elegido al azar.
 - Ver un producto: en PC la foto flota mediana a un costado del personaje, medio inclinada, sin marco y siempre derecha (`flotante()` en el mundo); en celular el producto sale del estante (queda el hueco) y la foto va en el panel; al cerrar vuelve a su lugar.
 - La pastilla «Ver los N de …» abre la tira del pasillo. En PC la tira tiene flechas ‹ › que aparecen solo si hay más, se mueve con la rueda del mouse y se arrastra (`tiraPC()` en el mundo); en celular se desliza con el dedo.
 - En el panel del producto la X queda fija arriba aunque bajes una ficha larga. En PC, cantidad, «Agregar al carrito», «Preguntar a Delfi» y «Compartir» forman un bloque fijo abajo en dos columnas iguales. «Ir a la caja» está dentro del carrito (solo en la tienda 3D).
+- Chat en PC: mide lo que necesita y crece con la conversación hasta un tope (luego se desplaza por dentro); al responder deja a la vista tu pregunta y el inicio de la respuesta; botón Agrandar/Achicar recordado en la visita; en la ficha de un producto no tapa «Agregar» (se queda debajo o se corre a un lado). En celular sigue en pantalla completa.
+- Ficha del producto en PC: la ⓘ y el nombre arrancan en la misma línea y se quedan a la vista juntos; cuando la foto sale de la vista aparece una miniatura junto al nombre; la ⓘ se despide al llegar a la ficha técnica y vuelve al subir; la foto pasa bajo el encabezado con un degradado suave.
 - El chat de Delfi se abre sin teclado en celular (aparece al tocar la caja de texto o «Busco una herramienta»). Mantiene «Ver»: abre la ficha del catálogo normal y al cerrarla vuelves al 3D.
 
 ## Tienda 3D: caja, ambiente y vida (`cliente/tienda-3d-mundo.js`)

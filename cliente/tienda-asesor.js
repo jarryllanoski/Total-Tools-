@@ -76,12 +76,14 @@
     c = global.document.createElement('div');
     c.id = 'asChat'; c.className = 'as-chat'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'Asesor de la tienda');
     var es3d = !!(global.Recorrido && global.Recorrido.es3d && global.Recorrido.estado && global.Recorrido.estado());
-    c.innerHTML = '<div class="as-cab"><img src="' + (es3d ? 'narrador/delfi.webp?v=1' : 'narrador/toby.webp?v=1') + '" alt="" class="as-ava"><div><b id="asQuien">' + (es3d ? 'Delfi' : 'Toby') + '</b><small id="asEstado">Responde al instante</small></div><button type="button" class="as-mini" data-volver-toby hidden>Volver con ' + (es3d ? 'Delfi' : 'Toby') + '</button><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
+    c.innerHTML = '<div class="as-cab"><img src="' + (es3d ? 'narrador/delfi.webp?v=1' : 'narrador/toby.webp?v=1') + '" alt="" class="as-ava"><div><b id="asQuien">' + (es3d ? 'Delfi' : 'Toby') + '</b><small id="asEstado">Responde al instante</small></div><button type="button" class="as-mini" data-volver-toby hidden>Volver con ' + (es3d ? 'Delfi' : 'Toby') + '</button><button type="button" class="td-ico as-grande-btn" data-asgrande aria-pressed="false" aria-label="Agrandar chat" title="Agrandar chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"/></svg></button><button type="button" class="td-ico" data-ascerrar aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg></button></div>' +
       '<div class="as-msgs" id="asMsgs" aria-live="polite"></div><div class="as-chips" id="asChips"></div>' +
       '<form class="as-form" id="asForm"><input id="asQ" maxlength="300" autocomplete="off" placeholder="Escribe qué buscas" aria-label="Escribe tu pregunta"><button type="submit" class="td-pildora" aria-label="Enviar">Enviar</button></form>';
     global.document.body.appendChild(c);
     c.addEventListener('click', _click);
     if(global.visualViewport){ global.visualViewport.addEventListener('resize', _ajustarTeclado); global.visualViewport.addEventListener('scroll', _ajustarTeclado); }
+    if(_ss('td_chat_grande') === '1') _grande(c, true);
+    global.addEventListener('resize', _acomodar);
     $('asForm').addEventListener('submit', function(e){ e.preventDefault(); var q = $('asQ'); var t = q.value; q.value = ''; preguntar(t); });
     return c;
   }
@@ -92,7 +94,32 @@
     d.className = 'as-msg ' + (quien || 'el');
     d.innerHTML = html;
     m.appendChild(d);
-    m.scrollTop = m.scrollHeight;
+    if(quien === 'yo'){ _a.ancla = d; _a.anclaT = Date.now(); }
+    _verUltimo(m);
+    _acomodar();
+  }
+  function _ss(k, v){ try{ if(v === undefined) return global.sessionStorage.getItem(k); global.sessionStorage.setItem(k, v); }catch(e){} return null; }
+  function _pc(){ return global.innerWidth > 520; }
+  function _verUltimo(m){
+    var y = _a.ancla;
+    if(_pc() && y && y.parentNode === m && Date.now() - _a.anclaT < 10000) m.scrollTop = Math.min(m.scrollHeight - m.clientHeight, y.offsetTop - 8);
+    else m.scrollTop = m.scrollHeight;
+  }
+  function _grande(c, si){
+    c.classList.toggle('as-grande', si);
+    var b = c.querySelector('[data-asgrande]'); if(b){ var t = si ? 'Achicar chat' : 'Agrandar chat'; b.setAttribute('aria-pressed', String(si)); b.setAttribute('aria-label', t); b.title = t; }
+    _ss('td_chat_grande', si ? '1' : '0'); _acomodar();
+  }
+  function _acomodar(){
+    var c = $('asChat'); if(!c || c.hidden) return;
+    c.style.maxHeight = ''; c.style.right = '';
+    var pr = $('tdProducto'), bt = pr && !pr.hidden && pr.querySelector('[data-agregar]');
+    if(!_pc() || !bt || c.classList.contains('as-grande')) return;
+    var r = bt.getBoundingClientRect(), cr = c.getBoundingClientRect(), m = $('asMsgs');
+    if(!r.width || r.right <= cr.left || r.bottom <= 0) return;
+    var libre = global.innerHeight - 12 - (r.bottom + 12), natural = c.offsetHeight - (m ? m.clientHeight - m.scrollHeight : 0);
+    if(natural <= libre || libre >= 420){ if(natural > libre) c.style.maxHeight = libre + 'px'; return; }
+    if(r.left - 24 >= cr.width) c.style.right = Math.round(global.innerWidth - r.left + 12) + 'px';
   }
 
   function _chips(lista){
@@ -307,6 +334,7 @@
   function _click(e){
     var b = e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-ascerrar')) return cerrar();
+    if(b.hasAttribute('data-asgrande')) return _grande($('asChat'), !$('asChat').classList.contains('as-grande'));
     if(b.hasAttribute('data-vercat')){
       var id = b.getAttribute('data-vercat'), R = global.Recorrido;
       if(R && R.irAGondola && R.estado && R.estado()){ cerrar(); R.irAGondola(id); return; }
@@ -339,6 +367,7 @@
       _chips(_sugerencias());
     }
     if(prod){ _burbuja('¿Qué quieres saber de <b>' + esc(prod.n) + '</b>?' + (prod.f ? ' Puedo contarte lo que dice su ficha técnica.' : '')); _chips(prod.f ? ['¿Para qué sirve?', '¿Qué incluye?', '¿Cuánto pesa?', 'Hablar con una persona'] : ['Hablar con una persona']); }
+    _acomodar();
     setTimeout(function(){ var q = $('asQ'); if(q && !(global.matchMedia && global.matchMedia('(pointer: coarse)').matches)) q.focus(); }, 60);
   }
   function cerrar(){ var c = $('asChat'); if(c) c.hidden = true; _a.abierto = false; }

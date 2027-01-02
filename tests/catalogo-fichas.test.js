@@ -353,7 +353,7 @@ module.exports = async ({bloque, ok}) => {
     ok(/<p id="tdNoInc" class="td-noinc" hidden><\/p>/.test(tsrc) && /data-vercompat>ver compatibles<\/button>/.test(tsrc), 'junto a la compra: «No incluye…» con enlace a los compatibles');
     ok(!/tdBarraPc|td-barra-pc|agregar-pc/.test(tsrc) && /'<\/section>' \+\n      '<section id="tdFicha" class="td-ficha"/.test(tsrc) && /'<\/div><\/section><\/div>' \+\n      \(rel\.length/.test(tsrc), 'computadora: la ficha va debajo de la foto y la columna de compra queda fija al costado (sin barra repetida arriba)');
     const tcss = E.leerReal('cliente/tienda.css');
-    ok(/\.td-prod-g>\.td-compra\{grid-column:3;grid-row:1\/3\}/.test(tcss) && /\.td-prod-g>\.td-ficha\{grid-column:2;grid-row:2;/.test(tcss) && /\.td-compra\{position:sticky;top:90px;align-self:start;/.test(tcss), 'la columna de compra ocupa todo el alto de la foto y la ficha, y se queda a la vista');
+    ok(/\.td-prod-g>\.td-compra\{grid-column:3;grid-row:1\/3\}/.test(tcss) && /\.td-prod-g>\.td-ficha\{grid-column:2;grid-row:2;/.test(tcss) && /\.td-compra\{position:sticky;top:64px;align-self:start;padding:86px 0 40px\}/.test(tcss) && /\.td-info-btn\{display:block;position:sticky;top:150px;[^}]*margin-top:86px\}/.test(tcss), 'la columna de compra ocupa todo el alto de la foto y la ficha, se queda a la vista y arranca en la misma línea que la ⓘ');
     const tx = V.textoCompartir(larga, 'Lavadora', 'A1', 'https://x/y');
     ok(/^\*Lavadora\* \(A1\)\n• Dato 0: 0 cm/.test(tx) && (tx.match(/• /g) || []).length === 12 && /https:\/\/x\/y$/.test(tx), 'compartir: nombre, código, hasta 12 datos y el link');
     ok(/Incluye: Pistola/.test(V.textoCompartir(f, 'L', 'A1')) && /Caja: 1x2 cm · 3 kg/.test(V.textoCompartir(f, 'L', 'A1')), 'compartir incluye accesorios y caja');
@@ -367,4 +367,19 @@ module.exports = async ({bloque, ok}) => {
     ok(/prefers-reduced-motion:reduce\)\{\.tf>\*\{animation:none\}/.test(css) && /@keyframes tf-in\{from\{opacity:0;transform:translateY\(6px\)\}to\{opacity:1;transform:none\}\}/.test(css) && /animation:tf-in \.24s/.test(css), 'aparición suave de 0,24 s solo con opacidad y movimiento, y se apaga si pides menos movimiento');
     ok(/min-height:44px/.test(css) && /\.tf-term:focus-visible/.test(css) && !/#[0-9a-f]{3,6}\b/i.test(css), 'botones grandes, foco visible y sin colores escritos a mano');
   }
+
+  bloque('Chat que crece con la conversación y costado que acompaña (PC)');
+  {
+    const as = E.leerReal('cliente/tienda-asesor.js'), ex = E.leerReal('cliente/tienda-extra.css'), tc = E.leerReal('cliente/tienda.css'), fv = E.leerReal('cliente/tienda-ficha.js');
+    ok(/height:auto;max-height:min\(720px,calc\(100vh - 90px\)\)/.test(ex) && /\.as-msgs\{flex:1 1 auto;min-height:0;position:relative;/.test(ex) && !/height:min\(560px/.test(ex), 'el chat mide lo que necesita y crece hasta un tope, luego se desplaza por dentro');
+    ok(/height:100dvh;max-height:none;border-radius:0\}\.as-grande-btn\{display:none\}/.test(ex), 'en celular sigue en pantalla completa y sin botón de agrandar');
+    ok(/if\(quien === 'yo'\)\{ _a\.ancla = d; _a\.anclaT = Date\.now\(\); \}/.test(as) && /m\.scrollTop = Math\.min\(m\.scrollHeight - m\.clientHeight, y\.offsetTop - 8\);/.test(as) && /Date\.now\(\) - _a\.anclaT < 10000/.test(as), 'al responder, se ve tu pregunta y el inicio de la respuesta (no el final cortado)');
+    ok(/data-asgrande aria-pressed="false" aria-label="Agrandar chat" title="Agrandar chat"/.test(as) && /var t = si \? 'Achicar chat' : 'Agrandar chat';/.test(as) && /_ss\('td_chat_grande', si \? '1' : '0'\)/.test(as) && /\.as-chat\.as-grande\{height:min\(900px,calc\(100vh - 90px\)\);max-height:none\}/.test(ex), 'botón Agrandar/Achicar con nombre, recordado en la visita y ajustado a la ventana');
+    ok(/if\(natural <= libre \|\| libre >= 420\)\{ if\(natural > libre\) c\.style\.maxHeight = libre \+ 'px'; return; \}/.test(as) && /c\.style\.right = Math\.round\(global\.innerWidth - r\.left \+ 12\) \+ 'px';/.test(as) && /global\.addEventListener\('resize', _acomodar\);/.test(as), 'el chat no tapa «Agregar»: se queda debajo o se corre a un lado');
+    ok(/@media \(min-width:521px\) and \(prefers-reduced-motion:no-preference\)\{\.as-msg\{animation:as-entra 200ms/.test(ex) && /@keyframes as-entra\{from\{opacity:0;transform:translateY\(8px\)\}to\{opacity:1;transform:none\}\}/.test(ex) && !/transition:right/.test(ex), 'los mensajes entran suaves solo con movimiento y transparencia');
+    ok(/var mini = pc && !!im && im\.getBoundingClientRect\(\)\.bottom < 200;/.test(fv) && /i\.src = im\.currentSrc \|\| im\.src;/.test(fv) && /\.td-mini-on \.td-mini\{opacity:1;transform:none\}/.test(tc), 'cuando la foto sale de la vista, la compra muestra una miniatura junto al nombre');
+    ok(/g\.classList\.toggle\('td-sin-i', pc && !!ib && !!fi && fi\.getBoundingClientRect\(\)\.top < ib\.getBoundingClientRect\(\)\.bottom \+ 24\);/.test(fv) && /\.td-sin-i>\.td-info-btn\{opacity:0;transform:scale\(\.85\);visibility:hidden;pointer-events:none;/.test(tc), 'la ⓘ se despide al llegar a la ficha y vuelve al subir');
+    ok(/\.td-prod-cab::after\{content:"";position:absolute;left:0;right:0;top:100%;height:24px;background:linear-gradient\(var\(--blanco\),transparent\)/.test(tc) && /@media \(prefers-reduced-motion:reduce\)\{\.td-compra \.td-mini,\.td-prod-g>\.td-info-btn\{transition:none\}\}/.test(tc), 'la foto pasa bajo el encabezado con un degradado suave y nada anima con menos movimiento');
+  }
 };
+
