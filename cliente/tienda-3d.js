@@ -232,9 +232,10 @@
       meta = _r.delfiCasa || {x: dm.position.x, z: dm.position.z};
       var anda = seguir(dm, meta.x, meta.z, dt, 3.2);
       if(global.Mundo3d && global.Mundo3d.delfiVida) global.Mundo3d.delfiVida(_r, dm, t, dt);
-      _r.acomp = anda || !!_r.delfiMsg || !!_r.delfiOla || !!(global.Mundo3d && global.Mundo3d.vida && global.Mundo3d.vida(_r, t, dt));
+      var vivo = !!(global.Mundo3d && global.Mundo3d.vida && global.Mundo3d.vida(_r, t, dt));
+      _r.acomp = anda || !!_r.delfiMsg || !!_r.delfiOla || vivo;
       dm.userData.fase += dt * (anda ? 8 : 2);
-      dm.position.y = Math.abs(Math.sin(dm.userData.fase)) * (anda ? 0.08 : 0.03);
+      dm.position.y = anda ? Math.abs(Math.sin(dm.userData.fase)) * 0.08 : 0.3 + (_reducido() ? 0 : Math.sin(t * 1.6) * 0.05);
       if(!dm.userData.fiel && dm.userData.brazo && !_r.delfiOla && !_r.delfiSenala) dm.userData.brazo.rotation.z = -0.4 - (anda ? 0.2 : Math.max(0, Math.sin(t * 2)) * 0.6);
       if(!anda && !_r.delfiSenala){ var mira = Math.atan2(yo.x - dm.position.x, yo.y - dm.position.z), dif = Math.atan2(Math.sin(mira - dm.rotation.y), Math.cos(mira - dm.rotation.y)); dm.rotation.y += dif * Math.min(1, dt * 4); }
       if(_r.delfiMsg){
@@ -606,7 +607,7 @@
     }
   }
 
-  var _ult = 0, _quieto = 0, _med = {n: 0, t: 0};
+  var _r0inf = null, _ult = 0, _quieto = 0, _med = {n: 0, t: 0};
   function vistaPlanta(){
     if(!_r.planta) return aplicarCalidad();
     var lejos = Math.max(_r.mapa.mx, _r.mapa.muro) * 1.3 + 20;
@@ -878,18 +879,19 @@
     var estantes = mapa.gondolas.map(function(g){ var gr = gondola3d(g); escena.add(gr); tocables.push.apply(tocables, gr.userData.cartas); return gr; });
     var most = global.Mundo3d && global.Mundo3d.isla ? global.Mundo3d.isla(mapa.mostrador, ayudas) : Object.assign(new T.Group(), {userData: {cartas: [], mats: []}}); escena.add(most);
     if(global.Mundo3d && global.Mundo3d.fila && mapa.fila && mapa.fila.prods.length){ var ex = global.Mundo3d.fila(mapa.fila, mapa, ayudas); escena.add(ex); most.userData.cartas.push.apply(most.userData.cartas, ex.userData.cartas); }
+    mapa.nombre = d.nombre;
     if(global.Mundo3d && global.Mundo3d.ambiente) escena.add(global.Mundo3d.ambiente(mapa, ayudas));
     if(global.Mundo3d && global.Mundo3d.pantallas) escena.add(global.Mundo3d.pantallas(mapa, d.p, ayudas, function(){ _quieto = 0; })); tocables.push.apply(tocables, most.userData.cartas);
     var colg = global.Mundo3d ? global.Mundo3d.colgados(mapa, d.p, ayudas) : {grupo: new T.Group(), cartas: []}; escena.add(colg.grupo); tocables.push.apply(tocables, colg.cartas);
     var luces = (mapa.cajas || [mapa.caja]).map(function(c, i){ var cj = global.Mundo3d.caja3d(c, ayudas, i); escena.add(cj); cj.children.forEach(function(o){ if(o.userData && o.userData.caja) tocables.push(o); }); (cj.userData.cartas || []).forEach(function(o){ tocables.push(o); most.userData.cartas.push(o); }); return global.Mundo3d.cajero(cj, c, ayudas); }), luzCaja = luces[0];
     var pj = personaje(look);
     escena.add(pj);
-    var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables);
+    var inf = global.Mundo3d.informes3d(mapa.informes, ayudas); escena.add(inf.grupo); tocables.push.apply(tocables, inf.tocables); _r0inf = inf.grupo;
     var dl = global.Mundo3d ? global.Mundo3d.delfi(ayudas) : new T.Group(); dl.userData.fase = 0; dl.traverse(function(o){ if(o.isMesh){ o.userData.delfi = true; tocables.push(o); } }); var casa = {x: mapa.informes.x + 0.6, z: mapa.informes.y - 0.35}; dl.position.set(casa.x, 0, casa.z); escena.add(dl);
     var cr = carro(); cr.position.set(mapa.inicio.x + 1.3, 0, mapa.inicio.y + 0.5); escena.add(cr);
     var ini = mapa.inicio;
     _r = {mapa: mapa, render: render, escena: escena, camara: camara3, lienzo: lienzo, tocables: tocables, estantes: estantes, mostrador: most, hojas: pared.hojas, anchoHoja: pared.anchoHoja, puertaA: 0,
-      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: -Math.PI / 2}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
+      colgados: colg.cartas, delfiCasa: casa, luzCaja: luzCaja, luces: luces, h: ayudas, infG: _r0inf, pj: pj, look: look, apodo: apodo, yo: {x: ini.x + 0.5, y: ini.y + 0.5, rot: -Math.PI / 2}, ruta: [], joy: {x: 0, y: 0}, teclas: {}, rapido: false, planta: false, andando: false, animando: 0,
       cam: {yaw: Math.PI / 2, base: Math.PI / 2, pitch: 0.42, d: _tactil() ? 4.6 : 5.2, tx: ini.x + 0.5, ty: ini.y + 0.5, dd: 10, pp: 0.32}, cerca: null, cercaClave: '', tTex: -1, foco: '', T: T, otros3d: [],
       estado: {yo: {x: ini.x, y: ini.y, dir: 1}, ruta: [], look: look, apodo: apodo, otros: [], mapa: mapa}, delfi: dl, carro3d: cr};
     _r.estado.r3 = _r;

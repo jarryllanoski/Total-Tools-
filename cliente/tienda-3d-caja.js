@@ -6,31 +6,38 @@
 
   function soles(n){ return 'S/ ' + Number(n || 0).toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
   function escH(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-  function reducido(){ return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  var _mq = null;
+  function reducido(){ if(_mq === null) _mq = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : false; return !!(_mq && _mq.matches); }
   function enPC(){ return global.innerWidth >= 900; }
   var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" style="fill:none;stroke:currentColor;stroke-width:2"/></svg>';
 
+  var _torres = [];
   function fila(f, mp, h){
-    var T = h.T, g = new T.Group(), cartas = [], alto = 1.1, largo = f.x1 - f.x0 + 1;
-    var lados = [{z: f.y0, rot: 0, dz: 0.81}, {z: f.y1, rot: Math.PI, dz: 0.19}];
-    var cajas = [], tapas = [];
-    lados.forEach(function(l){ cajas.push([largo - 0.1, alto, 0.6, f.x0 + largo / 2, alto / 2, l.z + 0.5]); tapas.push([largo, 0.05, 0.66, f.x0 + largo / 2, alto + 0.025, l.z + 0.5]); });
-    g.add(h.fusionar(cajas, h.mat('t8'))); g.add(h.fusionar(tapas, h.mat('arte-madera')));
-    var cartel = h.etiqueta('ÚLTIMO MOMENTO', {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0045}); cartel.position.set(f.x0 + 0.6, 1.75, (f.y0 + f.y1 + 1) / 2); g.add(cartel);
-    var alf = new T.Mesh(new T.PlaneGeometry(largo + 1, f.y1 - f.y0 - 1), h.mat('t2')); alf.rotation.x = -Math.PI / 2; alf.position.set(f.x0 + (largo + 1) / 2, 0.011, (f.y0 + f.y1 + 1) / 2); g.add(alf);
-    var geo = new T.PlaneGeometry(0.34, 0.34), blanco = h.tarjetaMat(), k = 0;
-    lados.forEach(function(l){
-      for(var i = 0; i < largo * 2 && k < f.prods.length; i++){
-        var c = new T.Mesh(geo, blanco);
-        c.position.set(f.x0 + 0.5 + (i % largo), 0.82 - Math.floor(i / largo) * 0.4, l.z + l.dz);
-        c.rotation.y = l.rot;
-        c.userData = {p: f.prods[k++], mostrador: true, cargada: false};
-        g.add(c); cartas.push(c);
-      }
+    var T = h.T, g = new T.Group(), cartas = [], largo = f.x1 - f.x0 + 1, zc = (f.y0 + f.y1 + 1) / 2, luz = new T.MeshBasicMaterial({color: h.col('t3')});
+    var carril = new T.Mesh(new T.PlaneGeometry(largo + 1, f.y1 - f.y0 - 1), h.mat('t2'));
+    carril.rotation.x = -Math.PI / 2; carril.position.set(f.x0 + (largo + 1) / 2, 0.012, zc); g.add(carril);
+    g.add(h.fusionar([[largo + 1, 0.01, 0.06, f.x0 + (largo + 1) / 2, 0.014, f.y0 + 1.03], [largo + 1, 0.01, 0.06, f.x0 + (largo + 1) / 2, 0.014, f.y1 - 0.03]], luz));
+    var txt = h.texto('PAGA AQUÍ  ›', {fondo: h.token('t9'), color: h.token('blanco'), fuente: 40, alto: 72, pad: 30, radio: 30});
+    var letr = new T.Mesh(new T.PlaneGeometry(txt.ancho / txt.alto * 0.42, 0.42), new T.MeshBasicMaterial({map: txt.tex, transparent: true, depthWrite: false}));
+    letr.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); letr.position.set(f.x0 + 0.9, 0.016, zc); g.add(letr);
+    var cartel = h.etiqueta('ÚLTIMO MOMENTO', {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0045}); cartel.position.set(f.x0 + largo / 2 + 0.5, 2.1, zc); g.add(cartel);
+    var geo = new T.PlaneGeometry(0.34, 0.34), blanco = h.tarjetaMat(), cuerpo = [], tapas = [], k = 0;
+    _torres = [];
+    [[f.x0, f.y0], [f.x1, f.y0], [f.x0, f.y1], [f.x1, f.y1]].forEach(function(c){
+      var x = c[0] + 0.5, z = c[1] + 0.5;
+      var tor = new T.Mesh(new T.CylinderGeometry(0.3, 0.34, 0.95, 24), h.mat('t8')); tor.position.set(x, 0.475, z); g.add(tor);
+      var tp = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.03, 24), luz); tp.position.set(x, 0.965, z); g.add(tp);
+      var rg = new T.Group(); rg.position.set(x, 1.28, z); g.add(rg); _torres.push(rg);
+      [0, Math.PI].forEach(function(a){
+        var p = f.prods[k++]; if(!p) return;
+        var m = new T.Mesh(geo, blanco); m.position.set(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); m.rotation.y = Math.atan2(Math.cos(a), Math.sin(a));
+        m.userData = {p: p, mostrador: true, cargada: false}; rg.add(m); cartas.push(m);
+      });
     });
     g.userData = {cartas: cartas, mats: []};
     return g;
   }
+
 
   function pintarPantalla(pn, a, b){
     if(!pn) return;
@@ -48,11 +55,13 @@
     var base = caja(0.8, 0.95, L, mat('t8')); base.position.set(0.5, 0.475, L / 2); grupo.add(base);
     var b1 = caja(2, 0.95, 0.8, mat('t8')); b1.position.set(2, 0.475, 0.5); grupo.add(b1);
     var b2 = caja(2, 0.95, 0.8, mat('t8')); b2.position.set(2, 0.475, L - 0.5); grupo.add(b2);
-    grupo.add(h.fusionar([[0.92, 0.05, L + 0.1, 0.5, 0.975, L / 2], [2.1, 0.05, 0.92, 2.05, 0.975, 0.5], [2.1, 0.05, 0.92, 2.05, 0.975, L - 0.5]], mat('arte-madera')));
+    grupo.add(h.fusionar([[0.92, 0.05, L + 0.1, 0.5, 0.975, L / 2], [2.1, 0.05, 0.92, 2.05, 0.975, 0.5], [2.1, 0.05, 0.92, 2.05, 0.975, L - 0.5]], mat('g2')));
+    var canto = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, L + 0.1, 12), mat('g2')); canto.rotation.x = Math.PI / 2; canto.position.set(0.04, 0.975, L / 2); grupo.add(canto);
+    grupo.add(h.fusionar([[0.07, 2.7, 0.07, 0.06, 1.35, -0.1], [0.07, 2.7, 0.07, 0.06, 1.35, L + 0.1], [0.07, 0.07, L + 0.27, 0.06, 2.7, L / 2]], new T.MeshBasicMaterial({color: h.col('t3')})));
     grupo.add(h.fusionar([[0.02, 0.04, L - 0.1, 0.09, 0.9, L / 2], [1.9, 0.04, 0.02, 2, 0.9, 0.09], [1.9, 0.04, 0.02, 2, 0.9, L - 0.09]], new T.MeshBasicMaterial({color: h.col('t3')})));
     var banda = caja(0.34, 0.012, L - 1, mat('g11')); banda.position.set(0.42, 1.006, L / 2); grupo.add(banda);
     var pared = new T.Mesh(new T.PlaneGeometry(L, 2.4), mat('g3')); pared.position.set(2.94, 1.7, L / 2); pared.rotation.y = -Math.PI / 2; grupo.add(pared);
-    var cartel = etiqueta('CAJA', {fondo: token('t9'), fuente: 40, alto: 70, escala: 0.009}); cartel.position.set(2.6, 3.35, L / 2); grupo.add(cartel);
+    var cartel = etiqueta('CAJA', {fondo: token('t9'), fuente: 40, alto: 70, escala: 0.009}); cartel.position.set(0.06, 3.05, L / 2); grupo.add(cartel);
     grupo.add(h.fusionar([[0.06, 0.06, 1.9, 2.9, 3.0, L / 2]], new T.MeshBasicMaterial({color: h.col('blanco')})));
     var cv = global.document.createElement('canvas'); cv.width = 512; cv.height = 256;
     var pn = {cv: cv, tx: new T.CanvasTexture(cv), fondo: token('g12'), letra: token('blanco')};
@@ -272,6 +281,7 @@
     else { u.bd.rotation.set(Math.sin(cv.t * 0.9) * 0.12 - 0.1, 0, 0); u.bi.rotation.x = Math.sin(cv.t * 0.9 + 1) * 0.08; }
     u.cuerpo.position.y = 0.66 + Math.sin(cv.t * 2) * 0.006;
     if(d < 8 && !_r.enCaja){ var mira = Math.atan2(yo.x - px, yo.y - pz), dif = Math.atan2(Math.sin(mira - base), Math.cos(mira - base)); pj.rotation.y = base + Math.max(-0.8, Math.min(0.8, dif)); }
+    if(!reducido() && d < 12) _torres.forEach(function(rg, i){ rg.rotation.y += dt * (i % 2 ? -0.5 : 0.5); });
     var L = c.largo;
     (cv.banda || []).forEach(function(b){
       b.t += dt / (reducido() ? 0.01 : 1.1);

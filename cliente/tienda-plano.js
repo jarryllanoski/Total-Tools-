@@ -65,8 +65,8 @@
       });
       return {cat: pz.cat, n: pz.n, zona: pz.zona, parte: pz.parte, partes: pz.partes, total: pz.total, x: gx, y: gy, largo: LARGO, caras: caras, i: i};
     });
-    var mostrador = {x: mx - 9, y: zc, largo: 4, isla: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 8)};
-    if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 8);
+    var mostrador = {x: mx - 8, y: zc - 3, largo: 1, orbita: true, prods: ordenar(prods.filter(function(p){ return p.de; })).slice(0, 5)};
+    if(!mostrador.prods.length) mostrador.prods = prods.filter(function(p){ return p.t; }).slice(0, 5);
     var caja = {x: mx - 3, y: zc + 3, largo: 4, u: true, frente: {x: mx - 4, y: zc + 4}};
     var cruces = [];
     for(var f = CRUCE - 1; f < filas - 1; f += CRUCE) cruces.push(filaY(f) + 3);
@@ -79,7 +79,7 @@
     for(var b = 0; b < caja.largo; b++) celdas[caja.y + b][caja.x] = 3;
     [caja.y, caja.y + caja.largo - 1].forEach(function(z){ celdas[z][mx - 2] = 3; celdas[z][mx - 1] = 3; });
     celdas[kiosko.y][kiosko.x] = 4;
-    if(baratos.length) for(var fx = fila.x0; fx <= fila.x1; fx++){ celdas[fila.y0][fx] = 2; celdas[fila.y1][fx] = 2; }
+    if(baratos.length) [fila.x0, fila.x1].forEach(function(fx){ celdas[fila.y0][fx] = 2; celdas[fila.y1][fx] = 2; });
     return {W: W, H: H, muro: muro, mx: mx, pasillo: pasillo, esp: esp, celdas: celdas, gondolas: gondolas, mostrador: mostrador, caja: caja, cajas: [caja], kiosko: kiosko, fila: fila, informes: informes, puerta: puerta,
       inicio: {x: mx + 3, y: zc}, dentro: {x: mx - 5, y: zc}, LARGO: LARGO, ESTANTES: ESTANTES};
   }
@@ -128,7 +128,7 @@
     }
     var m = mapa.mostrador;
     for(var j = 0; j < m.prods.length; j++){
-      if(m.prods[j].c === codigo) return {mostrador: true, x: m.x + Math.floor(j / 2), y: m.y + 1};
+      if(m.prods[j].c === codigo) return {mostrador: true, x: m.x, y: m.y + 1};
     }
     return null;
   }

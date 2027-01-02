@@ -122,27 +122,24 @@
   }
 
   function isla(m, h){
-    var T = h.T, grupo = new T.Group(), cartas = [];
-    var L = m.largo, alto = 0.9;
-    grupo.add(h.fusionar([[L, alto, 0.9, L / 2, alto / 2, 0.5]], h.mat('t8')));
-    grupo.add(h.fusionar([[L + 0.12, 0.06, 1.02, L / 2, alto + 0.03, 0.5], [L + 0.04, 0.04, 0.04, L / 2, 0.02, 0.96], [L + 0.04, 0.04, 0.04, L / 2, 0.02, 0.04]], h.mat('arte-madera')));
-    grupo.add(h.fusionar([[0.06, 1.2, 0.06, L / 2, alto + 0.6, 0.5]], h.mat('g9')));
-    var cartel = h.etiqueta('DESTACADOS', {fondo: h.token('t9'), fuente: 30, alto: 56, escala: 0.006}); cartel.position.set(L / 2, alto + 1.45, 0.5); grupo.add(cartel);
-    var geo = new T.PlaneGeometry(0.62, 0.62), blanco = h.tarjetaMat();
-    var lugares = [];
-    [0.5, L / 2, L - 0.5].forEach(function(x){ lugares.push({x: x, z: 0.97, r: 0}); });
-    [0.5, L / 2, L - 0.5].forEach(function(x){ lugares.push({x: x, z: 0.03, r: Math.PI}); });
-    lugares.push({x: -0.02, z: 0.5, r: -Math.PI / 2}, {x: L + 0.02, z: 0.5, r: Math.PI / 2});
-    (m.prods || []).slice(0, lugares.length).forEach(function(p, i){
-      var c = new T.Mesh(geo, blanco), l = lugares[i];
-      c.position.set(l.x, alto + 0.38, l.z); c.rotation.y = l.r;
-      c.userData = {p: p, mostrador: true, cargada: false};
-      grupo.add(c); cartas.push(c);
+    var T = h.T, grupo = new T.Group(), cartas = [], cx = m.x + 0.5, cz = m.y + 0.5;
+    var ped = new T.Mesh(new T.CylinderGeometry(0.5, 0.56, 0.42, 28), h.mat('t8')); ped.position.set(0, 0.21, 0); grupo.add(ped);
+    var tapa = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.03, 28), new T.MeshBasicMaterial({color: h.col('t3')})); tapa.position.set(0, 0.43, 0); grupo.add(tapa);
+    var anillo = new T.Mesh(new T.RingGeometry(0.75, 0.86, 40), new T.MeshBasicMaterial({color: h.col('t3')})); anillo.rotation.x = -Math.PI / 2; anillo.position.y = 0.012; grupo.add(anillo);
+    var cartel = h.etiqueta('DESTACADOS', {fondo: h.token('t9'), fuente: 28, alto: 52, escala: 0.005}); cartel.position.set(0, 2.55, 0); grupo.add(cartel);
+    var orbita = new T.Group(); orbita.position.y = 1.55; grupo.add(orbita);
+    var geo = new T.PlaneGeometry(0.62, 0.62), blanco = h.tarjetaMat(), n = Math.max(1, (m.prods || []).length);
+    (m.prods || []).forEach(function(p, i){
+      var c = new T.Mesh(geo, blanco), a = i / n * Math.PI * 2;
+      c.position.set(Math.cos(a) * 0.95, Math.sin(i * 1.7) * 0.12, Math.sin(a) * 0.95);
+      c.userData = {p: p, mostrador: true, cargada: false, a: a};
+      orbita.add(c); cartas.push(c);
     });
-    grupo.position.set(m.x, 0, m.y);
-    grupo.userData = {cartas: cartas, mats: []};
+    grupo.position.set(cx, 0, cz);
+    grupo.userData = {cartas: cartas, mats: [], orbita: orbita, anillo: anillo};
     return grupo;
   }
+
 
   function bienvenida(h){
     var cont = h.$('rcTienda'); if(!cont || h.$('t3Hola')) return;
@@ -163,6 +160,13 @@
   function ambiente(mp, h){
     var T = h.T, g = new T.Group(), esp = mp.esp || 2 + mp.LARGO + 1, pa = (mp.pasillo || mp.W - 4) + 2, fin = mp.muro - 1;
     _ofertas = {};
+    if(mp.mx){
+      var X = mp.mx, pz = mp.puerta.y, pa2 = mp.puerta.ancho, luzM = new T.MeshBasicMaterial({color: h.col('t3')});
+      g.add(h.fusionar([[0.08, 2.9, 0.08, X - 0.35, 1.45, pz - 0.15], [0.08, 2.9, 0.08, X - 0.35, 1.45, pz + pa2 + 0.15], [0.08, 0.08, pa2 + 0.38, X - 0.35, 2.9, pz + pa2 / 2]], luzM));
+      var nom = h.etiqueta(String(mp.nombre || 'BIENVENIDO').toUpperCase(), {fondo: h.token('t9'), fuente: 30, alto: 54, escala: 0.0058}); nom.position.set(X - 0.4, 3.35, pz + pa2 / 2); g.add(nom);
+      var an = new T.Mesh(new T.RingGeometry(1.1, 1.3, 48), new T.MeshBasicMaterial({color: h.col('t3')})); an.rotation.x = -Math.PI / 2; an.position.set(mp.dentro.x + 0.5, 0.013, mp.dentro.y + 0.5); g.add(an);
+      _entrada = {anillo: an, x: mp.dentro.x + 0.5, z: mp.dentro.y + 0.5, desde: mp.pasillo + 4, mx: X};
+    }
     g.add(h.fusionar([[1.6, 0.01, fin - 2, esp + 0.5, 0.012, 1 + (fin - 2) / 2], [2.4, 0.01, fin - 1, pa, 0.012, 0.5 + (fin - 1) / 2], [1, 0.01, fin - 1, 0.9, 0.012, 0.5 + (fin - 1) / 2]], h.mat('t2')));
     var filas = {};
     mp.gondolas.forEach(function(gd){ if(!filas[gd.y] || gd.x > filas[gd.y].x) filas[gd.y] = gd; });
@@ -216,7 +220,7 @@
       if(r.delfiCerca > 2.5 && !r.delfiMsg) r.delfiMsg = OFRECE;
     } else if(!quieto){ r.delfiCerca = 0; if(r.delfiMsg === OFRECE && d > 3.5) r.delfiMsg = ''; }
   }
-  var OFRECE = '¿Te ayudo a encontrar algo?';
+  var OFRECE = '¿Te llevo a algún pasillo?';
 
 
   function llenarCarro(_r, lista, h){
@@ -240,14 +244,17 @@
     var n = $('t3CarN'); if(n){ n.hidden = !total; n.textContent = total > 99 ? '99+' : String(total); }
   }
   function informes3d(i, h){
-    var T = h.T, caja = h.caja, mat = h.mat, etiqueta = h.etiqueta, token = h.token;
-    var g = new T.Group();
-    var mesa = caja(1.2, 0.9, 0.6, mat('g10')); mesa.position.set(0.6, 0.45, 0.3); g.add(mesa);
-    var cartel = etiqueta('INFORMES', {fondo: token('t9'), fuente: 28, alto: 52, escala: 0.0055}); cartel.position.set(0.6, 2.2, 0.3); g.add(cartel);
-    mesa.userData = {informes: true};
+    var T = h.T, g = new T.Group();
+    var base = new T.Mesh(new T.CylinderGeometry(0.42, 0.5, 0.08, 32), new T.MeshBasicMaterial({color: h.col('t9')})); base.position.set(0.6, 0.04, -0.35); g.add(base);
+    var halo = new T.Mesh(new T.RingGeometry(0.52, 0.6, 40), new T.MeshBasicMaterial({color: h.col('t3')})); halo.rotation.x = -Math.PI / 2; halo.position.set(0.6, 0.02, -0.35); g.add(halo);
+    var haz = new T.Mesh(new T.TorusGeometry(0.36, 0.025, 6, 32), new T.MeshBasicMaterial({color: h.col('t3')})); haz.rotation.x = Math.PI / 2; haz.position.set(0.6, 0.3, -0.35); g.add(haz);
+    var cartel = h.etiqueta('DELFI · TE AYUDO', {fondo: h.token('t9'), fuente: 24, alto: 44, escala: 0.0045}); cartel.position.set(0.6, 2.25, -0.35); g.add(cartel);
+    base.userData = {informes: true}; haz.userData = {informes: true};
     g.position.set(i.x, 0, i.y);
-    return {grupo: g, tocables: [mesa]};
+    g.userData = {halo: halo, haz: haz};
+    return {grupo: g, tocables: [base, haz]};
   }
+
   var _son = null;
   function sonando(){ return !!_son; }
   function musica(on){
@@ -315,8 +322,80 @@
 
 
 
+  var _entrada = null;
+  var _mq = null;
+  function quieto(){ if(_mq === null) _mq = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : false; return !!(_mq && _mq.matches); }
+  function huellas(_r, dt){
+    var e = _entrada, yo = _r.yo; if(!e) return false;
+    var dentro = yo.x > e.desde && yo.x < e.mx, activo = false;
+    if(e.anillo){ var da = Math.abs(yo.x - e.x) + Math.abs(yo.y - e.z); e.anillo.scale.setScalar(quieto() ? 1 : 1 + 0.06 * Math.sin(Date.now() / 450)); if(da < 10) activo = true; }
+    if(!e.pasos){
+      var T = _r.h.T; e.pasos = new T.InstancedMesh(new T.CircleGeometry(0.09, 12), new T.MeshBasicMaterial({color: _r.h.col('t5')}), 12);
+      e.pasos.rotation.x = -Math.PI / 2; e.pasos.position.y = 0.014; e.vida = []; e.pos = [];
+      for(var i = 0; i < 12; i++){ e.vida.push(0); e.pos.push({x: 0, z: 0, r: 0}); }
+      e.m4 = new T.Matrix4(); e.q = new T.Quaternion(); e.v = new T.Vector3(); e.s = new T.Vector3(); e.eje = new T.Vector3(0, 0, 1);
+      e.k = 0; e.ult = {x: yo.x, z: yo.y}; _r.escena.add(e.pasos); e.sucio = true;
+    }
+    if(dentro && _r.andando && !quieto()){
+      var dx = yo.x - e.ult.x, dz = yo.y - e.ult.z;
+      if(dx * dx + dz * dz > 0.36){
+        var n = e.k % 12, lado = (e.k % 2 ? 1 : -1) * 0.1, rot = yo.rot;
+        e.pos[n] = {x: yo.x + Math.cos(rot) * lado, z: yo.y - Math.sin(rot) * lado, r: rot}; e.vida[n] = 1;
+        e.k++; e.ult = {x: yo.x, z: yo.y};
+      }
+    }
+    var algo = false;
+    for(var q = 0; q < 12; q++){
+      if(e.vida[q] <= 0 && !e.sucio) continue;
+      e.vida[q] = Math.max(0, e.vida[q] - dt / 1.6); var k2 = e.vida[q], p = e.pos[q];
+      e.q.setFromAxisAngle(e.eje, -p.r); e.v.set(p.x, -p.z, 0); e.s.set(k2, k2 * 1.7, 1);
+      e.pasos.setMatrixAt(q, e.m4.compose(e.v, e.q, e.s)); algo = true;
+    }
+    e.sucio = false;
+    if(algo){ e.pasos.instanceMatrix.needsUpdate = true; activo = true; }
+    return activo;
+  }
+  function orbitaVida(_r, t, dt){
+    var most = _r.mostrador, o = most && most.userData.orbita; if(!o) return false;
+    var yo = _r.yo, d = Math.abs(yo.x - most.position.x) + Math.abs(yo.y - most.position.z); if(d > 18) return false;
+    var cerca = d < 3.5, cam = _r.camara.position;
+    if(!quieto()) o.rotation.y += dt * (cerca ? 0.06 : 0.35);
+    var mejor = null, md = 1e9;
+    o.children.forEach(function(c){
+      c.getWorldPosition(_vo); c.rotation.y = Math.atan2(cam.x - _vo.x, cam.z - _vo.z) - o.rotation.y;
+      var dd = (cam.x - _vo.x) * (cam.x - _vo.x) + (cam.z - _vo.z) * (cam.z - _vo.z); if(dd < md){ md = dd; mejor = c; }
+    });
+    o.children.forEach(function(c){ var s = cerca && c === mejor ? 1.25 : 1; c.scale.setScalar(c.scale.x + (s - c.scale.x) * Math.min(1, dt * 6)); });
+    if(most.userData.anillo && !quieto()) most.userData.anillo.scale.setScalar(1 + 0.05 * Math.sin(t * 2));
+    return true;
+  }
+  var _vo = null;
+  function caminoLuz(_r, t){
+    var c = _r.luzCamino, r = _r.ruta;
+    if(c && (!r.length || c.ruta !== r)){ c.flechas.forEach(function(f){ _r.escena.remove(f); }); _r.luzCamino = c = null; }
+    if(!c && r.length >= 4){
+      var T = _r.h.T, cv = global.document.createElement('canvas'); cv.width = cv.height = 64;
+      var cx = cv.getContext('2d'); cx.fillStyle = _r.h.token('t9'); cx.beginPath(); cx.moveTo(32, 8); cx.lineTo(56, 40); cx.lineTo(40, 40); cx.lineTo(40, 56); cx.lineTo(24, 56); cx.lineTo(24, 40); cx.lineTo(8, 40); cx.closePath(); cx.fill();
+      var tx = new T.CanvasTexture(cv), mats = [0, 1, 2].map(function(){ return new T.MeshBasicMaterial({map: tx, transparent: true, depthWrite: false}); }), geo = new T.PlaneGeometry(0.62, 0.62), fl = [];
+      for(var i = 1; i < r.length; i += 2){
+        var a = r[i - 1], b = r[i], f = new T.Mesh(geo, mats[fl.length % 3]);
+        f.rotation.set(-Math.PI / 2, 0, Math.atan2(-(b.x - a.x), -(b.y - a.y))); f.position.set(b.x, 0.016, b.y); f.userData.i = i; _r.escena.add(f); fl.push(f);
+      }
+      c = _r.luzCamino = {ruta: r, flechas: fl, mats: mats, total: r.length};
+    }
+    if(!c) return false;
+    var hechos = c.total - r.length;
+    c.flechas.forEach(function(f){ f.visible = f.userData.i >= hechos; });
+    c.mats.forEach(function(m, k){ m.opacity = quieto() ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 6 - k * 2.1)); });
+    return true;
+  }
   function vida(_r, t, dt){
+    if(!_vo) _vo = new _r.h.T.Vector3();
     var activo = !!(global.Mundo3d.vidaCaja && global.Mundo3d.vidaCaja(_r, t, dt)), yo = _r.yo;
+    if(huellas(_r, dt)) activo = true;
+    if(orbitaVida(_r, t, dt)) activo = true;
+    if(caminoLuz(_r, t)) activo = true;
+    var inf = _r.infG; if(inf && inf.userData.halo && !quieto()){ inf.userData.halo.scale.setScalar(1 + 0.08 * Math.sin(t * 2.4)); inf.userData.haz.position.y = 0.3 + 0.9 * ((t * 0.35) % 1); if(Math.abs(yo.x - inf.position.x) + Math.abs(yo.y - inf.position.z) < 10) activo = true; }
     var kg = _r.kioskoG;
     if(kg){
       var cam = _r.camara.position, kx = kg.position.x, kz = kg.position.z, dk = Math.abs(yo.x - kx) + Math.abs(yo.y - kz);
